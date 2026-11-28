@@ -59,7 +59,7 @@
 
 - [ ] 7.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test --workspace`, the `teeline-wasm` component tests, the Qt build check, and `openspec validate improve-tabu-search --strict`; verify all pass.
 - [x] 7.2 Run the degenerate fixtures (n=3, n=4, duplicate points, collinear) and confirm valid tours and finite costs; verify the existing degenerate tests cover them.
-- [ ] 7.3 Run `graphify update .` and verify the graph update completes.
+- [x] 7.3 Run `graphify update .` and verify the graph update completes.
 
 ## Workflow follow-up
 
