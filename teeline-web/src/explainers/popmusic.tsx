@@ -171,10 +171,16 @@ function seamTick(): { x1: number; y1: number; x2: number; y2: number } {
 }
 
 function slotVerdictColor(slot: Slot): string {
-  if (!slot.eval) return '#8A8A92'
-  if (slot.eval.verdict === 'splice') return '#22D3A5'
-  if (slot.eval.verdict === 'within-eps') return '#b45309'
-  return '#8A8A92'
+  if (!slot.eval) return 'var(--pm-dim)'
+  if (slot.eval.verdict === 'splice') return 'var(--pm-added)'
+  if (slot.eval.verdict === 'within-eps') return 'var(--pm-eps)'
+  return 'var(--pm-dim)'
+}
+
+function slotDotRadius(isActive: boolean, isInspected: boolean): number {
+  if (isActive) return 5
+  if (isInspected) return 4.5
+  return 3
 }
 
 function TourMap({ frame }: { frame: Frame }) {
@@ -349,7 +355,7 @@ function Ring({
             <circle
               cx={p.x}
               cy={p.y}
-              r={isActive ? 5 : isInspected ? 4.5 : 3}
+              r={slotDotRadius(isActive, isInspected)}
               fill={slotVerdictColor(slot)}
               className={isActive ? 'pm-slot-dot-active' : ''}
             />
@@ -551,8 +557,9 @@ export default function PopmusicExplainer() {
     key === null ? null : (frame.slots.find((s) => slotKey(s) === key) ?? null)
 
   // The slot shown in the inspector: prefer the hovered preview, else the pinned.
-  const displayedSlot =
-    hoveredKey !== null ? slotByKey(hoveredKey) : slotByKey(inspectedKey)
+  // A hovered key can outlive its slot when the mode or frame removes it, so
+  // fall back to the pinned key.
+  const displayedSlot = slotByKey(hoveredKey) ?? slotByKey(inspectedKey)
 
   const activeWindowSlot =
     frame.kind === 'window' && frame.window
@@ -596,6 +603,7 @@ export default function PopmusicExplainer() {
     setRunning(false)
     setFrameIndex(0)
     setInspectedKey(null)
+    setHoveredKey(null)
   }, [])
 
   const changeMode = useCallback(
@@ -603,18 +611,19 @@ export default function PopmusicExplainer() {
       if (next === mode) return
       setRunning(false)
       setInspectedKey(null)
+      setHoveredKey(null)
       // Stages 1–3 are identical in both modes (the half-shift scan only adds
       // later frames), so a position there stays put. Otherwise return to the
-      // first Offset-0 Scan frame of the rebuilt run.
+      // first Offset-0 Scan frame, whose index is the same in both modes.
       if (stage <= 3) {
         setMode(next)
         return
       }
-      const target = buildFrames(next).findIndex((f) => f.stage === 3)
+      const target = frames.findIndex((f) => f.stage === 3)
       setFrameIndex(target >= 0 ? target : 0)
       setMode(next)
     },
-    [mode, stage],
+    [mode, stage, frames],
   )
 
   useEffect(() => {
@@ -648,13 +657,13 @@ export default function PopmusicExplainer() {
   const summary = useMemo(() => {
     const w = frame.window
     const base = w
-      ? `Stage ${stage} of 5, ${stageName}. Window W${w.start}, offset ${w.offset}: ${VERDICT_LABEL[w.verdict]}. Current ${fmt(w.current)}, candidate ${fmt(w.candidate)}, delta ${w.delta.toFixed(3)}, total length ${fmt(frame.total)}.`
+      ? `Stage ${stage} of 5, ${stageName}. Window W${w.start}, offset ${w.offset}: ${VERDICT_LABEL[w.verdict]}. Current ${fmt(w.current)}, candidate ${fmt(w.candidate)}, delta ${fmtDelta(w.delta)}, total length ${fmt(frame.total)}.`
       : `Stage ${stage} of 5, ${stageName}. ${frame.copy}`
     if (!displayedSlot) return base
     // The inspected slot's details join the one live region, so keyboard users
     // hear them on focus and activation.
     const inspected = displayedSlot.eval
-      ? `Inspecting W${displayedSlot.start}, offset ${displayedSlot.offset}: ${VERDICT_LABEL[displayedSlot.eval.verdict]}, current ${fmt(displayedSlot.eval.current)}, candidate ${fmt(displayedSlot.eval.candidate)}, delta ${displayedSlot.eval.delta.toFixed(3)}, eps ${displayedSlot.eval.eps.toExponential(1)}.`
+      ? `Inspecting W${displayedSlot.start}, offset ${displayedSlot.offset}: ${VERDICT_LABEL[displayedSlot.eval.verdict]}, current ${fmt(displayedSlot.eval.current)}, candidate ${fmt(displayedSlot.eval.candidate)}, delta ${fmtDelta(displayedSlot.eval.delta)}, eps ${displayedSlot.eval.eps.toExponential(1)}.`
       : `Inspecting W${displayedSlot.start}, offset ${displayedSlot.offset}: not yet evaluated.`
     return `${base} ${inspected}`
   }, [frame, stage, stageName, displayedSlot])

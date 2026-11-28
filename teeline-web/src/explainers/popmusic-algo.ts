@@ -7,7 +7,9 @@
 // indexing (interior `0..m-1`, start `m`, end `m+1`) and first-strict-`<`
 // tie-breaking in both the forward pass and the reconstruction, the
 // left-to-right `f64` current sum, the identity check, and the `1e-6` relative
-// tolerance. The fixture is pinned in `design.md` Decision 3, and
+// tolerance. Distances stay `f64` here while the solver widens its `f32` window
+// matrix; design Decision 3 explains why that cannot change a verdict on the
+// pinned fixture. The fixture is pinned in `design.md` Decision 3, and
 // `popmusic-algo.test.ts` asserts every invariant.
 
 export interface Pt {
@@ -191,7 +193,6 @@ export function tourCrossings(tour: number[]): Array<[Edge, Edge]> {
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
       if (j === (i + 1) % n || i === (j + 1) % n) continue
-      if (i === 0 && j === n - 1) continue
       if (edgesCross(edges[i], edges[j])) out.push([edges[i], edges[j]])
     }
   }
@@ -593,14 +594,16 @@ function stopCopy(run: RunResult, other: RunResult, mode: ScanMode): string {
   const stopped = run.converged
     ? `Pass ${run.stopPass} made zero splices, so the run stops at pass ${run.stopPass} of at most ${MAX_PASSES}.`
     : `Pass ${MAX_PASSES} still made splices, so the run stops at the ${MAX_PASSES}-pass cap.`
-  const comparison =
-    mode === 'both'
-      ? otherSeam
-        ? `Without the R/2 scan the same seed stops at ${otherTotal.toFixed(3)} with crossing 10–12 × 11–13 intact; try Offset 0 only.`
-        : `Without the R/2 scan the same seed stops at ${otherTotal.toFixed(3)}.`
-      : otherSeam
-        ? `With the R/2 scan the same seed reaches ${otherTotal.toFixed(3)}.`
-        : `With the R/2 scan the same seed reaches ${otherTotal.toFixed(3)} and clears crossing 10–12 × 11–13; try Offset 0 + R/2.`
+  let comparison: string
+  if (mode === 'both') {
+    comparison = otherSeam
+      ? `Without the R/2 scan the same seed stops at ${otherTotal.toFixed(3)} with crossing 10–12 × 11–13 intact; try Offset 0 only.`
+      : `Without the R/2 scan the same seed stops at ${otherTotal.toFixed(3)}.`
+  } else {
+    comparison = otherSeam
+      ? `With the R/2 scan the same seed reaches ${otherTotal.toFixed(3)}.`
+      : `With the R/2 scan the same seed reaches ${otherTotal.toFixed(3)} and clears crossing 10–12 × 11–13; try Offset 0 + R/2.`
+  }
   return `${stopped} Final length ${total.toFixed(3)}. ${comparison}`
 }
 
