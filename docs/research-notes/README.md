@@ -23,6 +23,22 @@ algorithm still gets a note, because that note is what stops us investigating it
 
 - `lessons.md` contains cross-algorithm process lessons. Update it when a new lesson emerges.
 - `<algorithm>.md` contains one note per researched algorithm, even a declined one.
+- `plans/<algorithm>.md` contains the implementation plan for an accepted candidate. It is
+  the input to the software-development workshop, not an OpenSpec change.
+
+## Outputs
+
+A research session produces:
+
+1. The per-algorithm note (`<algorithm>.md`) with the decision and the evidence.
+2. The updated candidate row in `docs/algorithm-candidates.md` (`accepted`, `hold`, or
+   `declined`; `implemented` is set only after the solver ships).
+3. On `accept`, an implementation plan (`plans/<algorithm>.md`) covering the chosen design,
+   public surface, integration points, tests and benchmarks, rejected alternatives, and the
+   open questions with recommended defaults.
+
+The software-development workshop runs `openspec-propose` with the plan as input and produces
+the OpenSpec artifacts. It does not relitigate the research decision.
 
 ## Template
 

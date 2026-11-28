@@ -1,0 +1,186 @@
+---
+name: algorithm-research
+description: Shared workflow for researching a new Teeline solver before planning it. Use when vetting an algorithm candidate, running a quality prototype, or deciding accept/hold/decline. Covers the research notes, the acceptance bar, the cheap end-to-end prototype, independent review, the majority consensus rule, Fable adjudication on deadlock, and the mandatory per-algorithm note.
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(cargo:*), Bash(npx:*), Bash(python3:*), Bash(uv:*)
+license: MIT
+metadata:
+  author: teeline
+  version: "1.0"
+---
+
+# Algorithm Research Workflow
+
+A research workshop, not an implementation pipeline. Its job is to decide whether an
+algorithm is worth planning, using measured evidence, before any production code exists.
+The output is a documented decision, a durable research note, and, when the candidate is
+accepted, an implementation plan that the software-development workshop turns into OpenSpec
+artifacts.
+
+## Lifecycle
+
+```text
+algorithm-scout        Gemini     question, options, expected quality/complexity
+        ↓
+algorithm-prototyper   DeepSeek   cheapest end-to-end prototype + measured comparison
+        ↓
+algorithm-reviewer     Opus       independent correctness/fairness/repo-fit review
+        ↓
+majority of the three  accept | hold | decline
+        ↓ deadlock only
+algorithm-adjudicator  Fable 5.2  final decision
+        ↓
+record the note, update the candidate row, comment on/close the issue
+        ↓ accept only
+algorithm-plan-writer  Opus       implementation plan for the SD workshop
+        ↓
+openspec-propose       software-development workshop -> OpenSpec artifacts
+```
+
+## Phase 0: notes check
+
+Every agent starts here, before any other reading:
+
+1. `docs/research-notes/README.md` for the convention.
+2. `docs/research-notes/lessons.md` for the cross-algorithm lessons.
+3. `docs/research-notes/<algorithm>.md` if it exists.
+4. `docs/algorithm-candidates.md` for the candidate's current state.
+
+If the candidate is `declined`, stop unless the note's revisit condition is met. If it is
+already `implemented`, stop. If it is `hold`, read the unblock condition before proceeding.
+
+Cite the lesson that shapes the work ("lesson 1: prove the payoff before optimizing the
+machinery") in every agent's output.
+
+## Phase 1: frame and acceptance bar
+
+The scout restates the question and writes the acceptance bar **before** the prototype:
+
+- the baselines (`nn`, `sfc`, `2opt`, a known optimum, or a sibling solver);
+- the instances (Tier A and any structure-specific cases);
+- the bar (for example: beat `nn` on at least two of three Tier A instances, stay within
+  `sfc` runtime, and remain deterministic);
+- what would falsify the idea.
+
+No prototype starts without a written bar.
+
+## Phase 2: scout
+
+The scout surveys the literature, names the plausible variants, and predicts quality and
+complexity from the evidence. It must state the cheapest experiment that would falsify the
+idea. It does not write code.
+
+## Phase 3: prototype
+
+The prototyper builds the **cheapest end-to-end version** that can answer the quality
+question. Usually that is a dense or oracle implementation, not the production algorithm.
+
+Rules:
+
+- No production code. Do not modify `src/`, `teeline-wasm/`, `teeline-api/`,
+  `teeline-cli/`, or the benchmark files.
+- Put throwaway code under `/tmp/opencode/research/<algorithm>/` and record the path.
+- Measure against the acceptance bar on real instances, not on residuals alone.
+- Include the degenerate cases (disconnected, duplicate points, outliers, tiny n) and a
+  determinism check.
+- Report numbers, not predictions. The evidence pack is a table plus the method and limits.
+
+## Phase 4: review
+
+The reviewer independently checks the math, the fairness of the comparison, the repo fit,
+and the cost/benefit. It does not edit files. It returns `accept`, `hold`, or `decline` with
+ranked findings.
+
+## Phase 5: consensus
+
+The scout, prototyper, and reviewer each return a verdict with reasons.
+
+- **Majority wins.** If two of the three return the same verdict, that is the decision, even
+  when the third disagrees. Record the dissent in the note.
+- **Deadlock goes to Fable.** If all three differ, or no two agree, `algorithm-adjudicator`
+  reads the evidence pack and the dissents and gives the final decision. Its reasoning is
+  recorded with the note.
+
+Fable is the adjudicator, not a routine reviewer. Do not invoke it when a majority exists.
+
+## Phase 6: record
+
+The session is incomplete without a note. Write or update
+`docs/research-notes/<algorithm>.md` using the template in the README:
+
+- the question and the candidate;
+- the evidence, including the prototype numbers and the script path;
+- the decision and the reasons (quality, cost, repo fit);
+- the reusable findings (for example, a correct eigensolver primitive);
+- the review trail and any dissent.
+
+Also, in the same session:
+
+- **Update the candidate row.** This is mandatory for every verdict, not just accepted ones.
+  Map the decision:
+
+  | Verdict | `state` | What the row records |
+  | --- | --- | --- |
+  | `accept` | `accepted` | The implementation-plan path and the measured bar |
+  | `hold` | `hold` | The unblock condition and the note link |
+  | `decline` | `declined` | The measured reason and the note link |
+
+  Do not leave the row at its previous state. `implemented` is set only after the solver
+  ships, not by the research workshop.
+- add a cross-algorithm lesson to `lessons.md` when one emerged;
+- comment on the issue with the evidence, and close it when the decision is final.
+
+## Phase 7: implementation plan
+
+On `accept`, the plan writer turns the note and the evidence into
+`docs/research-notes/plans/<algorithm>.md`. This is the input to the software-development
+workshop, not an OpenSpec change. It must contain:
+
+1. **Decision and evidence.** The verdict, a link to the research note, the acceptance bar,
+   and the measured numbers.
+2. **Chosen design.** The algorithm, data structures, complexity, options with types and
+   defaults, determinism, and degenerate handling.
+3. **Public surface.** Solver name and aliases, family, CLI/TOML options, WASM naming and
+   category, and the docs page id.
+4. **Integration points.** The registration list from `docs/patterns.md`: the `Solvers`
+   variant, `FromStr`, the `solve_with_context` arm, `all_meta`, `pub mod`, WASM, CLI,
+   TOML, web, docs, and the benchmark metadata.
+5. **Tests and benchmarks.** Unit tests, integration tests, fixtures, the benchmark set,
+   the acceptance bar, and the determinism evidence.
+6. **Rejected alternatives.** What the research tried and why it is not in the plan.
+7. **Open questions.** The decisions the research did not settle, each with a recommended
+   default so the SD workshop is not blocked.
+8. **Handoff.** A one-line instruction: run `openspec-propose` with this plan as input; do
+   not relitigate the research decision.
+
+## Phase 8: handoff
+
+Only on `accept` does the work move to the software-development workshop:
+`openspec-propose` (proposal, spec delta, design, tasks) -> plan PR plus Copilot review ->
+`openspec-apply-change` -> build review. The implementation plan is the input; the OpenSpec
+artifacts are the output. A `decline` closes the issue and leaves the research note as the
+record. A `hold` records the unblock condition and stops.
+
+## Definition of done
+
+- [ ] The acceptance bar was written before the prototype.
+- [ ] The prototype measured real instances against the baselines.
+- [ ] Degenerate cases and determinism were checked.
+- [ ] The reviewer verdict is recorded.
+- [ ] The consensus or the Fable adjudication is recorded, with dissent.
+- [ ] `docs/research-notes/<algorithm>.md` exists and follows the template.
+- [ ] On `accept`, `docs/research-notes/plans/<algorithm>.md` exists and follows the plan
+      sections above.
+- [ ] `lessons.md` has any new cross-algorithm lesson.
+- [ ] `docs/algorithm-candidates.md` is updated in this session to `accepted`, `hold`, or
+      `declined` as the decision requires.
+- [ ] The issue is commented on and closed or left open with a revisit condition.
+- [ ] No production code was written.
+
+## References
+
+- `docs/research-notes/README.md` — note convention and template.
+- `docs/research-notes/lessons.md` — cross-algorithm lessons.
+- `docs/research-notes/plans/` — implementation plans for the software-development workshop.
+- `docs/algorithm-candidates.md` — candidate states.
+- [`docs/patterns.md`](../../../docs/patterns.md) — solver contract and repo patterns.
+- [`constitution.md`](../../../constitution.md) — governing principles.
