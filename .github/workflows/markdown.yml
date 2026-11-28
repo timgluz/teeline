@@ -4,6 +4,8 @@ name: markdown
 # Changed-files scope keeps existing debt out of the way while making new
 # documentation errors visible in CI. .kb/store is excluded for the same reason
 # the hook excludes it: those are working notes, not hand-authored docs.
+# A .markdownlint.json change lints the whole corpus, so a stricter rule cannot
+# merge green and fail the next unrelated docs PR.
 
 "on":
   push:
@@ -22,9 +24,14 @@ name: markdown
 permissions:
   contents: read
 
+concurrency:
+  group: markdown-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,29 +41,46 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Collect changed markdown
+      - name: Collect markdown
         id: changed
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch --no-tags origin "${{ github.base_ref }}"
-            range="origin/${{ github.base_ref }}...HEAD"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            range="origin/$BASE_REF...HEAD"
+          elif [ -z "${PUSH_BEFORE:-}" ] || [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            range="$(git hash-object -t tree /dev/null)..HEAD"
           else
-            range="HEAD^..HEAD"
+            range="$PUSH_BEFORE..$PUSH_AFTER"
           fi
-          git diff --name-only --diff-filter=ACMR "$range" -- '*.md' \
-            | grep -vE '^(\.kb/store/|tests/bats/|tests/test_helper/)' \
-            > "$RUNNER_TEMP/md-files.txt" || true
+
+          git diff --name-only --diff-filter=ACMR "$range" -- '*.md' > "$RUNNER_TEMP/md-selected.txt"
+          if git diff --name-only "$range" -- .markdownlint.json | grep -q .; then
+            git ls-files '*.md' > "$RUNNER_TEMP/md-selected.txt"
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=changed" >> "$GITHUB_OUTPUT"
+          fi
+
+          grep -vE '^(\.kb/store/|tests/bats/|tests/test_helper/)' "$RUNNER_TEMP/md-selected.txt" \
+            > "$RUNNER_TEMP/md-files.txt" || [ $? -eq 1 ]
+
           count=$(wc -l < "$RUNNER_TEMP/md-files.txt")
           echo "count=$count" >> "$GITHUB_OUTPUT"
           if [ "$count" -gt 0 ]; then
             cat "$RUNNER_TEMP/md-files.txt"
           fi
 
-      - name: Lint changed markdown
+      - name: Lint markdown
         if: steps.changed.outputs.count != '0'
         shell: bash
         run: |
           set -euo pipefail
-          xargs -d '\n' npx --yes markdownlint-cli2@0.24.2 < "$RUNNER_TEMP/md-files.txt"
+          sed 's/^/:/' "$RUNNER_TEMP/md-files.txt" \
+            | xargs -d '\n' npx --yes markdownlint-cli2@0.24.2
