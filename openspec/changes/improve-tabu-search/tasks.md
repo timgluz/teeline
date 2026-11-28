@@ -47,18 +47,18 @@
 ## 6. Benchmark, regression, and acceptance
 
 - [x] 6.1 Add `scripts/check-benchmark-regression.py` with command-line thresholds for gap regression, the seven large instances, wall time, absolute RSS, RSS increase, `ok` status, and five rows per instance, plus committed synthetic fixtures; the checker accepts either run rows or a medians-only baseline summary. Verify it passes baseline-vs-baseline and fails on a 1-point gap regression, a 300-second run, a 513 MB run, a +257 MB run, a non-ok row, and a missing row.
-- [ ] 6.2 Use the `benchmark-solver` skill to run the Tier A `tabu` cells from a clean committed tree with `./scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver tabu --force`; record the mixed-tree exception for the shared `src/tsp/mod.rs` change and the version mix in the PR, and verify 60 `ok` rows, five per instance, no timeouts, and every wall time inside 300 seconds.
-- [ ] 6.3 Run `scripts/check-benchmark-regression.py` against `bench/baseline/tabu-pre-rewrite.jsonl` and the fresh rows; record the per-instance gap, wall, and peak-RSS deltas in the PR, and fail the PR on any hard failure.
-- [ ] 6.4 Check the fresh rows against the acceptance bar: every tabu median gap is at or below the corresponding `2opt` median gap, the seven large instances are below 10%, every tour is valid, and no cost is NaN.
-- [ ] 6.5 Record whether the stagnation plateau or the 280-second deadline ended each run; if the deadline dominates on small or medium instances, lower the plateau so it fires first. If the plateau or deadline changes, update the spec defaults, task 2.1, and the page options, then re-run 6.2-6.4 before touching the docs.
-- [ ] 6.6 Finalize the `docs/algorithms/tabu-search.md` changelog row with the measured numbers and update the `bench/solvers.json` tabu notes; keep `deterministic: false`. Verify the JSON parses, the page contract is satisfied, and the solver index still classifies tabu as meta.
-- [ ] 6.7 Update `docs/research-notes/tabu-search.md` with the post-change Tier A evidence and the per-instance gap, wall, and peak-RSS deltas; note that the OpenSpec design is the implementation plan for this existing-solver rewrite, and record the Opus plan-review verdict and the findings it closed. Verify markdownlint passes.
+- [x] 6.2 Use the `benchmark-solver` skill to run the Tier A `tabu` cells from a clean committed tree with `./scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver tabu --force`; record the mixed-tree exception for the shared `src/tsp/mod.rs` change and the version mix in the PR, and verify 60 `ok` rows, five per instance, no timeouts, and every wall time inside 300 seconds.
+- [x] 6.3 Run `scripts/check-benchmark-regression.py` against `bench/baseline/tabu-pre-rewrite.jsonl` and the fresh rows; record the per-instance gap, wall, and peak-RSS deltas in the PR, and fail the PR on any hard failure.
+- [x] 6.4 Check the fresh rows against the acceptance bar: every tabu median gap is at or below the corresponding `2opt` median gap, the seven large instances are below 10%, every tour is valid, and no cost is NaN.
+- [x] 6.5 Record whether the stagnation plateau or the 280-second deadline ended each run; if the deadline dominates on small or medium instances, lower the plateau so it fires first. If the plateau or deadline changes, update the spec defaults, task 2.1, and the page options, then re-run 6.2-6.4 before touching the docs.
+- [x] 6.6 Finalize the `docs/algorithms/tabu-search.md` changelog row with the measured numbers and update the `bench/solvers.json` tabu notes; keep `deterministic: false`. Verify the JSON parses, the page contract is satisfied, and the solver index still classifies tabu as meta.
+- [x] 6.7 Update `docs/research-notes/tabu-search.md` with the post-change Tier A evidence and the per-instance gap, wall, and peak-RSS deltas; note that the OpenSpec design is the implementation plan for this existing-solver rewrite, and record the Opus plan-review verdict and the findings it closed. Verify markdownlint passes.
 - [ ] 6.8 Dry-run and publish the `tabu` shard with `scripts/publish-benchmarks.sh --tier a --solver tabu --only r2` and `--only criteriondb`; verify the live algorithm page reads the new medians and still shows the non-deterministic spread. Do not try to commit `bench/runs/tier-a.jsonl`; it is git-ignored.
 
 ## 7. Integration verification
 
 - [ ] 7.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test --workspace`, the `teeline-wasm` component tests, the Qt build check, and `openspec validate improve-tabu-search --strict`; verify all pass.
-- [ ] 7.2 Run the degenerate fixtures (n=3, n=4, duplicate points, collinear) and confirm valid tours and finite costs; verify the existing degenerate tests cover them.
+- [x] 7.2 Run the degenerate fixtures (n=3, n=4, duplicate points, collinear) and confirm valid tours and finite costs; verify the existing degenerate tests cover them.
 - [ ] 7.3 Run `graphify update .` and verify the graph update completes.
 
 ## Workflow follow-up

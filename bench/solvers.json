@@ -274,7 +274,7 @@
       "family": "meta",
       "deterministic": false,
       "doc": "tabu-search",
-      "notes": "Measured: 2 runs on berlin52 agreed (8980.92); treat as low-variance, re-measure.",
+      "notes": "Measured 2026-11-28 at 33a8bfc6: five Tier A runs per instance, median gaps 0.00%-4.70%; dsj1000 4.70% in 186s; no timeouts. Shared src/tsp/mod.rs changed, so this is a deliberate mixed-tree publish.",
       "determinism_evidence": null,
       "default_configs": [
         "default"

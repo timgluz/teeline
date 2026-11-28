@@ -86,7 +86,15 @@ tracking, not the exact memory implementation.
 
 ## Benchmark notes
 
-Tier A, release build, five runs per instance. The published table below is the source of
-truth; the measured numbers are recorded in the changelog row.
+Tier A, release build, five runs per instance, measured at `33a8bfc6` on 2026-11-28. Median
+gaps: burma14 0.00%, gr17 0.00%, ulysses16 0.00%, ulysses22 0.00%, att48 2.62%, berlin52
+0.00%, eil76 0.00%, kroA100 0.07%, gr120 0.66%, ch150 0.72%, a280 1.32%, dsj1000 4.70%. The
+slowest run was 271.7 s (dsj1000), inside the 300 s budget; the 280 s deadline did not fire and
+the 50k plateau ended every run. Peak RSS was at most 20.1 MB. The benchmark measures the
+auto-expanded `nn → tabu` pipeline.
 
 ## Changelog
+
+| Date | Version | Change |
+| --- | --- | --- |
+| 2026-11-28 | 2.0.0 | Replaced the random-swap hill climber with a 2-opt edge-tabu search: best improvement, `[0.2n, 0.3n]` randomized tenure, new-best aspiration, and a 50k stagnation plateau with a 280 s deadline. Added `--max-seconds`; `plateau_epochs` and `n_nearest` are now ignored. Tier A medians 0.00%-4.70%, dsj1000 4.70% in 186 s. |

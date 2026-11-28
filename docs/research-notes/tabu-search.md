@@ -112,6 +112,33 @@ The 50k plateau stops dsj1000 inside 280s. The 2,000-city synthetic cannot finis
 inside 280s, so the deadline ends it; that is the intended safety-valve behavior. The 256 MB
 cache limit is about 4,720 cities; the 64 MB short-budget limit is about 2,365.
 
+### Production Tier A
+
+The production solver ran the Tier A matrix at commit `33a8bfc6`, release build, five runs per
+instance. The regression checker and the acceptance table both pass.
+
+| instance | n | old gap | new gap | `2opt` gap | median wall | median RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| burma14 | 14 | 0.00% | 0.00% | 21.58% | 0.1s | 7.3 MB |
+| gr17 | 17 | 0.48% | 0.00% | 0.00% | 0.1s | 7.2 MB |
+| ulysses16 | 16 | 0.09% | 0.00% | 11.65% | 0.1s | 7.5 MB |
+| ulysses22 | 22 | 1.74% | 0.00% | 11.51% | 0.1s | 7.4 MB |
+| att48 | 48 | 15.55% | 2.62% | 3.11% | 0.3s | 7.1 MB |
+| berlin52 | 52 | 18.50% | 0.00% | 11.18% | 0.4s | 7.0 MB |
+| eil76 | 76 | 18.77% | 0.00% | 4.28% | 0.8s | 7.1 MB |
+| kroA100 | 100 | 28.94% | 0.07% | 13.71% | 1.9s | 7.2 MB |
+| gr120 | 120 | 33.42% | 0.66% | 15.15% | 2.7s | 7.3 MB |
+| ch150 | 150 | 24.53% | 0.72% | 10.14% | 2.8s | 7.3 MB |
+| a280 | 280 | 21.48% | 1.32% | 10.04% | 12.8s | 7.8 MB |
+| dsj1000 | 1000 | 31.91% | 4.70% | 13.43% | 185.7s | 20.1 MB |
+
+All 60 runs are `ok`; there are no timeouts or errors. The slowest single run was 271.7 s on
+dsj1000, below both the 280 s internal deadline and the 300 s harness limit. The 280 s deadline
+did not fire: the 50k plateau ended every run. Peak RSS was at most 20.1 MB. Every gap is at or
+below `2opt`, the seven large instances are below 10%, and each of them improves by at least 5
+points over the old baseline. The regression checker passes, including the +0.1 point and +256
+MB allowances.
+
 ### Limits
 
 - The prototype is Rust release code, not the production solver. The final Tier A measurement
@@ -121,17 +148,20 @@ cache limit is about 4,720 cities; the 64 MB short-budget limit is about 2,365.
   representative, not identical.
 - The paper's instances were run once, not five times.
 - The prototype does not implement the API, WASM, Qt, or sampled-mode pruning; those are
-  production tasks.
+  production tasks. The production run supersedes the prototype's single-run gaps and medians:
+  all 12 instances now have five runs.
+- The WASM component test could not run locally because the WASI SDK is missing; the host
+  `cargo check` passes. The Qt build was verified with `task qt:check` after setting `QMAKE`.
 
 ## Decision and reasons
 
-**Accepted.** The prototype clears the asymmetric bar:
+**Accepted.** The prototype and the production Tier A run clear the asymmetric bar:
 
 - Every instance is at or below `2opt`.
 - The nine instances where the old solver loses are all improved. The seven large instances
   move from 18.5-33.4% to 0.00-4.56%.
-- The five-run medians and the a280 spread stay inside single digits.
-- dsj1000 finishes in 155s, inside the 280s deadline.
+- The five-run medians stay inside single digits on every instance.
+- dsj1000 finishes in 155s (prototype) and 186s median (production), inside the 280s deadline.
 - The quality is close to the paper on the small instances and within 2.25% on the paper's
   largest.
 
@@ -157,7 +187,9 @@ most 256 MB above the baseline.
   different algorithms.
 - **The GLS comparison bar was an unverified sibling.** The new lesson is in `lessons.md`.
 - **The dense full scan fits the 300s budget at dsj1000.** The measured 223M evaluations/s leaves
-  enough room for the 50k plateau; the 280s deadline is the guard for larger instances.
+  enough room for the 50k plateau; the 280s deadline is the guard for larger instances. In the
+  production run the plateau ended every Tier A run; the deadline did not fire, and the slowest
+  period was 271.7s.
 
 ## Review trail
 
@@ -171,6 +203,9 @@ most 256 MB above the baseline.
   and the design.
 - **Prototype review.** The tenure finding was measured, not assumed. The design, spec, and
   tasks were updated from `[0.9n, 1.1n]` to `[0.2n, 0.3n]`.
+- **Implementation and benchmark.** `33a8bfc6`: 60 `ok`, 0 timeouts, 0 errors. The regression
+  checker passes and the acceptance table passes. The Qt build check passes with `QMAKE`; the
+  WASM component test is blocked by the missing WASI SDK.
 
 ## References
 
