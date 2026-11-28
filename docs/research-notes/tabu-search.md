@@ -1,6 +1,6 @@
 # Tabu Search Rewrite
 
-OpenSpec: `improve-tabu-search`. Status: accepted.
+OpenSpec: `improve-tabu-search`. Status: implemented. PR: [#820](https://github.com/timgluz/teeline/pull/820).
 
 ## What was proposed
 
