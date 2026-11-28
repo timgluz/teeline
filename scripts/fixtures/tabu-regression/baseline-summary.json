@@ -1,0 +1,14 @@
+{
+  "large1": {
+    "gap_pct": 20.0,
+    "wall_s": 100.0,
+    "peak_rss_kb": 102400,
+    "tour_cost": 1200.0
+  },
+  "small1": {
+    "gap_pct": 1.0,
+    "wall_s": 10.0,
+    "peak_rss_kb": 51200,
+    "tour_cost": 101.0
+  }
+}
