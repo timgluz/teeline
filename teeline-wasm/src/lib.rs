@@ -331,7 +331,7 @@ fn params_for_solver(solver: Solvers) -> Vec<ParamSpec> {
         | Solvers::GravitationalSearch
         | Solvers::ParticleSwarmOptimization
         | Solvers::StochasticHill => shared_heuristic_params(),
-        Solvers::TabuSearch => vec![pi("epochs", "Epochs (0 = 5 s deadline only)", 0.0)],
+        Solvers::TabuSearch => vec![pi("epochs", "Epochs (0 = until stagnation or 5 s)", 0.0)],
         Solvers::MemeticEax => {
             let mut v = vec![pi("epochs", "Epochs", 1.0)];
             v.push(pi("eaxPopSize", "Population size", 2.0));

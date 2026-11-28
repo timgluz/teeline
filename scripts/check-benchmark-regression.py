@@ -61,9 +61,20 @@ def summarise_rows(rows: list[dict], optima: dict[str, float]) -> dict[str, dict
         grouped.setdefault(str(row["dataset"]), []).append(row)
     out: dict[str, dict] = {}
     for instance, runs in grouped.items():
-        costs = [float(run["tour_cost"]) for run in runs]
-        walls = [float(run["wall_s"]) for run in runs]
-        rss = [float(run["peak_rss_kb"]) for run in runs]
+        ok_runs = [run for run in runs if str(run.get("status", "")) == "ok"]
+        costs = [
+            float(run["tour_cost"])
+            for run in ok_runs
+            if run.get("tour_cost") is not None
+        ]
+        walls = [
+            float(run["wall_s"]) for run in ok_runs if run.get("wall_s") is not None
+        ]
+        rss = [
+            float(run["peak_rss_kb"])
+            for run in ok_runs
+            if run.get("peak_rss_kb") is not None
+        ]
         median_cost = median(costs)
         opt = optima.get(instance)
         out[instance] = {
@@ -214,6 +225,11 @@ def main() -> int:
             f"{'OK' if not problems else 'FAIL: ' + '; '.join(problems)}"
         )
         failures.extend(f"{instance}: {problem}" for problem in problems)
+
+    if not candidate:
+        failures.append(f"no candidate rows for solver {args.solver!r}")
+    if not baseline:
+        failures.append(f"no baseline entries for solver {args.solver!r}")
 
     missing = sorted(set(baseline) - set(candidate))
     if missing:

@@ -74,11 +74,8 @@ fn tenure_bounds(n: usize) -> (usize, usize) {
 }
 
 fn edge_key(a: usize, b: usize, n: usize) -> u64 {
-    if a < b {
-        (a * n + b) as u64
-    } else {
-        (b * n + a) as u64
-    }
+    let (lo, hi) = if a < b { (a, b) } else { (b, a) };
+    lo as u64 * n as u64 + hi as u64
 }
 
 #[derive(Clone, Copy)]
@@ -313,7 +310,9 @@ fn run_full(
     let mut tenure = rng.random_range(ten_min..=ten_max);
     let mut budget = Budget::new(opts.heuristic.epochs, opts.heuristic.stagnation_epochs);
     let deadline = if opts.max_seconds > 0.0 {
-        Some(started + Duration::from_secs_f64(opts.max_seconds))
+        Duration::try_from_secs_f64(opts.max_seconds)
+            .ok()
+            .and_then(|duration| started.checked_add(duration))
     } else {
         None
     };
@@ -393,7 +392,9 @@ fn run_sampled(
     let mut tenure = rng.random_range(ten_min..=ten_max);
     let mut budget = Budget::new(opts.heuristic.epochs, opts.heuristic.stagnation_epochs);
     let deadline = if opts.max_seconds > 0.0 {
-        Some(started + Duration::from_secs_f64(opts.max_seconds))
+        Duration::try_from_secs_f64(opts.max_seconds)
+            .ok()
+            .and_then(|duration| started.checked_add(duration))
     } else {
         None
     };

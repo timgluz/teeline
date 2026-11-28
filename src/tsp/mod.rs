@@ -803,7 +803,7 @@ static SOLVER_LIST: [SolverInfo; 27] = [
         alias: "tabu_search",
         category: "Metaheuristic",
         desc: "2-opt tabu search with edge memory, best improvement, and new-best aspiration.",
-        complexity: "O(iterations * n^2)",
+        complexity: "O(epochs \u{00b7} n^2)",
         has_options: true,
         exact: false,
     },
@@ -1771,6 +1771,12 @@ impl TabuOptions {
                 self.max_seconds
             ));
         }
+        if self.max_seconds > 1_000_000_000.0 {
+            return Err(format!(
+                "max_seconds must be <= 1e9 seconds (got {})",
+                self.max_seconds
+            ));
+        }
         if self.heuristic.epochs == 0
             && self.heuristic.stagnation_epochs == 0
             && self.max_seconds == 0.0
@@ -2706,7 +2712,7 @@ mod tests {
 
     #[test]
     fn test_tabu_options_rejects_invalid_time_and_no_stop() {
-        for bad in [-1.0, f64::NAN, f64::INFINITY] {
+        for bad in [-1.0, f64::NAN, f64::INFINITY, 1e20] {
             let mut options = TabuOptions::default();
             options.max_seconds = bad;
             assert!(options.validate().is_err(), "accepted {bad}");

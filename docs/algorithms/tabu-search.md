@@ -15,7 +15,7 @@ version: "2.0.0"
 | --- | --- |
 | **Alias** | `tabu_search` |
 | **Type** | Heuristic — local search |
-| **Complexity** | O(iterations * n²) |
+| **Complexity** | O(epochs · n²) |
 | **Auto-seeds from** | `nn` (nearest neighbor) |
 | **Benchmarks** | [published results ↓](#benchmarks) |
 
