@@ -86,6 +86,18 @@ inside `teeline-qt/` still needs:
 QMAKE="$HOME/Qt/6.11.1/gcc_64/bin/qmake" cargo check
 ```
 
+### WASM component tests need a host-target override
+
+`teeline-wasm/.cargo/config.toml` sets `target = "wasm32-wasip2"`, so a plain `cargo test`
+compiles the wasmtime test harness for wasm and fails without a WASI SDK. Build the component,
+then run the host test explicitly:
+
+```bash
+cargo component build --manifest-path teeline-wasm/Cargo.toml --target wasm32-wasip2
+cd teeline-wasm
+cargo test --target x86_64-unknown-linux-gnu --test wasm_component
+```
+
 ## Git & PR workflow
 
 - Branch off `master` as `type/short-description` (`fix/web-opt-tour-url`,

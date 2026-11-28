@@ -28,7 +28,7 @@
 - [x] 3.2 Add `TabuOptions::from_cli` in `src/tsp/mod.rs`, the `--max-seconds` CLI flag, and the `Solvers::TabuSearch` `CliArgsProvider` arm, building field by field from `TabuOptions::default()` rather than `HeuristicOptions::from_cli`; verify the default is `epochs=0`, `stagnation_epochs=50_000`, `max_seconds=280`, an explicit value is parsed, and an invalid value is rejected.
 - [x] 3.3 Add `TabuOptions::from_toml` and the `[tabu]` table (`epochs`, `stagnation_epochs`, `plateau_epochs`, `max_seconds`), add `("tabu", …)` to the config sub-table guard and `TabuSearch` to the heuristic-exclusion list, and update the doc comments and error lists; verify a config round-trip, the wrong-solver guards, and the ignored `plateau_epochs`/`n_nearest` fields.
 - [x] 3.4 Extend `TabuConfig` with `max_seconds`, map it in `make_app_options` from `TabuOptions::default()` with an API default of 10 seconds, reject 0 and values above 30 seconds, remove `"tabu"` from the top-level heuristic match, update the alias test and the `HeuristicConfig` doc comment, and add the OpenAPI field; verify the mapping, the rejection cases, a request with no `configs`, and a request whose `configs` has no `tabu` entry; both fallbacks must get the 10-second API default.
-- [ ] 3.5 Point the WASM `build_opts` tabu arm at `TabuOptions::default()`, override `max_seconds` to 5, map the existing `epochs` control to `heuristic.epochs`, give `params_for_solver` a tabu entry that exposes `epochs` and hides the ignored plateau/n-nearest, bump the WASM version, and verify the component test returns a valid tour within the 5-second budget.
+- [x] 3.5 Point the WASM `build_opts` tabu arm at `TabuOptions::default()`, override `max_seconds` to 5, map the existing `epochs` control to `heuristic.epochs`, give `params_for_solver` a tabu entry that exposes `epochs` and hides the ignored plateau/n-nearest, bump the WASM version, and verify the component test returns a valid tour within the 5-second budget.
 - [x] 3.6 Add a `TabuSearch` arm in `teeline-qt/src/solver_engine.rs::build_app_options` that starts from `TabuOptions::default()` field by field rather than `build_heuristic`, add tabu defaults and a `max_seconds` field to `Main.qml` with `epochs` allowed to be 0, and verify the Qt build and that GUI `epochs` and `max_seconds` reach the solver.
 
 ## 4. Algorithm page and metadata
@@ -57,7 +57,7 @@
 
 ## 7. Integration verification
 
-- [ ] 7.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test --workspace`, the `teeline-wasm` component tests, the Qt build check, and `openspec validate improve-tabu-search --strict`; verify all pass.
+- [x] 7.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test --workspace`, the `teeline-wasm` component tests, the Qt build check, and `openspec validate improve-tabu-search --strict`; verify all pass.
 - [x] 7.2 Run the degenerate fixtures (n=3, n=4, duplicate points, collinear) and confirm valid tours and finite costs; verify the existing degenerate tests cover them.
 - [x] 7.3 Run `graphify update .` and verify the graph update completes.
 
