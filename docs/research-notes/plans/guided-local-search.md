@@ -29,12 +29,12 @@ Five runs per instance were byte-identical; the prototype contains no RNG. The w
 was 86.96 s at dsj1000, inside the 300 s budget. The α sweep (0.1, 0.3, 0.5) was not flat, but
 every value cleared the bar. α=0.3 is the fixed default.
 
-**Benchmark acceptance target:** reproduce the measured gaps within a small tolerance
-(berlin52 0.00%, kroA100 +0.18%, a280 +1.86%, dsj1000 +4.95%), all under the `meta` 300 s
-budget, with a valid tour and no NaN as hard checks. The Rust port should be faster than the
-Python prototype; do not inherit the prototype's wall times as the expected Rust cost. If the
-candidate-list final polish changes a gap, record the measured value and update the algorithm
-page in the same PR.
+**Benchmark acceptance target:** `berlin52` exactly 7542, `kroA100` at most +1.18%, `a280`
+at most +2.86%, `dsj1000` at most +5.95%, and every Tier A gap at most 10%, all under the
+`meta` 300 s budget, with a valid tour and no NaN as hard checks. The Rust port should be
+faster than the Python prototype; do not inherit the prototype's wall times as the expected
+Rust cost. A larger miss must be investigated and explained in the PR, not silently recorded
+as the new target.
 
 ## 2. Chosen design
 
@@ -81,22 +81,27 @@ Revisit only if the Rust benchmark misses the 300 s budget.
 
 **Outer loop.**
 
-1. Build the seed: `init_tour` when the pipeline supplies one, otherwise nearest neighbour
-   from city 0 with the lowest-id tie-break. Run a plain 2-opt to a local optimum under `g`.
-   Set `best = s`.
+1. Build the seed: `init_tour` when the pipeline supplies one, otherwise a deterministic
+   nearest-neighbour tour. Run the penalized inner loop with `lambda = 0` (full scan,
+   including the wrap move) to a local optimum under `g`, then set `best = s`. This matches
+   the prototype; `two_opt::solve` is not used here because its move set differs.
 2. For each outer iteration:
    - Compute `util_e = c_e / (1 + p_e)` for every edge in `s`.
    - Penalize every edge with `util_e == max(util)` (`p_e += 1`, both symmetric entries). The
-     tie-all rule is deterministic because `c_e` and `p_e` are integers, so equality is exact.
+     tie-all rule is deterministic because the same arithmetic runs every time; TSPLIB-rounded
+     metrics make the values integers, but determinism does not depend on that.
    - Recompute `lambda = alpha * g(s) / n` from the true cost of the current local optimum.
    - Run the penalized 2-opt from `s`.
    - If `g(s) < g(best)`, update `best` and reset the stagnation counter; otherwise increment
      it.
 3. Stop at `epochs` outer iterations or `stagnation_epochs` consecutive non-improving outer
    steps. A value of `0` for `stagnation_epochs` disables the stagnation stop, matching the
-   generic `HeuristicOptions` convention.
+   generic `HeuristicOptions` convention. If both are `0`, validation rejects the combination.
 4. Final polish: run the existing `two_opt::solve` on `best`, the same pattern
-   `gravitational_search` uses. Return the polished tour.
+   `gravitational_search` uses. Two differences from the prototype are accepted: the polish
+   uses a candidate list on coordinate metrics, and it does not try the closing-edge move
+   `j = n-1`. The polished cost is never greater than `best`, and the one-point benchmark
+   tolerance covers the difference.
 
 **Determinism.** There is no RNG. The NN seed, the `(i, j)` tie-break, the tie-all penalty
 rule, and α are all fixed. A caller-supplied `init_tour` makes the result deterministic for
@@ -112,7 +117,8 @@ divisions are by `1 + p` (positive) and by `n` (positive).
 **Complexity.** O(n²) memory for the penalty array and O(n²) distance lookups, and O(n²) work
 per accepted 2-opt move. The outer loop multiplies that by the number of outer iterations. The
 Python prototype took 86.96 s at dsj1000; Rust should be comfortably inside 300 s, but the
-benchmark must confirm it. GLS is not a large-instance path: `sfc` remains the 100k solver.
+benchmark must confirm it. `GLS_MAX_CITIES = 10_000` guards the allocation (400 MB of penalty
+counts at the cap). GLS is not a large-instance path: `sfc` remains the 100k solver.
 
 ## 3. Public surface
 
@@ -121,7 +127,7 @@ benchmark must confirm it. GLS is not a large-instance path: `sfc` remains the 1
 | Solver name | `guided_local_search` |
 | Aliases | `gls`, `guided-local-search` |
 | Family | `meta` in benchmark metadata; category string `Metaheuristic` in `SolverInfo` |
-| Docs page id | `guided-local-search` |
+| Docs page id | `gls` (file `docs/algorithms/guided-local-search.md`, route `/algorithms/gls/`) |
 | CLI flags | reuse `--alpha`, `--epochs`, `--stagnation_epochs`, `--n-nearest`, `--verbose` |
 | TOML section | `[gls]` with `alpha`, `epochs`, `stagnation_epochs`, `plateau_epochs`, `n_nearest`, `verbose` |
 | WASM name | `gls` / `guided_local_search`, category `Metaheuristic` |
@@ -162,13 +168,20 @@ doc; the reviewer enumerated the real sites:
   - `solve_with_context` arm.
   - `auto_expand_with_nn` returns true; `auto_expand_with_shuffle` stays false.
   - `GlsOptions` plus `Default`, `validate`, `from_toml`, `from_cli`.
-  - The `[gls]` TOML section in `AppOptions` (mirror `[aco]` and `[lk]`).
-- `teeline-cli`: add `gls` to the deterministic-solver help text on `solve`; no new flag.
-- `teeline-wasm`: add the solver to the supported list and category, and add its options.
-- `teeline-web/src/lib/solver-index.ts`: `{ id: "gls", family: "meta", doc: "guided-local-search" }`
-  and the `SOLVER_GROUPS` entry. The `solver-index.test.ts` cross-check must pass.
+- `src/config.rs`: the `[gls]` `TomlTableProvider` arm, the valid-keys error string, the
+  stage-ownership guard, and `Solvers::GuidedLocalSearch` in the `heuristic` exclusion.
+- `teeline-cli`: the `CliArgsProvider` arm, the `--alpha` help text, and the solve about-string.
+- `teeline-api`: `GlsConfig` in `models/request.rs`, `SolverConfigs.gls`, the
+  `make_app_options` mapping, the `AppOptions` literal in `tsp_service.rs`, and the OpenAPI
+  schema. The solver registry itself needs no change.
+- `teeline-wasm`: a `build_opts` arm using `GlsOptions::default()` in v1 (no WIT change), a
+  `params_for_solver` entry with no parameters, a `recommendation_for` hint, the algorithm
+  count 26 to 27, and the `Cargo.toml` version bump.
+- `teeline-web/src/nav-data.ts`: `SOLVER_META.gls` and the `SOLVER_GROUPS` entry.
+  `solver-index.ts` parses `bench/solvers.json` and needs no list of its own.
 - `bench/solvers.json`: `{ "id": "gls", "cli": "guided_local_search", "name": "Guided Local Search",
-  "family": "meta", "deterministic": true, "doc": "guided-local-search", ... }`.
+  "family": "meta", "deterministic": false, "doc": "guided-local-search", ... }`; flip to
+  deterministic only after the five-run measurement.
 - `docs/algorithms/guided-local-search.md`: algorithm page with frontmatter, options, usage,
   benchmark notes, and a changelog row.
 - `README.md` algorithms table.
@@ -198,7 +211,7 @@ doc; the reviewer enumerated the real sites:
 - `gls_is_deterministic`: two runs return identical tours.
 - `gls_respects_pipeline_seed`: `pipeline(nn, gls)` starts from the NN tour.
 
-Use the existing fixtures under `tests/fixtures/` (`berlin52.tsp`, `kroA100.tsp`,
+Use the existing fixtures under `tests/fixtures/` (`berlin52.tsp`, `gr17.tsp`, `kroA100.tsp`,
 `a280.tsp`); do not read `data/`.
 
 **CLI e2e (BATS).**
@@ -208,11 +221,13 @@ Use the existing fixtures under `tests/fixtures/` (`berlin52.tsp`, `kroA100.tsp`
 
 **Benchmark (Tier A, `meta` family).**
 
-- Run `scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver gls` (5 runs, 300 s budget).
-- Expected: berlin52 0.00%, kroA100 +0.18%, a280 +1.86%, dsj1000 +4.95%, all valid, no
-  timeouts.
-- `deterministic: true`, so the page may show a single value; the harness still records five
-  runs.
+- Use the `benchmark-solver` skill to run the Tier A `gls` cells from a clean committed tree
+  (5 runs, 300 s budget). Registering GLS changes `src/tsp/mod.rs`, so record the new-solver
+  mixed-tree exception in the PR.
+- Expected: berlin52 exactly 7542, kroA100 at most +1.18%, a280 at most +2.86%, dsj1000 at
+  most +5.95%, every other Tier A gap at most 10%, all valid, no timeouts.
+- Keep `deterministic: false` until the five-run evidence exists; the page then shows a single
+  value.
 - Publish with `scripts/publish-benchmarks.sh --tier a --solver gls --dry-run` first, then the
   R2 and criteriondb steps.
 
@@ -228,8 +243,9 @@ Use the existing fixtures under `tests/fixtures/` (`berlin52.tsp`, `kroA100.tsp`
 - **Threshold utility (penalize all features over `τ·max`).** Adds a parameter with no
   published gain over the single-maximum (tie-all) rule. Pruning rule 3: keep the simpler.
 - **Per-instance λ tuning.** `λ = α·g(s)/n` already normalizes per instance. The α sweep is
-  non-flat, but every value clears the bar; a fixed default avoids option plumbing on four
-  surfaces.
+  non-flat, but every value clears the bar. The plan keeps `alpha = 0.3` as the default; the
+  plan review revisited the exposure decision and allows the knob on the CLI, TOML, and API
+  for teaching, but not in the WASM bridge in v1.
 - **Reusing `two_opt::solve` as the inner loop.** It minimizes the true cost, not the
   augmented cost, so penalties never bite. This is a correctness bug, not a shortcut. The
   unpenalized solver is reused only as the final polish.
@@ -245,7 +261,7 @@ Use the existing fixtures under `tests/fixtures/` (`berlin52.tsp`, `kroA100.tsp`
 
 | Question | Recommended default |
 | --- | --- |
-| Reuse `--alpha` or add `--gls_alpha`? | Reuse `--alpha`; it is already a global flag and the TOML section disambiguates. |
+| Reuse `--alpha` or add `--gls_alpha`? | Reuse `--alpha`; the help text names the GLS default. |
 | Dense symmetric `n*n` array or triangular? | Dense symmetric `u32`, branch-free lookups, 4 MB at n=1000. |
 | Default `epochs`? | 1000 (the prototype's cap), not the generic 10,000. |
 | Default `stagnation_epochs`? | 200, matching the prototype; document that 0 disables it. |
@@ -254,10 +270,14 @@ Use the existing fixtures under `tests/fixtures/` (`berlin52.tsp`, `kroA100.tsp`
 | Candidate-list optimization? | Defer; the full scan is the baseline, revisit only if the budget fails. |
 | Alias set? | `gls`, `guided_local_search`, `guided-local-search`. |
 | TOML section name? | `[gls]`. |
+| WASM options? | Defaults only in v1; no WIT change. |
+| Instance-size guard? | `GLS_MAX_CITIES = 10_000`. |
+| Docs page id? | `gls`, with the file `docs/algorithms/guided-local-search.md`. |
 | `auto_expand_with_nn`? | True; GLS is a deterministic local search and benefits from an NN start. |
 
 ## 8. Handoff
 
 Run `openspec-propose` with this plan as input. The research decision is settled: do not
-relitigate the algorithm choice, the α default, or the 2-opt substrate. The OpenSpec change
-should carry the acceptance target from section 1 and the tests from section 5.
+relitigate the algorithm choice, the α default, or the 2-opt substrate. The plan review
+revisited only the alpha exposure (CLI, TOML, and API; not WASM v1). The OpenSpec change should
+carry the numeric acceptance target from section 1 and the tests from section 5.

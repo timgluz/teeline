@@ -31,18 +31,19 @@ problem's distance source.
 ### Requirement: Augmented objective and best-tour tracking
 
 The system SHALL minimize an augmented objective `h(s) = g(s) + lambda * sum(p_e)` over the
-tour edges, where `g` is the true tour cost and `p_e` is the penalty count of edge `e`, and
-SHALL return the best tour seen under the true cost `g`.
+tour edges, where `g` is the true tour cost and `p_e` the penalty count of edge `e`, and
+SHALL return the polished best tour whose true cost is no greater than the lowest true cost
+observed.
 
 #### Scenario: Penalties raise the augmented cost
 
 - **WHEN** an edge in the current tour has a positive penalty count
 - **THEN** its augmented contribution exceeds its true distance by `lambda` times the count
 
-#### Scenario: Best true-cost tour is returned
+#### Scenario: Polished best tour is returned
 
 - **WHEN** the outer loop ends
-- **THEN** the returned tour is the lowest true-cost tour observed, not the final augmented-cost tour
+- **THEN** the returned cost is no greater than the lowest true cost observed during the search
 
 #### Scenario: Penalty follows the edge
 
@@ -72,9 +73,14 @@ and SHALL set `lambda = alpha * g(s) / n` from the current local optimum's true 
 
 ### Requirement: Penalized 2-opt local search
 
-The system SHALL run a best-improvement 2-opt local search under the augmented objective,
-SHALL accept a move only when the augmented cost strictly decreases beyond a floating-point
-tolerance, and SHALL polish the final best tour with the unpenalized 2-opt.
+The system SHALL reach a true-cost local optimum with a full-scan 2-opt before the first
+penalty, SHALL run a best-improvement 2-opt under the augmented objective, and SHALL accept a
+move only when the augmented cost strictly decreases beyond a floating-point tolerance.
+
+#### Scenario: Initial local optimum
+
+- **WHEN** the solver starts from a seed
+- **THEN** the first penalty is applied to a tour that is 2-opt optimal under the true cost, using the same full move set as the inner loop
 
 #### Scenario: Penalty can accept a true-cost worsening
 
@@ -129,9 +135,10 @@ every run, using no random number generator.
 
 ### Requirement: Options and validation
 
-The system SHALL expose `alpha` (default 0.3, accepted range `(0, 1]`), `epochs` (default
-1000), and `stagnation_epochs` (default 200, where `0` disables the stagnation stop) through
-the CLI and a `[gls]` TOML table, and SHALL reject a non-finite or out-of-range `alpha`.
+The system SHALL expose `alpha` (default 0.3, range `(0, 1]`) through the CLI, a `[gls]` TOML
+table, and the API request, and SHALL use `epochs` (default 1000) and `stagnation_epochs`
+(default 200, where `0` disables the stop) as iteration controls; it SHALL reject an invalid
+`alpha` and the `epochs = 0` with `stagnation_epochs = 0` combination.
 
 #### Scenario: Defaults apply
 
@@ -143,22 +150,37 @@ the CLI and a `[gls]` TOML table, and SHALL reject a non-finite or out-of-range 
 - **WHEN** `alpha` is NaN, zero, negative, or greater than 1
 - **THEN** option validation returns an error before the solver runs
 
-#### Scenario: Zero stagnation disables the stop
+#### Scenario: Zero epochs means no outer cap
 
-- **WHEN** `stagnation_epochs = 0`
-- **THEN** the solver runs until the `epochs` cap instead of stopping on stagnation
+- **WHEN** `epochs = 0` and `stagnation_epochs > 0`
+- **THEN** the solver runs until the stagnation stop instead of stopping at an iteration cap
+
+#### Scenario: No termination condition rejected
+
+- **WHEN** both `epochs = 0` and `stagnation_epochs = 0`
+- **THEN** option validation returns an error because the run could never stop
 
 #### Scenario: Epoch cap stops the run
 
 - **WHEN** the outer loop reaches `epochs` iterations
 - **THEN** the solver stops and returns the best tour seen
 
+### Requirement: Instance size guard
+
+The system SHALL reject an instance whose city count exceeds `GLS_MAX_CITIES` before
+allocating the penalty array, returning an error that names the limit.
+
+#### Scenario: Large instance rejected
+
+- **WHEN** the problem has more cities than `GLS_MAX_CITIES`
+- **THEN** the solver returns an error before allocating the O(n²) penalty array
+
 ### Requirement: Solver registration and aliases
 
 The system SHALL register the solver as `guided_local_search` with aliases `gls` and
 `guided-local-search`, SHALL advertise it as a metaheuristic solver with options, SHALL
-classify it in the benchmark `meta` family as deterministic, and SHALL declare it in the
-automatic nearest-neighbour seed set.
+classify it in the benchmark `meta` family, and SHALL declare it in the automatic
+nearest-neighbour seed set.
 
 #### Scenario: Aliases resolve
 
@@ -170,10 +192,10 @@ automatic nearest-neighbour seed set.
 - **WHEN** the solver list is queried
 - **THEN** it includes the solver as a metaheuristic with options and a complexity description
 
-#### Scenario: Benchmark family and determinism
+#### Scenario: Benchmark family
 
 - **WHEN** the benchmark index is read
-- **THEN** the solver is listed in the `meta` family as deterministic with an algorithm doc page
+- **THEN** the solver is listed in the `meta` family with an algorithm doc page
 
 #### Scenario: Automatic seed registration
 
@@ -183,7 +205,8 @@ automatic nearest-neighbour seed set.
 ### Requirement: Cross-surface exposure
 
 The system SHALL expose the solver through the CLI, the HTTP API, the WASM bridge, and the
-website algorithm index, and SHALL list it alongside the existing solvers.
+website algorithm index, and SHALL list it alongside the existing solvers. The WASM bridge
+SHALL use the solver's default options in this version.
 
 #### Scenario: CLI solves
 
@@ -198,7 +221,7 @@ website algorithm index, and SHALL list it alongside the existing solvers.
 #### Scenario: WASM lists and runs the solver
 
 - **WHEN** the WASM algorithm list is queried or the solver is invoked
-- **THEN** it appears as a metaheuristic with its `alpha`, `epochs`, and `stagnation_epochs` options and produces a valid tour
+- **THEN** it appears as a metaheuristic with no solver-specific parameters and produces a valid tour
 
 #### Scenario: Web indexes the solver
 
@@ -207,22 +230,22 @@ website algorithm index, and SHALL list it alongside the existing solvers.
 
 ### Requirement: Tour quality on TSPLIB benchmarks
 
-The system SHALL run within the `meta` family's 300-second budget on every Tier A instance,
-SHALL return a valid tour for every instance, and SHALL reproduce the accepted research gaps
-within a small tolerance: `berlin52` 0.00%, `kroA100` +0.18%, `a280` +1.86%, and `dsj1000`
-+4.95%.
+The system SHALL run within the `meta` 300-second budget on every Tier A instance, return a
+valid tour for every instance, and meet the accepted quality bounds: `berlin52` exactly 7542,
+`kroA100` at most +1.18%, `a280` at most +2.86%, `dsj1000` at most +5.95%, and every Tier A
+gap at most 10%.
 
 #### Scenario: Valid on every Tier A instance
 
 - **WHEN** the solver runs on the Tier A corpus within the meta budget
 - **THEN** every run returns a valid tour and no run times out
 
-#### Scenario: Measured gaps
+#### Scenario: Numeric quality bounds
 
 - **WHEN** the Tier A benchmark completes
-- **THEN** the median gap is within a small tolerance of the accepted research gap for each named instance
+- **THEN** each named instance meets its bound and every other instance is at or below a 10% gap
 
 #### Scenario: Determinism evidence
 
-- **WHEN** the benchmark records five runs per instance
+- **WHEN** the benchmark records five runs on `berlin52`, `kroA100`, and `a280`
 - **THEN** the five tours are identical and `bench/solvers.json` records the determinism evidence

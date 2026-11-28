@@ -125,9 +125,10 @@ prototype), the prototyper returned `accept`, and the reviewer returned `accept`
   a280; +4.95% on dsj1000. This is far better than the "around tabu" bar (tabu: +17.22% on
   berlin52, +22.22% on a280) and nowhere near the catastrophic floor. GLS cannot return a bad
   tour by construction because it always tracks the best true-cost tour.
-- **Determinism.** The whole stack is deterministic. This fills an empty niche: every current
-  `meta` solver (`tabu`, `sa`, `ga`, `eax`, `gsa`, `pso`, `cs`, `fpa`, `aco`) is
-  non-deterministic, and the strong local solver `lk` is too. GLS is the first deterministic
+- **Determinism.** The whole stack is deterministic. `popmusic` is already a deterministic
+  `meta` solver, but it is a decomposition template. Every trajectory metaheuristic (`tabu`,
+  `sa`, `ga`, `eax`, `gsa`, `pso`, `cs`, `fpa`, `aco`) is non-deterministic, and the strong
+  local solver `lk` is too. GLS would be the first deterministic penalty-guided trajectory
   metaheuristic in the catalogue.
 - **Repo fit and cost.** The inner loop is a thin `Δg + λ·Δpenalty` extension of
   `two_opt_move::delta` plus `reverse_segment`; the outer loop is about 100 to 150 LOC; the
@@ -156,6 +157,9 @@ Implementation plan: [plans/guided-local-search.md](plans/guided-local-search.md
 - **EXPLICIT matrices need no special penalty handling.** A dense city-pair array works
   uniformly for every `DistanceSource` backend, unlike the `is_coordinate_metric()` branch in
   `two_opt`.
+- **The dense penalty array needs a hard size cap.** It is O(n²) memory; the implementation
+  caps the instance at `GLS_MAX_CITIES = 10_000` (400 MB of penalty counts) and rejects a
+  larger problem before allocating.
 
 ## Review trail
 
@@ -172,6 +176,11 @@ Implementation plan: [plans/guided-local-search.md](plans/guided-local-search.md
 - **Dissent.** None on the verdict. The reviewer disagreed with two scout assumptions, both
   corrected in this note.
 - **Consensus.** 3/3 accept. No adjudicator was needed.
+- **Plan review (Opus, 2026-11-28).** `request-changes` on the OpenSpec plan, not on the
+  research. The corrections were repo-fit and testability issues. The one research-level
+  revisit: `alpha` is exposed on the CLI, TOML, and API for teaching, but not in the WASM
+  bridge in v1. The `c-tuned` prune was about per-instance tuning; the fixed default remains
+  0.3.
 
 **Gate for the implementation plan:** edge-keyed penalties via `IdIndex`; a deterministic
 stack (NN seed, `(i,j)` tie-break, tie-all penalization, no RNG) registered in
