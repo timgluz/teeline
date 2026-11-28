@@ -189,6 +189,7 @@ export const EXPLAINER_SOLVERS = new Set([
   'gsa',
   'aco',
   'eax',
+  'popmusic',
 ])
 
 // ── Problem (dataset) navigation ───────────────────────────────────────

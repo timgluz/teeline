@@ -61,7 +61,7 @@ Five stages; each removes one wrong belief on the way to the aha.
 | 2 Pin and Cut | Window W0 (positions 0–5): anchor badges on cities 0 and 5, interior `{1, 3, 2, 4}` highlighted, outside tour dimmed; the claim "any interior order keeps a valid cycle"; teaching-`R` note (64 vs 49,152 states) | One window is cut; nothing is evaluated yet |
 | 3 Offset-0 Scan | One frame per window: W0 splices (Δ −81.645), W6 unchanged, W12 unchanged and wraps; a summary frame highlights the surviving crossing `10–12 × 11–13` on the W6/W12 boundary | The first splice; then the aha: two adjacent exact windows both say "unchanged" beside a visible crossing |
 | 4 Half-Shift Repair | Offset 3: W3 unchanged, W9 straddles the old W6/W12 cut and splices (Δ −77.939), W15 wraps across `15 -> 0` and is unchanged | The cuts move over the seam and the crossing disappears |
-| 5 Tolerance and Convergence | Pass 2: six windows, each `unchanged` with its `eps` shown; a final frame "0 splices, stop at pass 2 of 4" and final length 740.548 | The guard and the early stop |
+| 5 Tolerance and Convergence | Pass 2: six windows, each `unchanged` with its `eps` shown; a final frame "0 splices, stop at pass 2 of 4", final length 740.548, and the counterfactual: without the `R/2` scan the run stops at 818.487 with the crossing intact | The guard, the early stop, and the lesson restated |
 
 Stages 1 and 2 are one frame each. Stage 3 has four frames, stage 4 three, and stage 5
 seven (six windows plus the stop frame), so the default run is 16 frames. Seeing a splice
@@ -158,14 +158,16 @@ and the stop frame.
   the inspected window slot.
 - **Pinned for reproducibility:** coordinates, seed tour, `R = 6`, offsets, the pass cap of
   4, and the tolerance.
-- **Rebuilds:** changing the scan mode pauses playback and rebuilds frames from the first
-  Offset-0 Scan frame; stages 1–2 are identical in both modes. If the visitor is on stage 1
-  or 2 the position is kept.
+- **Rebuilds:** changing the scan mode pauses playback and rebuilds the frames from the first
+  Offset-0 Scan frame when the visitor is on stage 4 or 5. Stages 1–3 show the same tour,
+  window, and statistics in both modes, with only the pending half-shift slots differing, so a
+  position there is kept rather than reset.
 - **Window slots:** the ring shows one slot per window of the current pass (six in the
   default mode, three in `Offset 0 only`). Hover or focus previews a slot and click or
   Enter pins it; inspecting never moves the playback position. A slot for a window not yet
   evaluated in the current frame shows its endpoints and interior and says "not yet
-  evaluated" instead of showing costs. During stages 1–2 the slots show pass 1.
+  evaluated" instead of showing costs. During stages 1–2 the slots preview pass 1's three
+  offset-0 windows, which are the same in both modes.
 - Default mode on load: `Offset 0 + R/2`, stage 1, paused.
 
 ### 7. Visual language
@@ -187,22 +189,25 @@ global tokens.
 - Statistics panel (monospace numbers): pass, offset, active window, `current`,
   `candidate`, Δ, `eps`, verdict, splices accepted, total length, and the teaching-`R` note.
 - Verdict legend: `splice`, `unchanged`, `within eps`, each with a one-line meaning.
+  `within eps` uses its own amber-brown (`#b45309`), distinct from the seam marker's amber
+  (`#ca8a04`).
 - Accessibility: the SVG map and ring are `aria-hidden`; a visually hidden summary carries
-  the stage, active window, verdict, and lengths; window slots are native buttons with
-  `aria-pressed`; stage changes are announced with `aria-live="polite"`; a stage jump moves
-  focus to the stage heading. With `prefers-reduced-motion`, Run steps frames without
-  animated transitions and the bracket moves without sliding.
+  the stage, active window, verdict, lengths, and the inspected slot's details, and it is the
+  only live region; window slots are native buttons with `aria-pressed`; a stage jump moves
+  focus to the stage heading without announcing the stage twice. With
+  `prefers-reduced-motion`, Run jumps straight to the final frame instead of stepping on a
+  timer.
 
 ### 8. Honesty rule
 
 Every length, delta, `eps`, and count is computed from the fixture by the pure module; no
 number is typed into copy. The total length changes only on a `splice`, and Vitest checks
-the running total against the recomputed tour length on every frame. The `within eps`
-verdict is unreachable on this fixture (every non-splice window returns the identity order);
-it is covered by a Vitest case on a mirror-symmetric window (endpoints `(0,0)` and `(40,0)`,
-interior in order `(10,5), (10,-5), (30,-5), (30,5)`), where the DP returns the mirror order
-`[1,0,3,2]` at a bit-identical cost, so the guard rejects it. The UI shows the verdict in
-the legend only, and the design says so here.
+the running total frame by frame against the seed length plus the accepted deltas. The
+`within eps` verdict is unreachable on this fixture (every non-splice window returns the
+identity order); it is covered by a Vitest case on a mirror-symmetric window (endpoints
+`(0,0)` and `(40,0)`, interior in order `(10,5), (10,-5), (30,-5), (30,5)`), where the DP
+returns the mirror order `[1,0,3,2]` at a bit-identical cost, so the guard rejects it. The
+UI shows the verdict in the legend only, and the design says so here.
 
 ### 9. Registration checklist
 
