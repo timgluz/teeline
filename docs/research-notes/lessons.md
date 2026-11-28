@@ -1,0 +1,114 @@
+# Research lessons
+
+Cross-algorithm lessons from researching and planning new Teeline solvers. Read this before
+drafting a solver issue or an OpenSpec change. Per-algorithm findings live in sibling files.
+
+These are process lessons, not algorithm rules. The point is to avoid repeating mistakes we
+already made once.
+
+## 1. Prove the payoff end to end before optimizing the machinery
+
+The spectral-fiedler spike spent three reviews and a detailed spec on eigensolver convergence.
+A cheap prototype with dense eigenvectors then showed that the readout produces tours far worse
+than `nn` (`berlin52` +68% vs +19%, `a280` +367% vs +22%). The eigensolver was irrelevant
+because the tour was never competitive.
+
+**Rule:** before writing the efficient implementation, run the cheapest possible end-to-end
+version on the real benchmark set and compare it with existing solvers. A dense eigenvector
+prototype is enough to answer "is this worth building?". If the output is not competitive,
+stop or change the algorithm before touching performance. A high-complexity solver that loses
+to `nn` is a net negative even when the machinery is interesting.
+
+## 2. Write the spectrum down before choosing an iteration
+
+A method named "shift-and-invert" was actually plain shifted power iteration, and the proposed
+matrix `N = D^{-1/2} A D^{-1/2}` had an eigenvalue at `-1` on every bipartite component. Power
+iteration then chases the checkerboard mode instead of the Fiedler vector.
+
+**Rule:** before coding an eigensolver, list the matrix spectrum, the target eigenvalue, and
+the iteration's fixed points. Test on a bipartite graph (even cycle, path) and a graph with a
+repeated target eigenvalue.
+
+## 3. Pin the trivial eigenvector and the deflation convention
+
+For the symmetric normalized Laplacian the trivial eigenvector is `D^{1/2}·1`, not the
+all-ones vector. A shortcut for isolated vertices (`Q_ii = 2`) created a second eigenvalue at
+`2`, degenerate with the trivial one, and the projection could not remove it.
+
+**Rule:** state the trivial eigenvector, the projection, and the isolated-vertex convention
+explicitly, then check that no artificial eigenvalue lands on the trivial one.
+
+## 4. Decide the graph before the eigensolver
+
+The kNN symmetrization, self-tuning local scale, zero-distance weights, and connectivity
+guarantee change the result more than the eigensolver does. They are where most of the real
+decisions live. On clustered instances the bridge weight can underflow, leaving several
+components and a near-null space larger than the two eigenvectors we need.
+
+**Rule:** settle graph construction, weights, and degeneracy rules before optimizing the
+iteration. Test disconnected, duplicate-point, and outlier cases directly.
+
+## 5. Check the repo's existing pattern before inventing one
+
+An "exact `O(n²)` kNN everywhere" decision conflicted with `docs/patterns.md`, which says use
+`KDTree`, and with the `is_coordinate_metric()` branch that `nearest_neighbor`,
+`lin_kernighan`, and `memetic_eax` already use.
+
+**Rule:** search for the established pattern first. A spike may take a shortcut, but the plan
+must follow the repo's conventions or explain why not.
+
+## 6. Build fixtures that can fail
+
+Trigonometric seeds on a ring-numbered graph start exactly on the target eigenvectors, so the
+test proves nothing. Synthetic graphs built through kNN cannot produce a path or a cycle, so
+they must be fed as direct adjacency. A two-component fixture cannot expose a near-null space
+of dimension three or more.
+
+**Rule:** use deterministic pseudo-random seeds (`splitmix64` of the index), feed exact
+structures as direct adjacency, and add a fixture at or above the degeneracy dimension you are
+worried about.
+
+## 7. Measure the claim you will publish
+
+"Polar order stabilizes by `1e-3`" could not be checked from residuals alone. Comparing block
+sizes by iteration count hid the real cost difference. A summary also dropped the no-NaN and
+determinism checks.
+
+**Rule:** define the measurement before the spike: residual, subspace angle to the oracle,
+rank agreement, tour-cost delta, matvec count, and wall time. Keep no-NaN and bit-identical
+output as hard checks.
+
+## 8. Set the quality bar in the issue, not the plan
+
+The solver issue had no benchmark acceptance target, so planning had to invent one. The
+prototype then failed the bar that should have been there from the start.
+
+**Rule:** state in the issue whether the solver must beat `nn`, beat a sibling solver, or only
+be valid and deterministic. Benchmark acceptance is part of the design, not an afterthought.
+
+## 9. Separate spike facts from plan decisions
+
+Predictions like "200 iterations will not reach `1e-7` on a280" are plausible but unmeasured.
+Encoding them as plan assumptions makes the plan fragile.
+
+**Rule:** the spike measures; the plan encodes measured facts. Treat unmeasured numbers as
+open questions with a fallback.
+
+## 10. Keep constructors constructors
+
+Adding `--polish-2opt` to a constructive solver duplicates what `pipeline(solver, 2opt)`
+already does, adds option plumbing across CLI, TOML, WASM, and web, and muddies single-solver
+benchmarks.
+
+**Rule:** a constructor builds a tour and stops. Composition belongs in the pipeline. Add a
+knob only when the benchmark shows the knob is the thing that matters.
+
+## 11. Use independent reviews for different failure classes, but a review is not a prototype
+
+The first review caught the operator and multiplicity error. The second caught the
+isolated-vertex convention and a repo-pattern conflict. A third, research-oriented review was
+the one that challenged the premise, and only then did a prototype settle it.
+
+**Rule:** ask at least two reviewers with different incentives (correctness, repo fit), and
+give a research model the explicit job of finding what the consensus missed. Then run the
+cheap experiment. Reviews find reasoning errors; only a prototype finds "the output is bad".
