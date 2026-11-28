@@ -33,3 +33,7 @@ teeline-wasm/target/
 
 # Local cargo cache (sandbox CARGO_HOME)
 .cargo-home
+
+# Python bytecode
+__pycache__/
+*.py[cod]
