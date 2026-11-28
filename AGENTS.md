@@ -27,7 +27,7 @@ CLI, API, WASM component, Qt GUI, and Astro site. The authoritative algorithm ca
 | Environment and git gotchas | [`docs/dev-notes.md`](docs/dev-notes.md) |
 | Prose and blog posts | [`docs/writing-style.md`](docs/writing-style.md) |
 | Agents and model policy | [`docs/agents.md`](docs/agents.md) |
-| Algorithm research lessons and prior findings | [`docs/research-notes/lessons.md`](docs/research-notes/lessons.md) |
+| Algorithm research lessons and prior findings | [`docs/research-notes/README.md`](docs/research-notes/README.md) |
 
 ## Hard rules
 
@@ -48,6 +48,9 @@ CLI, API, WASM component, Qt GUI, and Astro site. The authoritative algorithm ca
   pre-commit hook runs fmt/clippy/markdownlint/tsc.
 - **After opening a PR, ask `open-code-review` (`ocr`) for a review.** Blog posts also get
   `blog-editor`; explainers get `explainer-build-reviewer` (see `docs/agents.md`).
+- **Research leaves a note.** Every algorithm research session adds or updates a file in
+  `docs/research-notes/` with its evidence and decision; add the cross-algorithm lesson to
+  `lessons.md` when one emerges.
 
 ## Environment
 
