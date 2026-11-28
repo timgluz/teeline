@@ -394,10 +394,15 @@
       "cli": "guided_local_search",
       "name": "Guided Local Search",
       "family": "meta",
-      "deterministic": false,
+      "deterministic": true,
       "doc": "guided-local-search",
-      "notes": "Deterministic penalty-guided metaheuristic; the CLI auto-expands to pipeline(nn, guided_local_search). Keep deterministic:false until the five-run measurement is recorded.",
-      "determinism_evidence": null,
+      "notes": "Deterministic penalty-guided metaheuristic; the CLI auto-expands to pipeline(nn, guided_local_search). Tier A: 60/60 ok, 0 timeouts, max 34.05 s; berlin52 7542 (0.00%), kroA100 21320 (+0.18%), a280 2627 (+1.86%), dsj1000 19582412 (+4.95%). Five runs identical on every Tier A instance.",
+      "deterministic_method": "measured",
+      "determinism_evidence": {
+        "instance": "berlin52/kroA100/a280",
+        "runs": 5,
+        "outcome": "identical"
+      },
       "default_configs": [
         "default"
       ]

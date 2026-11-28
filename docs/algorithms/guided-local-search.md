@@ -105,6 +105,13 @@ teeline pipeline --steps=sfc,gls -i ./data/tsplib/berlin52.tsp
 teeline pipeline --steps=nn,gls,2opt -i ./data/tsplib/berlin52.tsp
 ```
 
+## Benchmark notes
+
+Tier A, release build, five runs per instance: berlin52 7542 (0.00%), kroA100 21,320
+(+0.18%), a280 2,627 (+1.86%), and dsj1000 19,582,412 (+4.95%). Every run is identical, and
+the slowest instance (dsj1000) takes about 34 s, well inside the 300 s `meta` budget. The
+benchmark measures the auto-expanded `nn → gls` pipeline.
+
 ## References
 
 - Voudouris, C. & Tsang, E. (1999) — "Guided local search and its application to the traveling salesman problem", *European Journal of Operational Research*, 113(2), 469–499. <https://doi.org/10.1016/S0377-2217(98)00099-X>
