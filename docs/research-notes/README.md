@@ -9,6 +9,8 @@ algorithm still gets a note, because that note is what stops us investigating it
 - Before drafting a solver issue or an OpenSpec change.
 - Before building a spike or an implementation.
 - When an algorithm is declined or put on hold, even if no code was written.
+- Run `markdownlint` before opening the PR; CI lints changed markdown files with
+  `markdownlint-cli2` in `.github/workflows/markdown.yml`.
 
 ## What a note contains
 
