@@ -130,7 +130,9 @@ Cost scales as `k_max × epochs` gradient steps total, with no upper bound enfor
 large instance will simply run for a long time (or, at extreme values, effectively
 hang) rather than error out. Start by scaling `k_max` alone before touching `m`; `m`
 scaling is comparatively expensive and, per the table above, doesn't reliably help
-quality on its own.
+quality on its own. The full experiment log, including the Adam dead end and the
+KD-tree nearest-sample measurements, is in
+[research-notes/fourier-scaling-experiments.md](../research-notes/fourier-scaling-experiments.md).
 
 ## Usage
 
