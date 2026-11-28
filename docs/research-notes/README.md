@@ -13,6 +13,7 @@ algorithm still gets a note, because that note is what stops us investigating it
 ## What a note contains
 
 - The question and the candidate algorithm.
+- The research tree: branches, statuses, and the reason each branch was pruned.
 - The options considered and the sources that informed them.
 - The cheapest end-to-end evidence: prototype numbers, benchmark comparisons, or oracle
   checks. Prefer measured numbers over predictions.
@@ -48,6 +49,8 @@ the OpenSpec artifacts. It does not relitigate the research decision.
 Issue: #NNN. Status: accepted | declined | implemented | on hold.
 
 ## What was proposed
+
+## Research tree
 
 ## Evidence
 

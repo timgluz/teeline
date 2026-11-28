@@ -63,16 +63,42 @@ The scout restates the question and writes the acceptance bar **before** the pro
 
 No prototype starts without a written bar.
 
-## Phase 2: scout
+## Phase 2: scout and research tree
 
-The scout surveys the literature, names the plausible variants, and predicts quality and
-complexity from the evidence. It must state the cheapest experiment that would falsify the
-idea. It does not write code.
+The scout surveys the literature and builds a **research tree** rooted at the question and
+the acceptance bar. The tree is the anti-circling record: it names the branches, the cheapest
+falsifier for each, and why a branch was pruned.
+
+Each branch has:
+
+| Field | Meaning |
+| --- | --- |
+| `id` / `parent` | Branch identity and where it splits from |
+| `hypothesis` | The claim being tested |
+| `approach` | The specific variant |
+| `expected quality` | Against the acceptance bar, with the source |
+| `cost` | Implementation and runtime estimate |
+| `cheapest falsifier` | The smallest experiment or argument that kills it |
+| `status` | `unexplored`, `analytical-prune`, `prototype-prune`, `promising`, `settled` |
+| `evidence` | The numbers or the reason for pruning |
+
+Pruning rules:
+
+1. Prune analytically when even the optimistic quality cannot meet the bar, or when an
+   existing solver strictly dominates the branch.
+2. Prototype the most promising branch first. A failed branch is recorded as
+   `prototype-prune` and the next branch is taken up, not reworked.
+3. When two branches are close, keep the simpler or cheaper one and record why.
+4. A pruned branch is not reopened without new evidence.
+
+The scout recommends the first branch or two to prototype.
 
 ## Phase 3: prototype
 
-The prototyper builds the **cheapest end-to-end version** that can answer the quality
-question. Usually that is a dense or oracle implementation, not the production algorithm.
+The prototyper builds the **cheapest end-to-end version** of the recommended branch that can
+answer the quality question. Usually that is a dense or oracle implementation, not the
+production algorithm. It updates the branch node with the evidence; a failed branch returns
+to the scout rather than turning into a rework loop.
 
 Rules:
 
@@ -87,8 +113,9 @@ Rules:
 ## Phase 4: review
 
 The reviewer independently checks the math, the fairness of the comparison, the repo fit,
-and the cost/benefit. It does not edit files. It returns `accept`, `hold`, or `decline` with
-ranked findings.
+and the cost/benefit. It also checks the tree: every branch has a falsifier and evidence, and
+no promising branch was pruned without evidence. It does not edit files. It returns
+`accept`, `hold`, or `decline` with ranked findings.
 
 ## Phase 5: consensus
 
@@ -108,6 +135,7 @@ The session is incomplete without a note. Write or update
 `docs/research-notes/<algorithm>.md` using the template in the README:
 
 - the question and the candidate;
+- the research tree, with every branch, its status, and the pruning reason;
 - the evidence, including the prototype numbers and the script path;
 - the decision and the reasons (quality, cost, repo fit);
 - the reusable findings (for example, a correct eigensolver primitive);
@@ -163,6 +191,7 @@ record. A `hold` records the unblock condition and stops.
 ## Definition of done
 
 - [ ] The acceptance bar was written before the prototype.
+- [ ] The research tree records every branch, its status, and the pruning reason.
 - [ ] The prototype measured real instances against the baselines.
 - [ ] Degenerate cases and determinism were checked.
 - [ ] The reviewer verdict is recorded.

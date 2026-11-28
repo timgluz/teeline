@@ -38,19 +38,20 @@ evidence for and against each one.
 3. **Write the acceptance bar before the prototype.** Name the baselines, the instances, the
    required quality, the runtime ceiling, and the determinism requirement. State what would
    falsify the idea.
-4. **Name 2 to 4 variants.** For each: the idea, the expected tour quality against the
-   baselines, the complexity and implementation cost, the degenerate cases, and the known
-   literature.
-5. **Find the cheapest falsifying experiment.** Usually a dense or oracle prototype on a
-   handful of instances. Say what it must measure and what result would kill the idea.
+4. **Build the research tree.** Two to four branches, each with a hypothesis, the approach,
+   expected quality against the bar, cost, the cheapest falsifier, and a status
+   (`unexplored`, `analytical-prune`, `prototype-prune`, `promising`, `settled`). Prune
+   analytically when the branch cannot meet the bar or an existing solver dominates it.
+5. **Pick the first branch.** Recommend the one or two branches worth prototyping first, and
+   say what result would kill each one.
 6. **Recommend.** `prototype`, `hold`, or `decline`, with the lesson numbers that apply.
 
 ## Output format
 
 - **Question** (one sentence)
 - **Acceptance bar** (baselines, instances, quality, runtime, determinism, falsifier)
-- **Variants** (2 to 4, each with quality expectation, complexity, failure modes, sources)
-- **Cheapest experiment** (what to measure, on what, in what order)
+- **Research tree** (2 to 4 branches with the fields above, and the analytical prunes)
+- **First branch to prototype** (and the cheapest falsifier)
 - **Risks / what would make this weak**
 - **Recommendation** (`prototype` / `hold` / `decline`) and why
 - **Candidate row state** (`accepted` / `hold` / `declined`) if the session ended now

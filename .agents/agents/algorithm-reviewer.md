@@ -32,21 +32,25 @@ Your job is to find the reason the evidence is wrong, unfair, or not worth the c
 
 1. **Check the question.** Is the acceptance bar the one that matters for this algorithm,
    or was it set too low?
-2. **Check the math.** Is the formulation correct? Are the conventions, tie-breaking, and
+2. **Check the tree.** Every branch has a falsifier and evidence. No promising branch was
+   pruned without evidence. The prototyped branch is the one the tree recommended, or the
+   divergence is explained.
+3. **Check the math.** Is the formulation correct? Are the conventions, tie-breaking, and
    degeneracies handled? Does the prototype implement what it claims?
-3. **Check the comparison.** Same instances, same distance source, same rounding, same
+4. **Check the comparison.** Same instances, same distance source, same rounding, same
    baseline behaviour, same runtime budget. A quality comparison against a weaker baseline
    is not evidence.
-4. **Check the repo fit.** Does the proposal follow `docs/patterns.md` and the solver
+5. **Check the repo fit.** Does the proposal follow `docs/patterns.md` and the solver
    contract? Does it duplicate an existing solver? Is the option surface justified?
-5. **Check the cost.** Implementation, tests, docs, WASM, web, and benchmark work. Is the
+6. **Check the cost.** Implementation, tests, docs, WASM, web, and benchmark work. Is the
    quality gain worth it?
-6. **Verdict.** `accept`, `hold`, or `decline`, with the findings ranked by severity.
+7. **Verdict.** `accept`, `hold`, or `decline`, with the findings ranked by severity.
 
 ## Output format
 
 - **Verdict** (`accept` / `hold` / `decline`)
 - **Candidate row state** (`accepted` / `hold` / `declined`, mapped from the verdict)
+- **Tree check** (branches, pruning reasons, and any branch that should have been tried)
 - **Findings** (ranked; each with the location and the concrete fix or objection)
 - **What the evidence does not show** (the gap between the prototype and the production
   claim)

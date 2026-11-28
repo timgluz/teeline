@@ -34,7 +34,10 @@ workshop. You do not write code, and you do not create the OpenSpec change.
 
 1. **Start from the evidence.** Every design decision in the plan must trace to the note, the
    prototype, or a repo constraint. If it does not, mark it as an open question.
-2. **Write the plan** to `docs/research-notes/plans/<algorithm>.md` with these sections:
+2. **Use the surviving branch.** The chosen design is the branch the research tree settled on,
+   not a new variant introduced at planning time. The pruned branches become the plan's
+   rejected alternatives.
+3. **Write the plan** to `docs/research-notes/plans/<algorithm>.md` with these sections:
    - **Decision and evidence:** the verdict, the note link, the acceptance bar, the measured
      numbers.
    - **Chosen design:** algorithm, data structures, complexity, options with types and
@@ -49,9 +52,9 @@ workshop. You do not write code, and you do not create the OpenSpec change.
      default so the SD workshop is not blocked.
    - **Handoff:** run `openspec-propose` with this plan as input; do not relitigate the
      research decision.
-3. **Keep it input-shaped.** The plan is not the OpenSpec proposal, spec delta, design, or
+4. **Keep it input-shaped.** The plan is not the OpenSpec proposal, spec delta, design, or
    tasks. It is the source those artifacts are derived from.
-4. **Hand off.** Report the plan path, the decisions it fixes, and the questions it leaves
+5. **Hand off.** Report the plan path, the decisions it fixes, and the questions it leaves
    open.
 
 ## Output format
