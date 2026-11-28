@@ -2,6 +2,25 @@
 
 ## ADDED Requirements
 
+### Requirement: POPMUSIC explainer is discoverable
+
+The system SHALL provide the POPMUSIC explainer at `/algorithms/popmusic/explainer/`, link it from the POPMUSIC documentation page, and list it on the algorithms index.
+
+#### Scenario: Explainer route renders
+
+- **WHEN** a visitor opens `/algorithms/popmusic/explainer/`
+- **THEN** the page renders the POPMUSIC explainer with its title, five-stage storyboard, and controls
+
+#### Scenario: Docs page links to the explainer
+
+- **WHEN** a visitor opens the POPMUSIC documentation page
+- **THEN** the page shows the standard "Open interactive explainer" link
+
+#### Scenario: Algorithms index lists the explainer
+
+- **WHEN** a visitor opens `/algorithms/`
+- **THEN** the POPMUSIC row includes an interactive explainer link
+
 ### Requirement: POPMUSIC five-stage storyboard
 
 The POPMUSIC explainer at `/algorithms/popmusic/explainer/` SHALL present one improvement run in five ordered stages: Seed Tour, Pin and Cut, Offset-0 Scan, Half-Shift Repair, and Tolerance and Convergence. The initial state SHALL be Seed Tour with no window cut.
