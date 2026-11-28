@@ -352,13 +352,13 @@ mod tests {
         penalty[1 * n + 0] = 1;
 
         let mut tour = vec![0usize, 1, 2, 3];
-        two_opt_move::reverse_segment(&mut tour, 1, 2);
+        // Move (0, 2) removes (0, 1), so the penalty lowers the augmented delta by one.
+        assert_eq!(penalty_delta(&tour, &penalty, n, 0, 1, 2, 3), -1.0);
 
-        // The edge (0, 1) is no longer in the tour, but its penalty is still on the pair,
-        // and a different pair (0, 2) was not charged.
-        assert_eq!(penalty[0 * n + 1], 1);
-        assert_eq!(penalty[1 * n + 0], 1);
-        assert_eq!(penalty[0 * n + 2], 0);
+        two_opt_move::reverse_segment(&mut tour, 1, 2);
+        // The reversed tour is [0, 2, 1, 3]; the same move re-adds (0, 1), so the penalty
+        // is read on the pair again and raises the delta by one.
+        assert_eq!(penalty_delta(&tour, &penalty, n, 0, 1, 2, 3), 1.0);
     }
 
     #[test]

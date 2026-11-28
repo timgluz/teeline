@@ -113,7 +113,7 @@ export const SOLVER_META: Record<string, SolverMeta> = {
   gls: {
     id: 'gls',
     name: 'Guided Local Search',
-    complexity: 'O(epochs · n²)',
+    complexity: 'O(n³ + epochs · n²)',
   },
   savings: {
     id: 'savings',

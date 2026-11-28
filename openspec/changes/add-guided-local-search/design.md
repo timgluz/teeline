@@ -33,8 +33,8 @@ trajectory metaheuristic.
 ### Penalty keying: unordered city pair in a dense symmetric array
 
 The penalty is attached to the edge, so a 2-opt reversal that keeps the edge keeps its
-penalty. The array is `n * n` `u32`, updated symmetrically. At n=1000 that is 4 MB. At the
-`GLS_MAX_CITIES` cap the array is 400 MB, which is the reason for the cap.
+penalty. The array is `n * n` `u32`, updated symmetrically. At n=1000 that is 4 MB; at the
+`GLS_MAX_CITIES` cap it is 16 MB.
 
 Alternatives considered:
 
@@ -95,9 +95,11 @@ out-of-range `alpha` and the no-termination combination.
 
 ### Instance size guard
 
-Add `GLS_MAX_CITIES = 10_000` and reject a larger problem in `solve_with_context` before the
-penalty array is allocated, mirroring `EXACT_MAX_CITIES`. At 10k the penalty array is 400 MB;
-the guard is a safety limit, not a performance claim.
+Add `GLS_MAX_CITIES = 2_000` and reject a larger problem in `solve_with_context` before the
+penalty array is allocated, mirroring `EXACT_MAX_CITIES`. The cap is runtime-calibrated: the
+inner loop rescans O(n²) pairs per accepted move and the first pass from an NN seed makes
+O(n) moves, so 10,000 cities would tie up a worker for hours. At 2,000 the array is 16 MB and
+the worst case is minutes, not hours.
 
 ### Determinism
 

@@ -14,7 +14,7 @@ description: "Penalizes frequently used tour edges to escape 2-opt local optima,
 | --- | --- |
 | **Aliases** | `gls`, `guided_local_search`, `guided-local-search` |
 | **Type** | Heuristic — penalty-guided metaheuristic |
-| **Complexity** | O(epochs · n²) |
+| **Complexity** | O(n³ + epochs · n²) |
 | **Warm start** | Consumes the previous pipeline stage's tour; falls back to `nn` |
 | **Benchmarks** | [published results ↓](#benchmarks) |
 
@@ -65,9 +65,10 @@ nearest-neighbour tour. The CLI auto-expands a standalone run to
 `pipeline(nn, guided_local_search)`; `--no-seed` skips that automatic prefix, but with no warm
 start the solver still builds its own nearest-neighbour tour.
 
-The dense penalty array is O(n²) memory, so the dispatcher rejects instances above
-`GLS_MAX_CITIES = 10,000` before the array is allocated. GLS is not a large-instance path;
-`sfc` remains the 100k-city solver.
+The inner loop rescans O(n²) pairs per accepted move, and the first pass from an NN seed
+makes O(n) moves, so the dispatcher rejects instances above `GLS_MAX_CITIES = 2,000` before
+the work starts. The dense penalty array is 16 MB at that cap. GLS is not a large-instance
+path; `sfc` remains the 100k-city solver.
 
 ## Options
 

@@ -72,9 +72,10 @@ pub const AUTHOR: &str = "Timo Sulg <timo@sulg.dev>";
 /// turns a guaranteed hang into a slower guaranteed hang.
 pub const EXACT_MAX_CITIES: usize = 24;
 
-/// Guided Local Search keeps an O(n²) penalty array. Above this bound the allocation would
-/// dominate memory (400 MB at the cap), so the dispatcher rejects the input instead.
-pub const GLS_MAX_CITIES: usize = 10_000;
+/// Guided Local Search rescans O(n²) pairs per accepted move, and the first pass from an NN
+/// seed makes O(n) moves. At 10,000 cities that is hours of work even though the penalty array
+/// is only 400 MB, so the cap is runtime-calibrated: 2,000 keeps the worst case in minutes.
+pub const GLS_MAX_CITIES: usize = 2_000;
 
 use std::str::FromStr;
 
@@ -841,7 +842,7 @@ static SOLVER_LIST: [SolverInfo; 27] = [
         category: "Metaheuristic",
         desc: "Penalizes frequently used tour edges to escape 2-opt local optima, then \
                returns the best tour seen under the true cost. Deterministic.",
-        complexity: "O(epochs \u{00b7} n\u{00b2})",
+        complexity: "O(n\u{00b3} + epochs \u{00b7} n\u{00b2})",
         has_options: true,
         exact: false,
     },
