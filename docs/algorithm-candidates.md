@@ -22,9 +22,7 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 
 ### Accepted
 
-| algorithm_id | algo family | state | short description | references | comments |
-| --- | --- | --- | --- | --- | --- |
-| `spectral_fiedler` | constructive | accepted | Spectral constructive solver: kNN affinity graph, normalized Laplacian eigenvectors, polar-angle ordering. | [#646](https://github.com/timgluz/teeline/issues/646), [Fiedler vector](https://en.wikipedia.org/wiki/Algebraic_connectivity) | Accepted 2026-11 in #646; zero-dependency plan with aliases `spectral`/`fiedler`. Define behavior for disconnected graphs and asymmetric EXPLICIT inputs before implementation. |
+No candidates are currently accepted.
 
 ### Proposed
 
@@ -68,6 +66,7 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 | `concorde` | exact | declined | Branch-and-cut reference solver. | [Concorde](https://www.math.uwaterloo.ca/tsp/concorde.html) | External C code, license/distribution constraints, not pure Rust. |
 | `astar-1tree` | exact | declined | A*/best-first B&B over edge decisions with the Held–Karp 1-tree bound. | [Held–Karp 1970](https://doi.org/10.1287/opre.18.6.1138), [Volgenant–Jonker 1982](https://doi.org/10.1016/0377-2217(82)90015-7), [Valenzuela–Jones 1997](https://homes.di.unimi.it/righini/Didattica/OttimizzazioneDiscreta/MaterialeOD/1997%20Valenzuela%20Jones%20-%20HK%20lower%20bound.pdf) | Rejected 2026-11: per-node subgradient tuning and brittle forced-edge handling, and the 14–17 city exact benchmark would not show its advantage. |
 | `lkh-3` | local | declined | Reference Lin–Kernighan–Helsgaun implementation. | [LKH-3](http://akira.ruc.dk/~keld/research/LKH-3/) | External C + license terms; `lk` remains the pure-Rust representative. |
+| `spectral-fiedler` | constructive | declined | Fiedler-circle ordering: symmetrized kNN graph with self-tuning affinity, 2D embedding from the two smallest non-trivial eigenvectors of `L_sym`, polar-angle tour. | [#646](https://github.com/timgluz/teeline/issues/646), [Fiedler vector](https://en.wikipedia.org/wiki/Algebraic_connectivity), [Zelnik-Manor & Perona 2004](https://papers.nips.cc/paper_files/paper/2004/file/40173ea48d9567f1f393b20c855bb40b-Paper.pdf) | Declined 2026-11 after a dense-eigenvector quality probe: the polar readout is a radial sweep in disguise (low Laplacian modes approximate Neumann modes), giving +68% vs `nn` +19% on berlin52, +367% vs +22% on a280, and worse at larger n. Works only on thin annuli (circular seriation). The sparse eigensolver and option surface are not worth building for tours behind `nn`/`sfc`. Reusable eigensolver findings and the full probe are in [research-notes/spectral-fiedler.md](research-notes/spectral-fiedler.md). |
 
 ### Implemented
 
@@ -81,8 +80,8 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 - **`learned` is not an existing Teeline family.** Adding it requires a constitution/ADR
   update; the table lists it because the pretrained-model route is the only genuinely new
   family currently on the table.
-- **`decomposition`, `relaxation`, `strategy` and `matheuristic` are candidate families**,
-  not current site categories.
+- **`relaxation`, `strategy` and `matheuristic` are candidate families**, not current site
+  categories. `decomposition` is now live (`popmusic`).
 - **Keep IDs stable and kebab-case.** They are the handle for issues, PRs and future
   benchmark metadata.
 - **Do not delete declined rows.** The record of why an idea was rejected is the reason this
