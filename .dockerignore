@@ -9,9 +9,8 @@ teeline-web/
 teeline-qt/
 teeline-wasm/
 
-# VCS / KB / editor / tooling state
+# VCS / editor / tooling state
 .git/
-.kb/
 .claude/
 .superpowers/
 .remember/

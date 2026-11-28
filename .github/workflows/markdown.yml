@@ -2,8 +2,7 @@ name: markdown
 
 # Lints the markdown a PR or push actually changes, mirroring .githooks/pre-commit.
 # Changed-files scope keeps existing debt out of the way while making new
-# documentation errors visible in CI. .kb/store is excluded for the same reason
-# the hook excludes it: those are working notes, not hand-authored docs.
+# documentation errors visible in CI.
 # A .markdownlint.json change lints the whole corpus, so a stricter rule cannot
 # merge green and fail the next unrelated docs PR.
 
@@ -68,7 +67,7 @@ jobs:
             echo "mode=changed" >> "$GITHUB_OUTPUT"
           fi
 
-          grep -vE '^(\.kb/store/|tests/bats/|tests/test_helper/)' "$RUNNER_TEMP/md-selected.txt" \
+          grep -vE '^(tests/bats/|tests/test_helper/)' "$RUNNER_TEMP/md-selected.txt" \
             > "$RUNNER_TEMP/md-files.txt" || [ $? -eq 1 ]
 
           count=$(wc -l < "$RUNNER_TEMP/md-files.txt")
