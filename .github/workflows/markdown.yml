@@ -1,0 +1,62 @@
+name: markdown
+
+# Lints the markdown a PR or push actually changes, mirroring .githooks/pre-commit.
+# Changed-files scope keeps existing debt out of the way while making new
+# documentation errors visible in CI. .kb/store is excluded for the same reason
+# the hook excludes it: those are working notes, not hand-authored docs.
+
+"on":
+  push:
+    branches: [master]
+    paths:
+      - '**/*.md'
+      - '.markdownlint.json'
+      - '.github/workflows/markdown.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - '**/*.md'
+      - '.markdownlint.json'
+      - '.github/workflows/markdown.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Collect changed markdown
+        id: changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags origin "${{ github.base_ref }}"
+            range="origin/${{ github.base_ref }}...HEAD"
+          else
+            range="HEAD^..HEAD"
+          fi
+          git diff --name-only --diff-filter=ACMR "$range" -- '*.md' \
+            | grep -vE '^(\.kb/store/|tests/bats/|tests/test_helper/)' \
+            > "$RUNNER_TEMP/md-files.txt" || true
+          count=$(wc -l < "$RUNNER_TEMP/md-files.txt")
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" -gt 0 ]; then
+            cat "$RUNNER_TEMP/md-files.txt"
+          fi
+
+      - name: Lint changed markdown
+        if: steps.changed.outputs.count != '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          xargs -d '\n' npx --yes markdownlint-cli2@0.24.2 < "$RUNNER_TEMP/md-files.txt"
