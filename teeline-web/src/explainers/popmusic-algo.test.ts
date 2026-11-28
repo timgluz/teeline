@@ -204,6 +204,29 @@ describe('optimizeWindow verdicts', () => {
     expect(result.candidate).toBe(result.current)
   })
 
+  it('treats non-finite distances as an unchanged window', () => {
+    const coords = CITIES.map(() => ({ x: Number.NaN, y: Number.NaN }))
+    const tour = [...SEED_TOUR]
+    const result = optimizeWindow(tour, 0, 0, 1, R, coords)
+    expect(result.verdict).toBe('unchanged')
+    expect(result.changed).toBe(false)
+    expect(tour).toEqual(SEED_TOUR)
+  })
+
+  it('splices W9 across the seam, keeping both endpoints and the permutation', () => {
+    const tour = [...SEED_TOUR]
+    optimizeWindow(tour, 0, 0, 1) // apply W0 first, matching the scan
+    const result = optimizeWindow(tour, 9, 3, 1)
+    expect(result.verdict).toBe('splice')
+    expect(result.u).toBe(9)
+    expect(result.v).toBe(14)
+    expect(result.interior).toEqual([10, 12, 11, 13])
+    expect(result.interiorAfter).toEqual([10, 11, 12, 13])
+    expect(tour[9]).toBe(9)
+    expect(tour[14]).toBe(14)
+    expect(sorted(tour)).toEqual(IDENTITY_16)
+  })
+
   it('a splice changes the tour length by exactly candidate - current', () => {
     const tour = [...SEED_TOUR]
     const before = tourLength(tour)
@@ -284,9 +307,11 @@ describe('pass loop and scan modes', () => {
 
     const w12 = win(12, 1)
     expect(w12.current).toBeCloseTo(270.201, 3)
+    expect(w12.candidate).toBeCloseTo(270.201, 3)
 
     const w3 = win(3, 1)
     expect(w3.current).toBeCloseTo(228.155, 3)
+    expect(w3.candidate).toBeCloseTo(228.155, 3)
 
     const w9 = win(9, 1)
     expect(w9.current).toBeCloseTo(298.783, 3)
@@ -295,8 +320,49 @@ describe('pass loop and scan modes', () => {
 
     const w15 = win(15, 1)
     expect(w15.current).toBeCloseTo(236.238, 3)
+    expect(w15.candidate).toBeCloseTo(236.238, 3)
 
     expect(frames[frames.length - 1].total).toBeCloseTo(740.548, 3)
+  })
+
+  it('every non-splice window returns the identity order', () => {
+    for (const mode of ['both', 'offset0'] as const) {
+      for (const f of buildFrames(mode)) {
+        if (f.kind !== 'window' || !f.window) continue
+        if (f.window.verdict === 'splice') continue
+        expect(f.window.identity).toBe(true)
+      }
+    }
+  })
+
+  it('the default run ends at the identity ring with no crossings', () => {
+    const final = simulate('both').finalTour
+    expect(final).toEqual(IDENTITY_16)
+    expect(tourCrossings(final)).toEqual([])
+  })
+
+  it('the stop frame restates the counterfactual for its mode', () => {
+    const both = buildFrames('both')
+    const bothStop = both[both.length - 1]
+    expect(bothStop.kind).toBe('stop')
+    expect(bothStop.copy).toContain('Without the R/2 scan')
+    expect(bothStop.copy).toContain('818.487')
+
+    const o0 = buildFrames('offset0')
+    const o0Stop = o0[o0.length - 1]
+    expect(o0Stop.kind).toBe('stop')
+    expect(o0Stop.copy).toContain('With the R/2 scan')
+    expect(o0Stop.copy).toContain('740.548')
+  })
+
+  it('the stop frame slots show every window of the final pass', () => {
+    for (const mode of ['both', 'offset0'] as const) {
+      const frames = buildFrames(mode)
+      const stop = frames[frames.length - 1]
+      expect(stop.slots).toHaveLength(passWindows(mode).length)
+      expect(stop.slots.every((s) => s.eval !== null)).toBe(true)
+      expect(stop.slots.every((s) => s.eval!.pass === stop.pass)).toBe(true)
+    }
   })
 
   it('the Offset 0 only run ends at 818.487 with the crossing present', () => {
@@ -352,10 +418,14 @@ describe('frame sequence', () => {
     expect(buildFrames('both')[1]).toEqual(buildFrames('offset0')[1])
   })
 
-  it('the running total equals the recomputed tour length on every frame', () => {
+  it('the running total is the seed length plus the accepted deltas', () => {
     for (const mode of ['both', 'offset0'] as const) {
+      let acc = tourLength(SEED_TOUR)
       for (const f of buildFrames(mode)) {
-        expect(f.total).toBeCloseTo(tourLength(f.tour), 6)
+        if (f.kind === 'window' && f.window?.verdict === 'splice') {
+          acc += f.window.delta
+        }
+        expect(f.total).toBeCloseTo(acc, 9)
       }
     }
   })

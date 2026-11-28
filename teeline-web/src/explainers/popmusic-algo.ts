@@ -47,7 +47,8 @@ export const SEED_TOUR: number[] = [
 // Teaching window length. Production uses `DEFAULT_WINDOW = 14`; the explainer
 // pins `R = 6` so a window has only 4 interior cities (4 · 2^4 = 64 DP states).
 export const R = 6
-export const OFFSETS = [0, 3] as const
+export const HALF_SHIFT = R / 2
+export const OFFSETS = [0, HALF_SHIFT] as const
 export const MAX_PASSES = 4
 export const EPS_FACTOR = 1e-6
 export const PRODUCTION_R = 14
@@ -207,7 +208,7 @@ export function hasSeamCrossing(tour: number[]): boolean {
 
 /**
  * Fixed-endpoint Held–Karp path DP. `matrix` is a packed row-major `(m + 2)^2`
- * distance table over local indices: `0..m` interior, `m` start, `m + 1` end.
+ * distance table over local indices: interior `0..m-1`, `m` start, `m + 1` end.
  * Distances are accumulated in `f64`; ties break by first strict `<` in both
  * the forward pass and the reconstruction, matching the solver.
  */
@@ -302,7 +303,11 @@ export function windowLayout(
   }
 }
 
-function openPathEdges(u: number, interior: number[], v: number): Edge[] {
+export function openPathEdges(
+  u: number,
+  interior: number[],
+  v: number,
+): Edge[] {
   const out: Edge[] = []
   const seq = [u, ...interior, v]
   for (let i = 0; i < seq.length - 1; i++)
@@ -356,18 +361,44 @@ export function optimizeWindow(
   for (let i = 1; i < interiorLen; i++) current += d(i - 1, i)
   current += d(interiorLen - 1, interiorLen + 1)
 
-  const res = heldKarpPath(matrix, interiorLen)!
+  const eps = EPS_FACTOR * Math.max(Math.abs(current), 1)
+  const res = heldKarpPath(matrix, interiorLen)
+  const removedEdges: Edge[] = []
+  const addedEdges: Edge[] = []
+  const interiorAfter = interior.slice()
+
+  // Non-finite distances have no finite optimum. Mirror the solver's no-op
+  // instead of crashing on a missing result.
+  if (!res) {
+    return {
+      pass,
+      offset,
+      start,
+      cities,
+      u,
+      v,
+      interior,
+      current,
+      candidate: current,
+      order: interior.map((_, i) => i),
+      delta: 0,
+      eps,
+      identity: true,
+      verdict: 'unchanged',
+      changed: false,
+      interiorAfter,
+      removedEdges,
+      addedEdges,
+    }
+  }
+
   const candidate = res.cost
   const order = res.order
 
   const identity = order.every((local, i) => local === i)
-  const eps = EPS_FACTOR * Math.max(Math.abs(current), 1)
 
-  const removedEdges: Edge[] = []
-  const addedEdges: Edge[] = []
   let verdict: Verdict
   let changed = false
-  let interiorAfter = interior.slice()
 
   if (identity) {
     verdict = 'unchanged'
@@ -376,8 +407,8 @@ export function optimizeWindow(
   } else {
     verdict = 'splice'
     changed = true
-    interiorAfter = order.map((local) => interior[local])
     for (let i = 0; i < interiorLen; i++) {
+      interiorAfter[i] = interior[order[i]]
       tour[(start + 1 + i) % n] = interiorAfter[i]
     }
     const before = openPathEdges(u, interior, v)
@@ -466,15 +497,19 @@ interface EvalEvent {
   splices: number
 }
 
-function runEvents(mode: ScanMode): {
+interface RunResult {
   events: EvalEvent[]
   stopPass: number
+  converged: boolean
   finalTour: number[]
-} {
+}
+
+function runEvents(mode: ScanMode): RunResult {
   const tour = [...SEED_TOUR]
   const events: EvalEvent[] = []
   let splices = 0
   let stopPass = MAX_PASSES
+  let converged = false
 
   for (let pass = 1; pass <= MAX_PASSES; pass++) {
     let improved = false
@@ -497,10 +532,11 @@ function runEvents(mode: ScanMode): {
     }
     if (!improved) {
       stopPass = pass
+      converged = true
       break
     }
   }
-  return { events, stopPass, finalTour: [...tour] }
+  return { events, stopPass, converged, finalTour: [...tour] }
 }
 
 function seedCopy(): string {
@@ -522,34 +558,70 @@ function windowCopy(result: WindowEval): string {
   return `Window W${result.start} (offset ${result.offset}): the DP returns the identity order, so nothing changes. Current ${result.current.toFixed(3)} (eps ${eps.toExponential(1)}).`
 }
 
-function seamSummaryCopy(tour: number[], splices: number): string {
-  const present = hasSeamCrossing(tour)
-  const word = present ? 'survives' : 'is gone'
-  return `Offset-0 scan complete. The crossing 10–12 × 11–13 on the boundary between windows W6 and W12 ${word}: W6 and W12 both returned the identity order, so neither could move its pinned endpoint. ${splices} splice${splices === 1 ? '' : 's'} so far.`
+function seamSummaryCopy(
+  tour: number[],
+  splices: number,
+  evals: WindowEval[],
+): string {
+  const splicesText = `${splices} splice${splices === 1 ? '' : 's'} so far.`
+  if (!hasSeamCrossing(tour)) {
+    return `Offset-0 scan complete. The crossing 10–12 × 11–13 is already gone after the offset-0 windows. ${splicesText}`
+  }
+  const seamWindows = evals.filter(
+    (e) => e.offset === 0 && (e.start === 6 || e.start === 12),
+  )
+  const bothIdentity =
+    seamWindows.length === 2 &&
+    seamWindows.every((e) => e.verdict === 'unchanged')
+  const why = bothIdentity
+    ? 'W6 and W12 both returned the identity order, so neither could move its pinned endpoint'
+    : 'the offset-0 windows that own the seam did not remove it'
+  return `Offset-0 scan complete. The crossing 10–12 × 11–13 on the boundary between windows W6 and W12 survives: ${why}. ${splicesText}`
 }
 
 function disabledCopy(tour: number[]): string {
-  const present = hasSeamCrossing(tour)
-  return `Half-shift scan disabled in this mode. The offset-3 scan never runs, so the crossing 10–12 × 11–13 ${present ? 'stays' : 'would stay'} on the W6/W12 boundary.`
+  if (!hasSeamCrossing(tour)) {
+    return `Half-shift scan disabled in this mode. The crossing 10–12 × 11–13 was already removed before stage 4.`
+  }
+  return `Half-shift scan disabled in this mode. The offset-${OFFSETS[1]} scan never runs, so the crossing 10–12 × 11–13 stays on the W6/W12 boundary.`
 }
 
-function stopCopy(pass: number, total: number): string {
-  return `Pass ${pass} made zero splices, so the run stops at pass ${pass} of at most ${MAX_PASSES}. Final length ${total.toFixed(3)}.`
+function stopCopy(run: RunResult, other: RunResult, mode: ScanMode): string {
+  const total = tourLength(run.finalTour)
+  const otherTotal = tourLength(other.finalTour)
+  const otherSeam = hasSeamCrossing(other.finalTour)
+  const stopped = run.converged
+    ? `Pass ${run.stopPass} made zero splices, so the run stops at pass ${run.stopPass} of at most ${MAX_PASSES}.`
+    : `Pass ${MAX_PASSES} still made splices, so the run stops at the ${MAX_PASSES}-pass cap.`
+  const comparison =
+    mode === 'both'
+      ? otherSeam
+        ? `Without the R/2 scan the same seed stops at ${otherTotal.toFixed(3)} with crossing 10–12 × 11–13 intact; try Offset 0 only.`
+        : `Without the R/2 scan the same seed stops at ${otherTotal.toFixed(3)}.`
+      : otherSeam
+        ? `With the R/2 scan the same seed reaches ${otherTotal.toFixed(3)}.`
+        : `With the R/2 scan the same seed reaches ${otherTotal.toFixed(3)} and clears crossing 10–12 × 11–13; try Offset 0 + R/2.`
+  return `${stopped} Final length ${total.toFixed(3)}. ${comparison}`
 }
 
 /** Builds the flat `Frame[]` for a scan mode. Default mode is 16 frames. */
 export function buildFrames(mode: ScanMode): Frame[] {
-  const { events, stopPass, finalTour } = runEvents(mode)
+  return framesFromRun(mode, runEvents(mode))
+}
+
+function framesFromRun(mode: ScanMode, run: RunResult): Frame[] {
+  const { events, stopPass, finalTour } = run
+  // The stop copy states the counterfactual, so it needs the other scan mode's
+  // result. Both runs are deterministic and tiny (16 cities, R = 6).
+  const other = runEvents(mode === 'both' ? 'offset0' : 'both')
   const frames: Frame[] = []
 
   const seedTour = [...SEED_TOUR]
   const seedTotal = tourLength(seedTour)
 
   // Stages 1–2 precede any scan and are mode-independent: the slots preview the
-  // offset-0 scan, which is identical in both modes (the `Offset 0 only` mode
-  // only removes the later offset-3 scan). This keeps "earlier frames stay
-  // identical" true when the scan-mode toggle rebuilds from the Offset-0 Scan
-  // stage onward.
+  // offset-0 scan's three windows, which are identical in both modes (the
+  // `Offset 0 only` mode only removes the later half-shift scan).
   const preScanSlots = (tour: number[]): Slot[] =>
     slotList(tour, 'offset0', 1, [])
 
@@ -588,9 +660,9 @@ export function buildFrames(mode: ScanMode): Frame[] {
     copy: pinCopy(pinLayout),
   })
 
-  // Pass 1 offset 0 -> Stage 3; pass 1 offset 3 -> Stage 4; pass >= 2 -> Stage 5.
+  // Pass 1 offset 0 -> Stage 3; pass 1 half-shift -> Stage 4; pass >= 2 -> Stage 5.
   const p1o0 = events.filter((e) => e.pass === 1 && e.offset === 0)
-  const p1o3 = events.filter((e) => e.pass === 1 && e.offset === 3)
+  const p1o3 = events.filter((e) => e.pass === 1 && e.offset === OFFSETS[1])
   const later = events.filter((e) => e.pass >= 2)
 
   const emitWindow = (
@@ -639,10 +711,10 @@ export function buildFrames(mode: ScanMode): Frame[] {
     splices: splicesAfterOffset0,
     total: tourLength(afterOffset0),
     seamPresent: hasSeamCrossing(afterOffset0),
-    copy: seamSummaryCopy(afterOffset0, splicesAfterOffset0),
+    copy: seamSummaryCopy(afterOffset0, splicesAfterOffset0, p1Evals),
   })
 
-  // Stage 4: the offset-3 scan, or a disabled note in Offset-0 only mode.
+  // Stage 4: the half-shift scan, or a disabled note in Offset-0 only mode.
   if (mode === 'both') {
     for (const ev of p1o3) {
       p1Evals.push(ev.result)
@@ -666,13 +738,23 @@ export function buildFrames(mode: ScanMode): Frame[] {
     })
   }
 
-  // Stage 5: pass 2 (and any later passes), then the stop frame.
-  const p2Evals: WindowEval[] = []
+  // Stage 5: pass 2 (and any later passes), then the stop frame. The eval list
+  // resets per pass so an unevaluated slot never shows the previous pass's
+  // verdict.
+  let p2Evals: WindowEval[] = []
+  let evalPass = -1
   for (const ev of later) {
+    if (ev.pass !== evalPass) {
+      p2Evals = []
+      evalPass = ev.pass
+    }
     p2Evals.push(ev.result)
     emitWindow(5, ev, p2Evals)
   }
 
+  const stopEvals = events
+    .filter((e) => e.pass === stopPass)
+    .map((e) => e.result)
   const finalSplices = events.length > 0 ? events[events.length - 1].splices : 0
   frames.push({
     stage: 5,
@@ -681,13 +763,13 @@ export function buildFrames(mode: ScanMode): Frame[] {
     offset: null,
     window: null,
     pinned: null,
-    slots: slotList(finalTour, mode, stopPass, p2Evals),
+    slots: slotList(finalTour, mode, stopPass, stopEvals),
     tour: [...finalTour],
     tourBefore: [...finalTour],
     splices: finalSplices,
     total: tourLength(finalTour),
     seamPresent: hasSeamCrossing(finalTour),
-    copy: stopCopy(stopPass, tourLength(finalTour)),
+    copy: stopCopy(run, other, mode),
   })
 
   return frames
@@ -700,13 +782,14 @@ export function simulate(mode: ScanMode): {
   stopPass: number
   splices: number
 } {
-  const { stopPass, finalTour } = runEvents(mode)
-  const frames = buildFrames(mode)
+  const run = runEvents(mode)
+  const frames = framesFromRun(mode, run)
   return {
     frames,
-    finalTour,
-    finalLength: tourLength(finalTour),
-    stopPass,
-    splices: frames.reduce((n, f) => Math.max(n, f.splices), 0),
+    finalTour: run.finalTour,
+    finalLength: tourLength(run.finalTour),
+    stopPass: run.stopPass,
+    splices:
+      run.events.length > 0 ? run.events[run.events.length - 1].splices : 0,
   }
 }

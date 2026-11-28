@@ -72,7 +72,8 @@ None.
 - New: `teeline-web/src/explainers/popmusic-algo.ts`, `popmusic.tsx`,
   `popmusic-algo.test.ts`, and `teeline-web/tests/popmusic.spec.ts`.
 - Edited: `teeline-web/src/explainers/registry.ts`, `teeline-web/src/nav-data.ts`,
-  `teeline-web/src/pages/algorithms/[id]/explainer/index.astro`, and
+  `teeline-web/src/pages/algorithms/[id]/explainer/index.astro`,
+  `teeline-web/tests/algorithms-index.spec.ts` (explainer count 23 -> 24), and
   `docs/algorithms/popmusic.md` (`hasExplainer: true`).
 - Additive only. The solver change `add-popmusic-solver` is still open in `openspec/changes/`
   but its code and docs page are on `master`; this change depends only on that page.

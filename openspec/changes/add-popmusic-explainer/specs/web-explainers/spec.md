@@ -122,7 +122,7 @@ Every window SHALL be judged by the solver's guard: `unchanged` when the exact o
 
 ### Requirement: POPMUSIC scan mode toggle
 
-The explainer SHALL offer a Scan mode toggle between `Offset 0 + R/2` (default) and `Offset 0 only`. Changing it SHALL pause playback and rebuild the frames from the Offset-0 Scan stage onward; earlier frames SHALL stay identical.
+The explainer SHALL offer a Scan mode toggle between `Offset 0 + R/2` (default) and `Offset 0 only`. Changing it SHALL pause playback and rebuild the frames from the Offset-0 Scan stage onward; the seed, pin, and offset-0 scan frames SHALL stay identical.
 
 #### Scenario: Offset 0 only leaves the crossing
 
@@ -136,8 +136,13 @@ The explainer SHALL offer a Scan mode toggle between `Offset 0 + R/2` (default) 
 
 #### Scenario: Mode change rebuilds later frames
 
-- **WHEN** the visitor changes the scan mode on a later stage
+- **WHEN** the visitor changes the scan mode on the Half-Shift Repair or Tolerance and Convergence stage
 - **THEN** playback pauses, the explainer returns to the first frame of the Offset-0 Scan stage, and the frames after it follow the selected mode
+
+#### Scenario: Mode change keeps an offset-0 scan position
+
+- **WHEN** the visitor changes the scan mode while on the Offset-0 Scan stage
+- **THEN** playback pauses and the current frame stays, because the seed, pin, and offset-0 scan frames are identical in both modes
 
 ### Requirement: POPMUSIC window inspection
 

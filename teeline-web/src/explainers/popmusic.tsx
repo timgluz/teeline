@@ -8,7 +8,7 @@ import {
   buildFrames,
   edgeKey,
   hasSeamCrossing,
-  makeEdge,
+  openPathEdges,
   tourEdges,
   type Edge,
   type Frame,
@@ -50,16 +50,13 @@ function fmt(value: number): string {
   return value.toFixed(3)
 }
 
-function edgeSetKey(e: Edge): string {
-  return edgeKey(e)
+function fmtDelta(delta: number): string {
+  if (Math.abs(delta) < 0.0005) return '0.000'
+  return `${delta < 0 ? '−' : '+'}${Math.abs(delta).toFixed(3)}`
 }
 
-function openPath(u: number, interior: number[], v: number): Edge[] {
-  const seq = [u, ...interior, v]
-  const out: Edge[] = []
-  for (let i = 0; i < seq.length - 1; i++)
-    out.push(makeEdge(seq[i], seq[i + 1]))
-  return out
+function slotKey(slot: { offset: number; start: number }): string {
+  return `${slot.offset}:${slot.start}`
 }
 
 interface EdgeDraw {
@@ -90,16 +87,16 @@ function buildEdgeDraws(frame: Frame): {
 
   // Pin and Cut: highlight the pinned window's open path.
   if (frame.kind === 'pin' && frame.pinned) {
-    const active = openPath(
+    const active = openPathEdges(
       frame.pinned.u,
       frame.pinned.interior,
       frame.pinned.v,
     )
-    const activeKeys = new Set(active.map(edgeSetKey))
+    const activeKeys = new Set(active.map(edgeKey))
     return {
       draws: all.map((edge) => ({
         edge,
-        cls: activeKeys.has(edgeSetKey(edge))
+        cls: activeKeys.has(edgeKey(edge))
           ? 'pm-edge pm-edge-active'
           : 'pm-edge pm-edge-dim',
       })),
@@ -109,14 +106,14 @@ function buildEdgeDraws(frame: Frame): {
 
   if (frame.kind === 'window' && frame.window) {
     const w = frame.window
-    const after = openPath(w.u, w.interiorAfter, w.v)
-    const addedKeys = new Set(w.addedEdges.map(edgeSetKey))
+    const after = openPathEdges(w.u, w.interiorAfter, w.v)
+    const addedKeys = new Set(w.addedEdges.map(edgeKey))
     const sharedKeys = new Set(
-      after.filter((e) => !addedKeys.has(edgeSetKey(e))).map(edgeSetKey),
+      after.filter((e) => !addedKeys.has(edgeKey(e))).map(edgeKey),
     )
     return {
       draws: all.map((edge) => {
-        const key = edgeSetKey(edge)
+        const key = edgeKey(edge)
         if (addedKeys.has(key)) return { edge, cls: 'pm-edge pm-edge-added' }
         if (sharedKeys.has(key)) return { edge, cls: 'pm-edge pm-edge-active' }
         return { edge, cls: 'pm-edge pm-edge-dim' }
@@ -176,11 +173,11 @@ function seamTick(): { x1: number; y1: number; x2: number; y2: number } {
 function slotVerdictColor(slot: Slot): string {
   if (!slot.eval) return '#8A8A92'
   if (slot.eval.verdict === 'splice') return '#22D3A5'
-  if (slot.eval.verdict === 'within-eps') return '#ca8a04'
+  if (slot.eval.verdict === 'within-eps') return '#b45309'
   return '#8A8A92'
 }
 
-function Map({ frame }: { frame: Frame }) {
+function TourMap({ frame }: { frame: Frame }) {
   const { draws, extra } = useMemo(() => buildEdgeDraws(frame), [frame])
   const w = frame.kind === 'window' ? frame.window : null
   const pin = frame.kind === 'pin' ? frame.pinned : null
@@ -201,7 +198,7 @@ function Map({ frame }: { frame: Frame }) {
 
       {draws.map((d, i) => (
         <line
-          key={`e-${i}-${edgeSetKey(d.edge)}`}
+          key={`e-${i}-${edgeKey(d.edge)}`}
           x1={CITIES[d.edge[0]].x}
           y1={CITIES[d.edge[0]].y}
           x2={CITIES[d.edge[1]].x}
@@ -211,7 +208,7 @@ function Map({ frame }: { frame: Frame }) {
       ))}
       {extra.map((d, i) => (
         <line
-          key={`x-${i}-${edgeSetKey(d.edge)}`}
+          key={`x-${i}-${edgeKey(d.edge)}`}
           x1={CITIES[d.edge[0]].x}
           y1={CITIES[d.edge[0]].y}
           x2={CITIES[d.edge[1]].x}
@@ -277,21 +274,20 @@ function Map({ frame }: { frame: Frame }) {
 function Ring({
   frame,
   activeSlot,
-  inspectedSlot,
+  inspectedKey,
   onInspect,
 }: {
   frame: Frame
   activeSlot: Slot | null
-  inspectedSlot: Slot | null
+  inspectedKey: string | null
   onInspect: (slot: Slot) => void
 }) {
   const w = frame.kind === 'window' ? frame.window : null
   const pin = frame.kind === 'pin' ? frame.pinned : null
-  const activeStart = w?.start ?? (pin ? 0 : null)
+  const activeStart = w?.start ?? pin?.start ?? null
   const showSeamTick = frame.stage >= 3 && hasSeamCrossing(frame.tour)
 
   const slots = frame.slots
-  const inspectedStart = inspectedSlot?.start
 
   return (
     <svg
@@ -343,7 +339,7 @@ function Ring({
         )
         const isActive =
           activeSlot?.start === slot.start && activeSlot?.offset === slot.offset
-        const isInspected = inspectedStart === slot.start
+        const isInspected = inspectedKey === slotKey(slot)
         return (
           <g
             key={`slot-${slot.offset}-${slot.start}`}
@@ -378,12 +374,12 @@ function Ring({
 
 function SlotButtons({
   slots,
-  inspectedStart,
+  inspectedKey,
   onInspect,
   onHover,
 }: {
   slots: Slot[]
-  inspectedStart: number | null
+  inspectedKey: string | null
   onInspect: (slot: Slot) => void
   onHover: (slot: Slot | null) => void
 }) {
@@ -409,8 +405,8 @@ function SlotButtons({
                   <button
                     key={`${slot.offset}-${slot.start}`}
                     type="button"
-                    className={`pm-slot-btn${inspectedStart === slot.start ? ' pm-slot-btn-active' : ''}`}
-                    aria-pressed={inspectedStart === slot.start}
+                    className={`pm-slot-btn${inspectedKey === slotKey(slot) ? ' pm-slot-btn-active' : ''}`}
+                    aria-pressed={inspectedKey === slotKey(slot)}
                     onMouseEnter={() => onHover(slot)}
                     onMouseLeave={() => onHover(null)}
                     onFocus={() => onHover(slot)}
@@ -468,8 +464,7 @@ function Inspector({ slot }: { slot: Slot | null }) {
       </div>
       <div className="pm-mono">
         current {fmt(e.current)} · candidate {fmt(e.candidate)} · Δ{' '}
-        {e.delta <= 0 ? '−' : '+'}
-        {Math.abs(e.delta).toFixed(3)} · eps {e.eps.toExponential(1)}
+        {fmtDelta(e.delta)} · eps {e.eps.toExponential(1)}
       </div>
     </div>
   )
@@ -488,9 +483,7 @@ function StatsPanel({ frame }: { frame: Frame }) {
     { label: 'candidate', value: w ? fmt(w.candidate) : '—' },
     {
       label: 'Δ',
-      value: w
-        ? `${w.delta <= 0 ? '−' : '+'}${Math.abs(w.delta).toFixed(3)}`
-        : '—',
+      value: w ? fmtDelta(w.delta) : '—',
       cls: w && w.verdict === 'splice' ? 'pm-delta-neg' : undefined,
     },
     { label: 'eps', value: w ? w.eps.toExponential(1) : '—' },
@@ -545,8 +538,8 @@ export default function PopmusicExplainer() {
   const [mode, setMode] = useState<ScanMode>('both')
   const [frameIndex, setFrameIndex] = useState(0)
   const [running, setRunning] = useState(false)
-  const [inspectedStart, setInspectedStart] = useState<number | null>(null)
-  const [hoveredStart, setHoveredStart] = useState<number | null>(null)
+  const [inspectedKey, setInspectedKey] = useState<string | null>(null)
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null)
   const stageRef = useRef<HTMLSpanElement>(null)
 
   const frames = useMemo(() => buildFrames(mode), [mode])
@@ -554,14 +547,12 @@ export default function PopmusicExplainer() {
   const frame = frames[safeIndex]
   const stage = frame.stage
 
-  const slotByStart = (start: number | null): Slot | null =>
-    start === null ? null : (frame.slots.find((s) => s.start === start) ?? null)
+  const slotByKey = (key: string | null): Slot | null =>
+    key === null ? null : (frame.slots.find((s) => slotKey(s) === key) ?? null)
 
   // The slot shown in the inspector: prefer the hovered preview, else the pinned.
   const displayedSlot =
-    hoveredStart !== null
-      ? slotByStart(hoveredStart)
-      : slotByStart(inspectedStart)
+    hoveredKey !== null ? slotByKey(hoveredKey) : slotByKey(inspectedKey)
 
   const activeWindowSlot =
     frame.kind === 'window' && frame.window
@@ -604,21 +595,23 @@ export default function PopmusicExplainer() {
   const reset = useCallback(() => {
     setRunning(false)
     setFrameIndex(0)
-    setInspectedStart(null)
+    setInspectedKey(null)
   }, [])
 
   const changeMode = useCallback(
     (next: ScanMode) => {
       if (next === mode) return
       setRunning(false)
-      setInspectedStart(null)
-      if (stage === 1 || stage === 2) {
-        // Stages 1–2 are identical in both modes: keep the position.
+      setInspectedKey(null)
+      // Stages 1–3 are identical in both modes (the half-shift scan only adds
+      // later frames), so a position there stays put. Otherwise return to the
+      // first Offset-0 Scan frame of the rebuilt run.
+      if (stage <= 3) {
         setMode(next)
         return
       }
-      // Rebuild from the first Offset-0 Scan frame (stage 3).
-      setFrameIndex(2)
+      const target = buildFrames(next).findIndex((f) => f.stage === 3)
+      setFrameIndex(target >= 0 ? target : 0)
       setMode(next)
     },
     [mode, stage],
@@ -643,22 +636,28 @@ export default function PopmusicExplainer() {
   }, [running, frameIndex, frames.length])
 
   const onInspect = useCallback((slot: Slot) => {
-    setInspectedStart(slot.start)
+    setInspectedKey(slotKey(slot))
   }, [])
 
   const onHover = useCallback((slot: Slot | null) => {
-    setHoveredStart(slot ? slot.start : null)
+    setHoveredKey(slot ? slotKey(slot) : null)
   }, [])
 
   const stageName = STAGE_NAMES[stage] ?? ''
 
   const summary = useMemo(() => {
     const w = frame.window
-    if (w) {
-      return `Stage ${stage} of 5, ${stageName}. Window W${w.start}, offset ${w.offset}: ${VERDICT_LABEL[w.verdict]}. Current ${fmt(w.current)}, candidate ${fmt(w.candidate)}, delta ${w.delta.toFixed(3)}, total length ${fmt(frame.total)}.`
-    }
-    return `Stage ${stage} of 5, ${stageName}. ${frame.copy}`
-  }, [frame, stage, stageName])
+    const base = w
+      ? `Stage ${stage} of 5, ${stageName}. Window W${w.start}, offset ${w.offset}: ${VERDICT_LABEL[w.verdict]}. Current ${fmt(w.current)}, candidate ${fmt(w.candidate)}, delta ${w.delta.toFixed(3)}, total length ${fmt(frame.total)}.`
+      : `Stage ${stage} of 5, ${stageName}. ${frame.copy}`
+    if (!displayedSlot) return base
+    // The inspected slot's details join the one live region, so keyboard users
+    // hear them on focus and activation.
+    const inspected = displayedSlot.eval
+      ? `Inspecting W${displayedSlot.start}, offset ${displayedSlot.offset}: ${VERDICT_LABEL[displayedSlot.eval.verdict]}, current ${fmt(displayedSlot.eval.current)}, candidate ${fmt(displayedSlot.eval.candidate)}, delta ${displayedSlot.eval.delta.toFixed(3)}, eps ${displayedSlot.eval.eps.toExponential(1)}.`
+      : `Inspecting W${displayedSlot.start}, offset ${displayedSlot.offset}: not yet evaluated.`
+    return `${base} ${inspected}`
+  }, [frame, stage, stageName, displayedSlot])
 
   return (
     <div className="pm-root">
@@ -694,12 +693,7 @@ export default function PopmusicExplainer() {
       </nav>
 
       <div className="pm-stage-line">
-        <span
-          ref={stageRef}
-          className="pm-stage-label"
-          aria-live="polite"
-          tabIndex={-1}
-        >
+        <span ref={stageRef} className="pm-stage-label" tabIndex={-1}>
           {stageName}
         </span>
         <span className="pm-hint">
@@ -710,17 +704,17 @@ export default function PopmusicExplainer() {
       <div className="pm-callout">{frame.copy}</div>
 
       <div className="pm-viz-row">
-        <Map frame={frame} />
+        <TourMap frame={frame} />
         <div className="pm-ring-wrap">
           <Ring
             frame={frame}
             activeSlot={activeWindowSlot}
-            inspectedSlot={displayedSlot}
+            inspectedKey={displayedSlot ? slotKey(displayedSlot) : null}
             onInspect={onInspect}
           />
           <SlotButtons
             slots={frame.slots}
-            inspectedStart={inspectedStart}
+            inspectedKey={inspectedKey}
             onInspect={onInspect}
             onHover={onHover}
           />
@@ -809,6 +803,7 @@ const CSS = `
   --pm-removed: #F87171;
   --pm-added: #22D3A5;
   --pm-cross: #ca8a04;
+  --pm-eps: #b45309;
   --pm-bg: #ffffff;
   --pm-panel: #f6f8fa;
   --pm-line: #d0d7de;
@@ -933,7 +928,7 @@ const CSS = `
 .pm-swatch { width: 18px; height: 4px; border-radius: 2px; display: inline-block; margin-right: 3px; vertical-align: middle; }
 .pm-swatch-splice { background: var(--pm-added); }
 .pm-swatch-unchanged { background: var(--pm-dim); }
-.pm-swatch-eps { background: var(--pm-cross); }
+.pm-swatch-eps { background: var(--pm-eps); }
 
 .pm-statgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .pm-stat-wide { grid-column: span 5; }

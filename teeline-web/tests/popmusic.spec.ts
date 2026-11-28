@@ -89,10 +89,12 @@ test.describe('POPMUSIC explainer', () => {
     await expect(callout).toContainText('-81.645')
     await expect(stats).toContainText('818.487')
 
-    // W6 unchanged.
+    // W6 unchanged, and the delta reads 0.000 rather than a signed zero.
     await page.locator('.pm-step').click()
     await expect(callout).toContainText('Window W6')
     await expect(callout).toContainText('identity order')
+    await expect(stats).not.toContainText('−0.000')
+    await expect(stats).toContainText('0.000')
 
     // W12 unchanged (wraps).
     await page.locator('.pm-step').click()
@@ -138,6 +140,8 @@ test.describe('POPMUSIC explainer', () => {
     )
     await expect(callout).toContainText('zero splices')
     await expect(callout).toContainText('pass 2')
+    await expect(callout).toContainText('Without the R/2 scan')
+    await expect(callout).toContainText('818.487')
     await expect(stats).toContainText('740.548')
     await expect(page.locator('.pm-seam-marker')).toHaveCount(0)
   })
@@ -145,8 +149,14 @@ test.describe('POPMUSIC explainer', () => {
   test('Step then Back restores the identical frame', async ({ page }) => {
     await page.locator('.pm-step').click()
     await expect(page.locator('.pm-stage-label')).toHaveText('Pin and Cut')
+    await expect(page.locator('.pm-callout')).toContainText('stay pinned')
+    await expect(page.locator('.pm-hint')).toHaveText('frame 2/16')
     await page.locator('.pm-back').click()
     await expect(page.locator('.pm-stage-label')).toHaveText('Seed Tour')
+    await expect(page.locator('.pm-callout')).toContainText(
+      'total length 900.132',
+    )
+    await expect(page.locator('.pm-hint')).toHaveText('frame 1/16')
     await expect(page.locator('.pm-statgrid')).toContainText('900.132')
   })
 
@@ -185,6 +195,8 @@ test.describe('POPMUSIC explainer', () => {
     for (let i = 0; i < 3; i++) await page.locator('.pm-step').click()
     await expect(page.locator('.pm-statgrid')).toContainText('818.487')
     await expect(page.locator('.pm-seam-marker')).toHaveCount(1)
+    await expect(page.locator('.pm-callout')).toContainText('With the R/2 scan')
+    await expect(page.locator('.pm-callout')).toContainText('740.548')
 
     // Switch back: returns to the first scan frame and restores the repair.
     await page.getByRole('button', { name: 'Offset 0 + R/2' }).click()
@@ -197,6 +209,34 @@ test.describe('POPMUSIC explainer', () => {
     await expect(page.locator('.pm-seam-marker')).toHaveCount(0)
   })
 
+  test('switching scan mode on the seed tour keeps the position', async ({
+    page,
+  }) => {
+    await expect(page.locator('.pm-hint')).toHaveText('frame 1/16')
+    await page.getByRole('button', { name: 'Offset 0 only' }).click()
+    await expect(page.locator('.pm-stage-label')).toHaveText('Seed Tour')
+    await expect(page.locator('.pm-hint')).toHaveText('frame 1/11')
+    await page.getByRole('button', { name: 'Offset 0 + R/2' }).click()
+    await expect(page.locator('.pm-hint')).toHaveText('frame 1/16')
+  })
+
+  test('switching scan mode pauses playback and keeps a stage-3 position', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: /3\. Offset-0 Scan/ }).click()
+    await page.locator('.pm-run').click()
+    await expect(page.locator('.pm-run')).toHaveText('⏸ Pause')
+
+    await page.getByRole('button', { name: 'Offset 0 only' }).click()
+    await expect(page.locator('.pm-run')).toHaveText('▶ Run')
+    await expect(page.locator('.pm-stage-label')).toHaveText('Offset-0 Scan')
+
+    const hint = await page.locator('.pm-hint').textContent()
+    expect(hint).toMatch(/^frame [3-5]\/11$/)
+    await page.waitForTimeout(1200)
+    await expect(page.locator('.pm-hint')).toHaveText(hint!)
+  })
+
   test('window slots pin details without moving playback', async ({ page }) => {
     await page.getByRole('button', { name: /3\. Offset-0 Scan/ }).click()
     // W0 slot is evaluated: it shows costs and the splice verdict.
@@ -207,7 +247,10 @@ test.describe('POPMUSIC explainer', () => {
       'candidate 226.977',
     )
     await expect(page.locator('.pm-inspector')).toContainText('splice')
+    await expect(page.locator('.pm-summary')).toContainText('Inspecting W0')
+    await expect(page.locator('.pm-summary')).toContainText('current 308.622')
     await expect(page.locator('.pm-stage-label')).toHaveText('Offset-0 Scan')
+    await expect(page.locator('.pm-hint')).toHaveText('frame 3/16')
 
     // A pending offset-3 slot reveals no costs.
     await page.getByRole('button', { name: /W3: not yet evaluated/ }).click()
@@ -216,7 +259,10 @@ test.describe('POPMUSIC explainer', () => {
       'not yet evaluated',
     )
     await expect(page.locator('.pm-inspector')).not.toContainText('current')
+    await expect(page.locator('.pm-summary')).toContainText('Inspecting W3')
+    await expect(page.locator('.pm-summary')).toContainText('not yet evaluated')
     await expect(page.locator('.pm-stage-label')).toHaveText('Offset-0 Scan')
+    await expect(page.locator('.pm-hint')).toHaveText('frame 3/16')
   })
 
   test('every control is keyboard operable', async ({ page }) => {
@@ -238,12 +284,25 @@ test.describe('POPMUSIC explainer', () => {
       page.getByRole('button', { name: 'Offset 0 only' }),
     ).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.pm-stage-label')).toHaveText('Offset-0 Scan')
+
+    await page.locator('.pm-back').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.pm-stage-label')).toHaveText('Pin and Cut')
+
+    await page.locator('.pm-run').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.pm-run')).toHaveText('⏸ Pause')
+
+    await page.locator('.pm-reset').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.pm-stage-label')).toHaveText('Seed Tour')
+    await expect(page.locator('.pm-run')).toHaveText('▶ Run')
   })
 
-  test('the stage label is a live region and announces changes', async ({
+  test('the summary is the live region and the stage label is focusable', async ({
     page,
   }) => {
-    await expect(page.locator('.pm-stage-label')).toHaveAttribute(
+    await expect(page.locator('.pm-stage-label')).not.toHaveAttribute(
       'aria-live',
       'polite',
     )
@@ -252,6 +311,7 @@ test.describe('POPMUSIC explainer', () => {
       'polite',
     )
     await page.getByRole('button', { name: /2\. Pin and Cut/ }).click()
+    await expect(page.locator('.pm-stage-label')).toBeFocused()
     await expect(page.locator('.pm-summary')).toContainText('Pin and Cut')
   })
 
