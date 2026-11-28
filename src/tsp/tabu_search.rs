@@ -318,6 +318,7 @@ fn run_full(
     };
     let mut improved = true;
     let mut deadline_hit = false;
+    let mut completed = 0usize;
 
     while budget.record(improved) {
         if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
@@ -368,10 +369,11 @@ fn run_full(
             }
         }
         improved = best_cost < best_before;
+        completed = budget.epoch();
     }
 
-    log_stop(&budget, deadline_hit);
-    (best, budget.epoch())
+    log_stop(&budget, deadline_hit, completed);
+    (best, completed)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -400,6 +402,7 @@ fn run_sampled(
     };
     let mut improved = true;
     let mut deadline_hit = false;
+    let mut completed = 0usize;
 
     while budget.record(improved) {
         if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
@@ -449,26 +452,27 @@ fn run_sampled(
             prune_expiry(&mut expiry, iteration);
         }
         improved = best_cost < best_before;
+        completed = budget.epoch();
     }
 
-    log_stop(&budget, deadline_hit);
-    (best, budget.epoch())
+    log_stop(&budget, deadline_hit, completed);
+    (best, completed)
 }
 
-fn log_stop(budget: &Budget, deadline_hit: bool) {
+fn log_stop(budget: &Budget, deadline_hit: bool, completed: usize) {
     if deadline_hit {
         tracing::info!(
-            epoch = budget.epoch(),
+            epoch = completed,
             "tabu: deadline reached, returning the best tour"
         );
     } else if budget.converged() {
         tracing::info!(
-            epoch = budget.epoch(),
+            epoch = completed,
             stagnation_epochs = budget.stale_epochs(),
             "tabu: converged, no improvement for the stagnation limit"
         );
     } else {
-        tracing::info!(epoch = budget.epoch(), "tabu: epoch cap reached");
+        tracing::info!(epoch = completed, "tabu: epoch cap reached");
     }
 }
 
@@ -787,6 +791,26 @@ mod tests {
                 cities.iter().map(|city| city.id).collect::<Vec<_>>()
             );
         }
+    }
+
+    #[test]
+    fn deadline_reports_only_completed_epochs() {
+        let (problem, _) = problem5();
+        let (tx, rx) = mpsc::channel();
+        let _ = solve(&problem, &opts(0, 0, 1e-9), Some(&tx), None);
+        drop(tx);
+        let epochs = rx
+            .try_iter()
+            .filter_map(|message| match message {
+                ProgressMessage::EpochUpdate(epoch) => Some(epoch),
+                _ => None,
+            })
+            .last()
+            .unwrap_or(usize::MAX);
+        assert_eq!(
+            epochs, 0,
+            "a deadline before the first body must report zero epochs"
+        );
     }
 
     #[test]

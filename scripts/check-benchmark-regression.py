@@ -153,6 +153,19 @@ def validate_ok_rows(rows: list[dict], label: str, failures: list[str]) -> None:
                 break
 
 
+def validate_baseline(
+    baseline: dict[str, dict], optima: dict[str, float], failures: list[str]
+) -> None:
+    for instance, entry in baseline.items():
+        if optima:
+            gap = entry.get("gap_pct")
+            if not isinstance(gap, (int, float)) or not math.isfinite(gap):
+                failures.append(f"baseline {instance} has invalid gap_pct")
+        rss = entry.get("peak_rss_kb")
+        if not isinstance(rss, (int, float)) or not math.isfinite(rss):
+            failures.append(f"baseline {instance} has invalid peak_rss_kb")
+
+
 def fmt(value: float | None, suffix: str = "") -> str:
     return "—" if value is None else f"{value:.2f}{suffix}"
 
@@ -189,6 +202,7 @@ def main() -> int:
     candidate = summarise_rows(candidate_rows, optima)
 
     failures: list[str] = []
+    validate_baseline(baseline, optima, failures)
     validate_ok_rows(candidate_rows, "candidate", failures)
     if isinstance(baseline_raw, list):
         baseline_rows = [
