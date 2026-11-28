@@ -6,7 +6,7 @@ avoid investigating the same idea twice.
 
 This is not a roadmap: `proposed` means worth a look, not scheduled work.
 
-Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [declined](#declined).
+Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [declined](#declined) · [implemented](#implemented).
 
 ## States
 
@@ -16,6 +16,7 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 | `proposed` | Worth investigating; no decision yet. |
 | `hold` | Not now; `comments` records what would unblock it. |
 | `declined` | Investigated and rejected; `comments` records why. |
+| `implemented` | Shipped; `comments` records the merged PRs and the solver docs. |
 
 ## Candidates
 
@@ -24,8 +25,6 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 | algorithm_id | algo family | state | short description | references | comments |
 | --- | --- | --- | --- | --- | --- |
 | `spectral_fiedler` | constructive | accepted | Spectral constructive solver: kNN affinity graph, normalized Laplacian eigenvectors, polar-angle ordering. | [#646](https://github.com/timgluz/teeline/issues/646), [Fiedler vector](https://en.wikipedia.org/wiki/Algebraic_connectivity) | Accepted 2026-11 in #646; zero-dependency plan with aliases `spectral`/`fiedler`. Define behavior for disconnected graphs and asymmetric EXPLICIT inputs before implementation. |
-| `insertion-heuristics` | constructive | accepted | Nearest/farthest/cheapest insertion constructors. | [Rosenkrantz et al. 1977](https://doi.org/10.1137/0206041) | Accepted 2026-11; tracked in [#771](https://github.com/timgluz/teeline/issues/771). One `insertion` solver with `--strategy` (default `farthest`) and three benchmark configs; deterministic, O(n²) for nearest/farthest, works on symmetric EXPLICIT matrices. |
-| `popmusic` | decomposition | accepted | Re-optimize short contiguous tour stretches of R cities with fixed endpoints until no stretch improves. | [Taillard & Helsgaun 2019](https://doi.org/10.1016/j.ejor.2018.06.039), [Taillard 2019](https://arodes.hes-so.ch/nanna/record/8174/files/Published%20version.pdf) | Accepted 2026-11; tracked in [#770](https://github.com/timgluz/teeline/issues/770). Proposed independently by both reviewers. Site/benchmark family: `meta` for v1; the exact fixed-endpoint path DP is the first milestone. |
 
 ### Proposed
 
@@ -70,6 +69,13 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 | `astar-1tree` | exact | declined | A*/best-first B&B over edge decisions with the Held–Karp 1-tree bound. | [Held–Karp 1970](https://doi.org/10.1287/opre.18.6.1138), [Volgenant–Jonker 1982](https://doi.org/10.1016/0377-2217(82)90015-7), [Valenzuela–Jones 1997](https://homes.di.unimi.it/righini/Didattica/OttimizzazioneDiscreta/MaterialeOD/1997%20Valenzuela%20Jones%20-%20HK%20lower%20bound.pdf) | Rejected 2026-11: per-node subgradient tuning and brittle forced-edge handling, and the 14–17 city exact benchmark would not show its advantage. |
 | `lkh-3` | local | declined | Reference Lin–Kernighan–Helsgaun implementation. | [LKH-3](http://akira.ruc.dk/~keld/research/LKH-3/) | External C + license terms; `lk` remains the pure-Rust representative. |
 
+### Implemented
+
+| algorithm_id | algo family | state | short description | references | comments |
+| --- | --- | --- | --- | --- | --- |
+| `insertion-heuristics` | constructive | implemented | Nearest/farthest/cheapest insertion constructors. | [Rosenkrantz et al. 1977](https://doi.org/10.1137/0206041) | Shipped 2026-11 in [#794](https://github.com/timgluz/teeline/pull/794); docs [insertion](algorithms/insertion.md); tracking issue [#771](https://github.com/timgluz/teeline/issues/771) closed. One `insertion` solver with `--strategy` (default `farthest`) and three benchmark configs; deterministic, O(n²) for nearest/farthest, works on symmetric EXPLICIT matrices. |
+| `popmusic` | decomposition | implemented | Re-optimize short contiguous tour stretches of R cities with fixed endpoints until no stretch improves. | [Taillard & Helsgaun 2019](https://doi.org/10.1016/j.ejor.2018.06.039), [Taillard 2019](https://arodes.hes-so.ch/nanna/record/8174/files/Published%20version.pdf) | Shipped 2026-11: shared Held–Karp path DP in [#795](https://github.com/timgluz/teeline/pull/795), solver in [#796](https://github.com/timgluz/teeline/pull/796); docs [popmusic](algorithms/popmusic.md), explainer [#803](https://github.com/timgluz/teeline/pull/803); tracking issue [#770](https://github.com/timgluz/teeline/issues/770) closed. Tier A: 60/60 ok, max 0.51 s; berlin52 8,098 vs nn 8,980; a280 3,064 vs nn 3,157. |
+
 ## Notes
 
 - **`learned` is not an existing Teeline family.** Adding it requires a constitution/ADR
@@ -81,6 +87,9 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
   benchmark metadata.
 - **Do not delete declined rows.** The record of why an idea was rejected is the reason this
   file exists.
+- **Implemented rows stay as a short record.** The
+  [README solver table](../README.md#algorithms) is authoritative for what ships today; this
+  list keeps the decision and the merged PRs.
 - **Further reading:** the [NCO survey](https://arxiv.org/abs/2406.00415) and the
   [NCO tutorial](https://doi.org/10.1016/j.cor.2025.107102) cover the learning-to-optimize
   landscape; start there before adding another neural candidate.
