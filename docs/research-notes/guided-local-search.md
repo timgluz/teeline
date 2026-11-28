@@ -125,9 +125,10 @@ prototype), the prototyper returned `accept`, and the reviewer returned `accept`
   a280; +4.95% on dsj1000. This is far better than the "around tabu" bar (tabu: +17.22% on
   berlin52, +22.22% on a280) and nowhere near the catastrophic floor. GLS cannot return a bad
   tour by construction because it always tracks the best true-cost tour.
-- **Determinism.** The whole stack is deterministic. This fills an empty niche in the `meta`
-  family, where `tabu`, `sa`, `ga`, `gsa`, `pso`, `cs`, `fpa`, `aco`, and `lk` all use
-  randomness.
+- **Determinism.** The whole stack is deterministic. This fills an empty niche: every current
+  `meta` solver (`tabu`, `sa`, `ga`, `eax`, `gsa`, `pso`, `cs`, `fpa`, `aco`) is
+  non-deterministic, and the strong local solver `lk` is too. GLS is the first deterministic
+  metaheuristic in the catalogue.
 - **Repo fit and cost.** The inner loop is a thin `Δg + λ·Δpenalty` extension of
   `two_opt_move::delta` plus `reverse_segment`; the outer loop is about 100 to 150 LOC; the
   final polish reuses `two_opt::solve`, the same pattern `gravitational_search` uses. No new
