@@ -15,6 +15,7 @@ import {
   tourCrossings,
   tourLength,
   windowLayout,
+  type Frame,
   type Pt,
   type WindowEval,
 } from './popmusic-algo'
@@ -416,6 +417,17 @@ describe('frame sequence', () => {
   it('stages 1 and 2 are identical in both modes', () => {
     expect(buildFrames('both')[0]).toEqual(buildFrames('offset0')[0])
     expect(buildFrames('both')[1]).toEqual(buildFrames('offset0')[1])
+  })
+
+  it('the offset-0 scan frames match across modes apart from the slot list', () => {
+    const both = buildFrames('both')
+    const o0 = buildFrames('offset0')
+    const withoutSlots = (f: Frame): Frame => ({ ...f, slots: [] })
+    for (let i = 2; i <= 5; i++) {
+      expect(withoutSlots(o0[i])).toEqual(withoutSlots(both[i]))
+    }
+    expect(both[2].slots).toHaveLength(6)
+    expect(o0[2].slots).toHaveLength(3)
   })
 
   it('the running total is the seed length plus the accepted deltas', () => {

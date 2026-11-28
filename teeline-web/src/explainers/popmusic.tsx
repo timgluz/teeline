@@ -612,9 +612,10 @@ export default function PopmusicExplainer() {
       setRunning(false)
       setInspectedKey(null)
       setHoveredKey(null)
-      // Stages 1–3 are identical in both modes (the half-shift scan only adds
-      // later frames), so a position there stays put. Otherwise return to the
-      // first Offset-0 Scan frame, whose index is the same in both modes.
+      // Stages 1–3 show the same tour, window, and statistics in both modes
+      // (only the pending half-shift slots differ), so a position there stays
+      // put. Otherwise return to the first Offset-0 Scan frame, whose index is
+      // the same in both modes.
       if (stage <= 3) {
         setMode(next)
         return

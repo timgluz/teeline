@@ -159,8 +159,9 @@ and the stop frame.
 - **Pinned for reproducibility:** coordinates, seed tour, `R = 6`, offsets, the pass cap of
   4, and the tolerance.
 - **Rebuilds:** changing the scan mode pauses playback and rebuilds the frames from the first
-  Offset-0 Scan frame when the visitor is on stage 4 or 5. Stages 1–3 are identical in both
-  modes, so a position there is kept rather than reset.
+  Offset-0 Scan frame when the visitor is on stage 4 or 5. Stages 1–3 show the same tour,
+  window, and statistics in both modes, with only the pending half-shift slots differing, so a
+  position there is kept rather than reset.
 - **Window slots:** the ring shows one slot per window of the current pass (six in the
   default mode, three in `Offset 0 only`). Hover or focus previews a slot and click or
   Enter pins it; inspecting never moves the playback position. A slot for a window not yet
