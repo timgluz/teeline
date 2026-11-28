@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -79,6 +80,8 @@ def summarise_rows(rows: list[dict], optima: dict[str, float]) -> dict[str, dict
         opt = optima.get(instance)
         out[instance] = {
             "runs": len(runs),
+            "rows": runs,
+            "run_ids": [run.get("run") for run in runs],
             "statuses": [str(run.get("status", "")) for run in runs],
             "tour_cost": median_cost,
             "gap_pct": ((median_cost - opt) / opt * 100.0) if opt and median_cost else None,
@@ -90,7 +93,9 @@ def summarise_rows(rows: list[dict], optima: dict[str, float]) -> dict[str, dict
     return out
 
 
-def baseline_summary(raw: object, solver: str, optima: dict[str, float]) -> dict[str, dict]:
+def baseline_summary(
+    raw: object, solver: str, optima: dict[str, float], config: str
+) -> dict[str, dict]:
     if isinstance(raw, dict):
         instances = raw.get("instances") if isinstance(raw.get("instances"), dict) else raw
         out: dict[str, dict] = {}
@@ -106,7 +111,12 @@ def baseline_summary(raw: object, solver: str, optima: dict[str, float]) -> dict
         if out:
             return out
     rows = raw if isinstance(raw, list) else []
-    rows = [row for row in rows if str(row.get("solver", "")) == solver]
+    rows = [
+        row
+        for row in rows
+        if str(row.get("solver", "")) == solver
+        and str(row.get("config", "default")) == config
+    ]
     return summarise_rows(rows, optima)
 
 
@@ -132,6 +142,17 @@ def load_optima(path: Path | None) -> dict[str, float]:
     raise SystemExit(f"unsupported optima format: {path}")
 
 
+def validate_ok_rows(rows: list[dict], label: str, failures: list[str]) -> None:
+    for run in rows:
+        if str(run.get("status", "")) != "ok":
+            continue
+        for key in ("tour_cost", "wall_s", "peak_rss_kb"):
+            value = run.get(key)
+            if not isinstance(value, (int, float)) or not math.isfinite(value):
+                failures.append(f"{label} run={run.get('run')} has invalid {key}")
+                break
+
+
 def fmt(value: float | None, suffix: str = "") -> str:
     return "—" if value is None else f"{value:.2f}{suffix}"
 
@@ -142,6 +163,7 @@ def main() -> int:
     parser.add_argument("--candidate", required=True, type=Path)
     parser.add_argument("--optima", type=Path)
     parser.add_argument("--solver", default="tabu")
+    parser.add_argument("--config", default="budget")
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--large-instances", default=",".join(DEFAULT_LARGE))
     parser.add_argument("--max-gap-regression", type=float, default=0.1)
@@ -153,14 +175,29 @@ def main() -> int:
 
     large = {name.strip() for name in args.large_instances.split(",") if name.strip()}
     optima = load_optima(args.optima)
-    baseline = baseline_summary(read_json_or_jsonl(args.baseline), args.solver, optima)
+    baseline_raw = read_json_or_jsonl(args.baseline)
+    baseline = baseline_summary(baseline_raw, args.solver, optima, args.config)
     candidate_raw = read_json_or_jsonl(args.candidate)
     if not isinstance(candidate_raw, list):
         raise SystemExit("the candidate must be JSONL run rows")
-    candidate_rows = [row for row in candidate_raw if str(row.get("solver", "")) == args.solver]
+    candidate_rows = [
+        row
+        for row in candidate_raw
+        if str(row.get("solver", "")) == args.solver
+        and str(row.get("config", "default")) == args.config
+    ]
     candidate = summarise_rows(candidate_rows, optima)
 
     failures: list[str] = []
+    validate_ok_rows(candidate_rows, "candidate", failures)
+    if isinstance(baseline_raw, list):
+        baseline_rows = [
+            row
+            for row in baseline_raw
+            if str(row.get("solver", "")) == args.solver
+            and str(row.get("config", "default")) == args.config
+        ]
+        validate_ok_rows(baseline_rows, "baseline", failures)
     print(
         f"{'instance':10} {'runs':>4} {'base gap':>9} {'new gap':>8} {'delta':>7} "
         f"{'wall':>7} {'rss MB':>7}  result"
@@ -172,6 +209,11 @@ def main() -> int:
 
         if runs["runs"] != args.runs:
             problems.append(f"expected {args.runs} rows, got {runs['runs']}")
+        run_ids = runs["run_ids"]
+        if any(run_id is None for run_id in run_ids):
+            problems.append("missing run id")
+        if len(set(run_ids)) != len(run_ids):
+            problems.append("duplicate run ids")
         bad_status = [s for s in runs["statuses"] if s != "ok"]
         if bad_status:
             problems.append(f"non-ok rows: {','.join(sorted(set(bad_status)))}")
@@ -227,9 +269,13 @@ def main() -> int:
         failures.extend(f"{instance}: {problem}" for problem in problems)
 
     if not candidate:
-        failures.append(f"no candidate rows for solver {args.solver!r}")
+        failures.append(
+            f"no candidate rows for solver {args.solver!r} config {args.config!r}"
+        )
     if not baseline:
-        failures.append(f"no baseline entries for solver {args.solver!r}")
+        failures.append(
+            f"no baseline entries for solver {args.solver!r} config {args.config!r}"
+        )
 
     missing = sorted(set(baseline) - set(candidate))
     if missing:

@@ -206,10 +206,21 @@ fn ant_colony_stops_on_stagnation() {
     });
 }
 
+fn last_epoch(rx: &mpsc::Receiver<ProgressMessage>) -> usize {
+    rx.try_iter()
+        .filter_map(|message| match message {
+            ProgressMessage::EpochUpdate(epoch) => Some(epoch),
+            _ => None,
+        })
+        .last()
+        .unwrap_or(0)
+}
+
 #[test]
 fn tabu_search_stops_on_stagnation() {
     let problem = problem();
-    let opts = TabuOptions {
+
+    let tight = TabuOptions {
         heuristic: HeuristicOptions {
             epochs: CAP,
             stagnation_epochs: LIMIT,
@@ -217,10 +228,31 @@ fn tabu_search_stops_on_stagnation() {
         },
         max_seconds: 0.0,
     };
-    // The tabu solver does not emit per-epoch progress. `Budget`'s unit tests pin the
-    // stopping logic; this exercises the solver with the plateau configured.
-    let solution = tabu_search::solve(&problem, &opts, None, None);
-    assert_eq!(solution.route().len(), problem.cities.len());
+    let (tx, rx) = mpsc::channel();
+    let _ = tabu_search::solve(&problem, &tight, Some(&tx), None);
+    drop(tx);
+    let tight_epochs = last_epoch(&rx);
+    assert!(
+        tight_epochs < CAP / 10,
+        "a stagnation limit of {LIMIT} should stop the run far short of the {CAP} cap; ran {tight_epochs}"
+    );
+
+    let capped = TabuOptions {
+        heuristic: HeuristicOptions {
+            epochs: CAP,
+            stagnation_epochs: 0,
+            ..HeuristicOptions::default()
+        },
+        max_seconds: 0.0,
+    };
+    let (tx, rx) = mpsc::channel();
+    let _ = tabu_search::solve(&problem, &capped, Some(&tx), None);
+    drop(tx);
+    let capped_epochs = last_epoch(&rx);
+    assert_eq!(
+        capped_epochs, CAP,
+        "a positive epochs cap should admit exactly that many iterations"
+    );
 }
 
 // --- Convergence actually firing -----------------------------------------------------------------

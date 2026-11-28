@@ -291,9 +291,7 @@ fn run_full(
     started: Instant,
     mut tour: Vec<usize>,
     mut best: Vec<usize>,
-    mut current_cost: f64,
-    mut best_cost: f64,
-) -> Vec<usize> {
+) -> (Vec<usize>, usize) {
     let n = tour.len();
     let mut dense = vec![0f32; n * n];
     for a in 0..n {
@@ -303,6 +301,8 @@ fn run_full(
                 .expect("tabu: valid position");
         }
     }
+    let mut current_cost = tour_cost_dense(&tour, &dense, n);
+    let mut best_cost = current_cost;
     let mut expiry = vec![0u64; n * n];
     let mut edge_len = vec![0f64; n];
     let (ten_min, ten_max) = tenure_bounds(n);
@@ -371,7 +371,7 @@ fn run_full(
     }
 
     log_stop(&budget, deadline_hit);
-    best
+    (best, budget.epoch())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -382,10 +382,10 @@ fn run_sampled(
     started: Instant,
     mut tour: Vec<usize>,
     mut best: Vec<usize>,
-    mut current_cost: f64,
-    mut best_cost: f64,
-) -> Vec<usize> {
+) -> (Vec<usize>, usize) {
     let n = tour.len();
+    let mut current_cost = tour_cost_source(&tour, distances, n);
+    let mut best_cost = current_cost;
     let mut expiry: HashMap<u64, u64> = HashMap::new();
     let (ten_min, ten_max) = tenure_bounds(n);
     let mut rng = rand::rng();
@@ -452,7 +452,7 @@ fn run_sampled(
     }
 
     log_stop(&budget, deadline_hit);
-    best
+    (best, budget.epoch())
 }
 
 fn log_stop(budget: &Budget, deadline_hit: bool) {
@@ -526,35 +526,18 @@ fn solve_inner(
     }
 
     let tour = to_positions(&seed_city_ids, distances);
-    let initial_cost = distances.tour_length(&seed_city_ids) as f64;
+    let initial_cost = distances.tour_length(&seed_city_ids);
     let best = tour.clone();
-    send_path(progress_tx, &best, distances, initial_cost);
+    send_path(progress_tx, &best, distances, initial_cost as f64);
 
     let mode = forced_mode.unwrap_or_else(|| mode_for(n, opts.max_seconds));
-    let best = match mode {
-        Mode::FullScan => run_full(
-            distances,
-            opts,
-            progress_tx,
-            started,
-            tour,
-            best,
-            initial_cost,
-            initial_cost,
-        ),
-        Mode::Sampled => run_sampled(
-            distances,
-            opts,
-            progress_tx,
-            started,
-            tour,
-            best,
-            initial_cost,
-            initial_cost,
-        ),
+    let (best, epochs) = match mode {
+        Mode::FullScan => run_full(distances, opts, progress_tx, started, tour, best),
+        Mode::Sampled => run_sampled(distances, opts, progress_tx, started, tour, best),
     };
 
     if let Some(tx) = progress_tx {
+        let _ = tx.send(ProgressMessage::EpochUpdate(epochs));
         let _ = tx.send(ProgressMessage::Done);
     }
     Solution::from_parts(&to_city_ids(&best, distances), distances)
