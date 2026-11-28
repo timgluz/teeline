@@ -83,8 +83,9 @@ the best tour's cost, and the benchmark's one-point tolerance covers the differe
 ### Options: expose `alpha` on CLI, TOML, and API; not in WASM v1
 
 `GlsOptions { heuristic: HeuristicOptions, alpha: f32, max_cities: usize }`. Defaults:
-`alpha = 0.3`, `epochs = 1000`, `stagnation_epochs = 200`, `max_cities = 2_000`. The research
-note pruned per-instance lambda tuning (`c-tuned`), but the plan review
+`alpha = 0.3`, `epochs = 1000`, `stagnation_epochs = 200`, `max_cities = 2_000` (CLI/TOML
+only; the API and WASM use the default). The research note pruned per-instance lambda tuning
+(`c-tuned`), but the plan review
 revisited that decision: `alpha` is exposed on the CLI, in `[gls]`, and in the API request
 because it is the one pedagogical knob; the WASM bridge uses `GlsOptions::default()` in v1,
 following POPMUSIC's no-parameters start. This is a deliberate, recorded revisit, not a
@@ -101,9 +102,10 @@ in `solve_with_context` rejects a larger problem before the penalty array is all
 the configured limit. The default is runtime-calibrated: the inner loop rescans O(n²) pairs
 per accepted move and the first pass from an NN seed makes O(n) moves, so 10,000 cities would
 tie up a worker for hours. At 2,000 the array is 16 MB and the worst case is minutes, not
-hours. A user with faster hardware can raise `max_cities` through `--gls_max_cities`,
-`[gls] max_cities`, or the API; there is no upper bound, so a value past the machine's memory
-or patience is a deliberate choice. The help text warns that larger values take longer.
+hours. A user with faster hardware can raise `max_cities` through `--gls_max_cities` or
+`[gls] max_cities`; there is no upper bound. The API and WASM surfaces always use the default
+2,000: the API is shared and unauthenticated, so a caller-raised cap could pin a worker and
+allocate gigabytes. The help text warns that larger values take longer.
 
 ### Determinism
 

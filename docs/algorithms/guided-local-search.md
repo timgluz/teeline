@@ -68,9 +68,9 @@ start the solver still builds its own nearest-neighbour tour.
 The inner loop rescans O(n²) pairs per accepted move, and the first pass from an NN seed
 makes O(n) moves, so the default `max_cities` is 2,000: the dispatcher rejects larger
 instances before the work starts. At that default the dense penalty array is 16 MB. Raise
-`max_cities` with `--gls_max_cities`, `[gls] max_cities`, or the API when you have the
-hardware; a raised cap uses more memory and takes longer. GLS is not a large-instance path;
-`sfc` remains the 100k-city solver.
+`max_cities` with `--gls_max_cities` or `[gls] max_cities` when you have the hardware; a
+raised cap uses more memory and takes longer. The API and WASM use the default 2,000. GLS is
+not a large-instance path; `sfc` remains the 100k-city solver.
 
 ## Options
 
@@ -79,7 +79,7 @@ hardware; a raised cap uses more memory and takes longer. GLS is not a large-ins
 | `alpha` | `0.3` | Penalty strength, in `(0, 1]`. Exposed through the CLI, `[gls]` TOML, and the API request. |
 | `epochs` | `1000` | Maximum outer iterations. `0` means no outer cap. |
 | `stagnation_epochs` | `200` | Stop after this many non-improving outer iterations. `0` disables the stop. `epochs = 0` with `stagnation_epochs = 0` is rejected. |
-| `max_cities` | `2000` | Maximum city count before the size guard rejects. Raise it for larger instances; there is no upper bound. |
+| `max_cities` | `2000` | Maximum city count before the size guard rejects. Raise it from the CLI or `[gls]`; there is no upper bound. The API and WASM use the default. |
 | `plateau_epochs` | `500` | Accepted by the shared options table but unused by GLS. |
 | `n_nearest` | `3` | Affects only the candidate list in the final `two_opt` polish. |
 

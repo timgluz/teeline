@@ -269,3 +269,25 @@ fn max_cities_validation() {
         .is_ok()
     );
 }
+
+#[test]
+fn solve_with_context_rejects_no_termination() {
+    let problem = load_problem("tests/fixtures/berlin52.tsp");
+    let opts = AppOptions {
+        gls: Some(GlsOptions {
+            heuristic: HeuristicOptions {
+                epochs: 0,
+                stagnation_epochs: 0,
+                ..GlsOptions::default().heuristic
+            },
+            ..GlsOptions::default()
+        }),
+        ..AppOptions::default()
+    };
+    let result = solve_problem(Solvers::GuidedLocalSearch, &problem, &opts);
+    let err = match result {
+        Ok(_) => panic!("the no-termination configuration must be rejected"),
+        Err(err) => err,
+    };
+    assert!(err.contains("stagnation_epochs"), "got: {err}");
+}

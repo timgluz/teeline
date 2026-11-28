@@ -160,9 +160,9 @@ Implementation plan: [plans/guided-local-search.md](plans/guided-local-search.md
 - **The dense penalty array needs a good default size cap, overridable for faster hardware.**
   It is O(n²) memory, but the real limit is the O(n³) initial pass from an NN seed. The
   implementation defaults `max_cities` to 2,000 (16 MB of penalty counts) and rejects a larger
-  problem before allocating. It is exposed through the CLI, TOML, and API with no upper bound,
-  so a user with a 128 GB machine can raise it; larger values scale as n² memory and take
-  longer.
+  problem before allocating. It is exposed through the CLI and TOML with no upper bound, so a
+  user with a 128 GB machine can raise it; larger values scale as n² memory and take longer.
+  The API and WASM keep the default because the API is shared.
 
 ## Review trail
 

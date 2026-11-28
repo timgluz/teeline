@@ -118,9 +118,9 @@ divisions are by `1 + p` (positive) and by `n` (positive).
 per accepted 2-opt move. The first pass from an NN seed makes O(n) moves, so it costs O(n³)
 worst case; the outer loop adds O(epochs · n²). The Python prototype took 86.96 s at dsj1000;
 the Rust release run takes about 31 s, well inside 300 s. `max_cities` defaults to 2,000
-(16 MB of penalty counts) and is exposed through the CLI, TOML, and API with no upper bound,
-so a user with faster hardware can raise it. GLS is not a large-instance path: `sfc` remains
-the 100k solver.
+(16 MB of penalty counts) and is exposed through the CLI and TOML with no upper bound, so a
+user with faster hardware can raise it; the API and WASM use the default. GLS is not a
+large-instance path: `sfc` remains the 100k solver.
 
 ## 3. Public surface
 
@@ -273,7 +273,7 @@ Use the existing fixtures under `tests/fixtures/` (`berlin52.tsp`, `gr17.tsp`, `
 | Alias set? | `gls`, `guided_local_search`, `guided-local-search`. |
 | TOML section name? | `[gls]`. |
 | WASM options? | Defaults only in v1; no WIT change. |
-| Instance-size guard? | `max_cities` defaults to 2,000 (16 MB), with no upper bound; CLI/TOML/API override. |
+| Instance-size guard? | `max_cities` defaults to 2,000 (16 MB), with no upper bound; CLI/TOML override, API/WASM default. |
 | Docs page id? | `gls`, with the file `docs/algorithms/guided-local-search.md`. |
 | `auto_expand_with_nn`? | True; GLS is a deterministic local search and benefits from an NN start. |
 

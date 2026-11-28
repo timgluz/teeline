@@ -13,7 +13,7 @@
 - [x] 2.1 Add `GlsOptions` with `alpha` (default 0.3, range `(0, 1]`), `epochs = 1000`, and `stagnation_epochs = 200`, plus `from_toml`, `from_cli`, and `validate`; verify tests reject NaN, zero, negative, and greater-than-one alpha, reject `epochs = 0` with `stagnation_epochs = 0`, accept the defaults, and confirm an omitted `--epochs` still yields 1000 (not the generic 10,000).
 - [x] 2.2 Register `Solvers::GuidedLocalSearch` in the variant, `FromStr`, `variants()`, `all_meta()`, `SOLVER_LIST` with the array size bumped from 26 to 27, `solve_with_context`, `auto_expand_with_nn`, and `pub mod`; verify the existing round-trip and auto-expand tests pass.
 - [x] 2.3 Wire `[gls]` in `src/config.rs` (the `TomlTableProvider` arm, the valid-keys error string, the stage-ownership guard, and the `heuristic` exclusion), the CLI `CliArgsProvider` arm, the `--alpha` help text, and the solve about-string; verify the unknown-field hint test and the stage-guard test pass.
-- [x] 2.4 Make the size guard configurable: `GlsOptions.max_cities` (default 2,000, no upper bound), `--gls_max_cities`, `[gls] max_cities`, and API `GlsConfig.max_cities`; verify the default rejection, an accepted override, and rejection of 0.
+- [x] 2.4 Make the size guard configurable for local runs: `GlsOptions.max_cities` (default 2,000, no upper bound), `--gls_max_cities`, and `[gls] max_cities`; the API and WASM use the default. Verify the default rejection, an accepted CLI override, rejection of 0, and the API default.
 
 ## 3. CLI and API
 

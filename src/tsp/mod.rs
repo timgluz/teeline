@@ -2197,13 +2197,14 @@ pub fn solve_problem(
     solve_with_context(solver, problem, opts, None, None)
 }
 
-pub fn solve_with_context(
+/// Rejects a problem a solver cannot run before any work starts. `solve_with_context`
+/// calls it for direct runs, and the pipeline calls it for every stage before running
+/// the seed, so a rejected GLS stage does not pay for the nearest-neighbour seed first.
+pub(crate) fn preflight_solver_size(
     solver: Solvers,
     problem: &TspProblem,
     opts: &AppOptions,
-    progress_tx: Option<mpsc::Sender<progress::ProgressMessage>>,
-    init_tour: Option<&[usize]>,
-) -> Result<Solution, String> {
+) -> Result<(), String> {
     if matches!(solver, Solvers::BellmanKarp | Solvers::BranchBound)
         && problem.cities.len() > EXACT_MAX_CITIES
     {
@@ -2213,6 +2214,29 @@ pub fn solve_with_context(
             problem.cities.len()
         ));
     }
+    if matches!(solver, Solvers::GuidedLocalSearch) {
+        let gls = opts.gls.as_ref().cloned().unwrap_or_default();
+        gls.validate()?;
+        if problem.cities.len() > gls.max_cities {
+            return Err(format!(
+                "guided_local_search is limited to {} cities (got {}); \
+                 raise `--gls_max_cities` or use a larger-instance solver",
+                gls.max_cities,
+                problem.cities.len()
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub fn solve_with_context(
+    solver: Solvers,
+    problem: &TspProblem,
+    opts: &AppOptions,
+    progress_tx: Option<mpsc::Sender<progress::ProgressMessage>>,
+    init_tour: Option<&[usize]>,
+) -> Result<Solution, String> {
+    preflight_solver_size(solver, problem, opts)?;
     let tx = progress_tx.as_ref();
     let h = opts.heuristic.as_ref().cloned().unwrap_or_default();
     h.validate()?;
@@ -2261,15 +2285,6 @@ pub fn solve_with_context(
         Solvers::GreedyEdge => greedy_edge::solve(problem, &h, tx, init_tour),
         Solvers::GuidedLocalSearch => {
             let gls = opts.gls.as_ref().cloned().unwrap_or_default();
-            gls.validate()?;
-            if problem.cities.len() > gls.max_cities {
-                return Err(format!(
-                    "guided_local_search is limited to {} cities (got {}); \
-                     raise `--gls_max_cities` or use a larger-instance solver",
-                    gls.max_cities,
-                    problem.cities.len()
-                ));
-            }
             guided_local_search::solve(problem, &gls, tx, init_tour)
         }
         Solvers::Insertion => {
@@ -3289,6 +3304,85 @@ mod tests {
             "the error should name the flag, got: {err}"
         );
         assert_eq!(opts.num_ants, 12);
+    }
+
+    #[test]
+    fn gls_options_validate_rejects_invalid_alpha() {
+        for alpha in [-1.0, 0.0, f32::NAN, f32::INFINITY, 1.1] {
+            let opts = GlsOptions {
+                alpha,
+                ..GlsOptions::default()
+            };
+            assert!(opts.validate().is_err(), "alpha {alpha} must be rejected");
+        }
+        for alpha in [0.3, 1.0] {
+            let opts = GlsOptions {
+                alpha,
+                ..GlsOptions::default()
+            };
+            assert!(opts.validate().is_ok(), "alpha {alpha} must be accepted");
+        }
+    }
+
+    #[test]
+    fn gls_options_validate_requires_a_termination_condition() {
+        let no_termination = GlsOptions {
+            heuristic: HeuristicOptions {
+                epochs: 0,
+                stagnation_epochs: 0,
+                ..GlsOptions::default().heuristic
+            },
+            ..GlsOptions::default()
+        };
+        assert!(no_termination.validate().is_err());
+
+        let stagnation_only = GlsOptions {
+            heuristic: HeuristicOptions {
+                epochs: 0,
+                stagnation_epochs: 1,
+                ..GlsOptions::default().heuristic
+            },
+            ..GlsOptions::default()
+        };
+        assert!(stagnation_only.validate().is_ok());
+    }
+
+    #[test]
+    fn gls_options_from_cli_preserves_the_1000_epoch_default() {
+        use clap::{Arg, ArgAction, Command};
+        let cmd = Command::new("t")
+            .arg(Arg::new("epochs").long("epochs").action(ArgAction::Set))
+            .arg(
+                Arg::new("stagnation_epochs")
+                    .long("stagnation_epochs")
+                    .action(ArgAction::Set),
+            )
+            .arg(
+                Arg::new("platoo_epochs")
+                    .long("plateau_epochs")
+                    .action(ArgAction::Set),
+            )
+            .arg(
+                Arg::new("n_nearest")
+                    .long("n_nearest")
+                    .action(ArgAction::Set),
+            )
+            .arg(
+                Arg::new("verbose")
+                    .long("verbose")
+                    .action(ArgAction::SetTrue),
+            )
+            .arg(Arg::new("alpha").long("alpha").action(ArgAction::Set))
+            .arg(
+                Arg::new("gls_max_cities")
+                    .long("gls_max_cities")
+                    .action(ArgAction::Set),
+            );
+        let args = cmd.get_matches_from(["t"]);
+        let opts = GlsOptions::from_cli(&args).unwrap();
+        assert_eq!(opts.heuristic.epochs, 1_000);
+        assert_eq!(opts.heuristic.stagnation_epochs, 200);
+        assert_eq!(opts.max_cities, GLS_DEFAULT_MAX_CITIES);
     }
 
     fn fourier_cli_command() -> clap::Command {

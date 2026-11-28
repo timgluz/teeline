@@ -170,7 +170,8 @@ table, and the API request, and SHALL use `epochs` (default 1000) and `stagnatio
 
 The system SHALL reject an instance whose city count exceeds the configured `max_cities`
 before allocating the penalty array. `max_cities` defaults to 2,000 and is exposed through
-the CLI, a `[gls]` TOML table, and the API request; there is no upper bound.
+the CLI and a `[gls]` TOML table with no upper bound; the API and WASM surfaces use the
+default.
 
 #### Scenario: Default limit rejected
 
@@ -179,7 +180,7 @@ the CLI, a `[gls]` TOML table, and the API request; there is no upper bound.
 
 #### Scenario: Override raises the limit
 
-- **WHEN** `max_cities` is set above the city count
+- **WHEN** `max_cities` is set above the city count through the CLI or TOML
 - **THEN** the guard accepts the instance, and when it is set below the city count it rejects at the configured value
 
 #### Scenario: Zero rejected

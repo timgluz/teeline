@@ -385,13 +385,28 @@ mod tests {
         );
     }
 
+    fn run_with_epochs(problem: &TspProblem, opts: &GlsOptions) -> (Vec<usize>, Solution) {
+        let (tx, rx) = mpsc::channel();
+        let solution = solve(problem, opts, Some(&tx), None);
+        drop(tx);
+        let epochs = rx
+            .iter()
+            .filter_map(|message| match message {
+                ProgressMessage::EpochUpdate(epoch) => Some(epoch),
+                _ => None,
+            })
+            .collect();
+        (epochs, solution)
+    }
+
     #[test]
     fn zero_stagnation_disables_the_stop() {
         let problem = line_problem(8);
         let mut opts = options();
         opts.heuristic.epochs = 3;
         opts.heuristic.stagnation_epochs = 0;
-        let solution = solve(&problem, &opts, None, None);
+        let (epochs, solution) = run_with_epochs(&problem, &opts);
+        assert_eq!(epochs, vec![1, 2, 3]);
         assert!(is_permutation(solution.route(), 8));
     }
 
@@ -401,7 +416,12 @@ mod tests {
         let mut opts = options();
         opts.heuristic.epochs = 0;
         opts.heuristic.stagnation_epochs = 1;
-        let solution = solve(&problem, &opts, None, None);
+        let (epochs, solution) = run_with_epochs(&problem, &opts);
+        assert_eq!(
+            epochs,
+            vec![1],
+            "the collinear fixture is optimal after the initial pass, so one epoch stagnates"
+        );
         assert!(is_permutation(solution.route(), 8));
     }
 
