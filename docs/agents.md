@@ -8,6 +8,9 @@ After opening a pull request, ask `open-code-review` (`ocr`) for a review.
 ## Model policy
 
 - **Explore** with Gemini (`google/gemini-4-hydrogen`).
+- **Prototype research** with DeepSeek (`deepseek/deepseek-v4-pro`).
+- **Review research** with Opus (`anthropic/claude-opus-5-5`).
+- **Adjudicate research deadlocks** with Fable 5.2 (`anthropic/claude-fable-5-2`).
 - **Author plans** and **review builds** with Opus (`anthropic/claude-opus-5-5`).
 - **Review plans** with GitHub Copilot on the plan PR.
 - **Implement** with DeepSeek (`deepseek/deepseek-v4-pro`).
@@ -39,6 +42,26 @@ review → approve → `explainer-implementor` → `explainer-build-reviewer`.
 
 The shared checklist is
 [`.agents/skills/explainer-workflow/SKILL.md`](../.agents/skills/explainer-workflow/SKILL.md).
+
+## Algorithm research
+
+| Agent | Model | Role |
+| --- | --- | --- |
+| `algorithm-scout` | Gemini | Question, acceptance bar, options, expected quality/complexity |
+| `algorithm-prototyper` | DeepSeek | Cheapest end-to-end prototype plus the measured comparison |
+| `algorithm-reviewer` | Opus | Independent correctness, fairness, repo-fit, and cost review |
+| `algorithm-adjudicator` | Fable 5.2 | Final decision when there is no majority |
+| `algorithm-plan-writer` | Opus | Implementation plan for the software-development workshop |
+
+Flow: `algorithm-scout` → `algorithm-prototyper` → `algorithm-reviewer` → majority verdict
+(Fable only on deadlock) → research note → on accept, `algorithm-plan-writer` → the
+software-development workshop (`openspec-propose`).
+
+The shared workflow is
+[`.agents/skills/algorithm-research/SKILL.md`](../.agents/skills/algorithm-research/SKILL.md).
+The durable notes are in [`docs/research-notes/`](research-notes/README.md): every session
+leaves a per-algorithm note, and an accepted candidate also leaves an implementation plan in
+`docs/research-notes/plans/`.
 
 ## OpenSpec and benchmarks
 
