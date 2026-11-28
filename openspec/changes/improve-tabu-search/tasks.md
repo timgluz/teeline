@@ -53,7 +53,7 @@
 - [x] 6.5 Record whether the stagnation plateau or the 280-second deadline ended each run; if the deadline dominates on small or medium instances, lower the plateau so it fires first. If the plateau or deadline changes, update the spec defaults, task 2.1, and the page options, then re-run 6.2-6.4 before touching the docs.
 - [x] 6.6 Finalize the `docs/algorithms/tabu-search.md` changelog row with the measured numbers and update the `bench/solvers.json` tabu notes; keep `deterministic: false`. Verify the JSON parses, the page contract is satisfied, and the solver index still classifies tabu as meta.
 - [x] 6.7 Update `docs/research-notes/tabu-search.md` with the post-change Tier A evidence and the per-instance gap, wall, and peak-RSS deltas; note that the OpenSpec design is the implementation plan for this existing-solver rewrite, and record the Opus plan-review verdict and the findings it closed. Verify markdownlint passes.
-- [ ] 6.8 Dry-run and publish the `tabu` shard with `scripts/publish-benchmarks.sh --tier a --solver tabu --only r2` and `--only criteriondb`; verify the live algorithm page reads the new medians and still shows the non-deterministic spread. Do not try to commit `bench/runs/tier-a.jsonl`; it is git-ignored.
+- [x] 6.8 Dry-run and publish the `tabu` shard with `scripts/publish-benchmarks.sh --tier a --solver tabu --only r2` and `--only criteriondb`; verify the live algorithm page reads the new medians and still shows the non-deterministic spread. The R2 shard is published and verified; the CriterionDB mirror is intentionally skipped because the API/key is unavailable. Do not try to commit `bench/runs/tier-a.jsonl`; it is git-ignored.
 
 ## 7. Integration verification
 
