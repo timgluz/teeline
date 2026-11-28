@@ -31,7 +31,9 @@ algorithm still gets a note, because that note is what stops us investigating it
 A research session produces:
 
 1. The per-algorithm note (`<algorithm>.md`) with the decision and the evidence.
-2. On `accept`, an implementation plan (`plans/<algorithm>.md`) covering the chosen design,
+2. The updated candidate row in `docs/algorithm-candidates.md` (`accepted`, `hold`, or
+   `declined`; `implemented` is set only after the solver ships).
+3. On `accept`, an implementation plan (`plans/<algorithm>.md`) covering the chosen design,
    public surface, integration points, tests and benchmarks, rejected alternatives, and the
    open questions with recommended defaults.
 

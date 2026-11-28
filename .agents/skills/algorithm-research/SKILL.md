@@ -113,10 +113,20 @@ The session is incomplete without a note. Write or update
 - the reusable findings (for example, a correct eigensolver primitive);
 - the review trail and any dissent.
 
-Also:
+Also, in the same session:
 
+- **Update the candidate row.** This is mandatory for every verdict, not just accepted ones.
+  Map the decision:
+
+  | Verdict | `state` | What the row records |
+  | --- | --- | --- |
+  | `accept` | `accepted` | The implementation-plan path and the measured bar |
+  | `hold` | `hold` | The unblock condition and the note link |
+  | `decline` | `declined` | The measured reason and the note link |
+
+  Do not leave the row at its previous state. `implemented` is set only after the solver
+  ships, not by the research workshop.
 - add a cross-algorithm lesson to `lessons.md` when one emerged;
-- update the candidate row in `docs/algorithm-candidates.md`;
 - comment on the issue with the evidence, and close it when the decision is final.
 
 ## Phase 7: implementation plan
@@ -161,7 +171,8 @@ record. A `hold` records the unblock condition and stops.
 - [ ] On `accept`, `docs/research-notes/plans/<algorithm>.md` exists and follows the plan
       sections above.
 - [ ] `lessons.md` has any new cross-algorithm lesson.
-- [ ] `docs/algorithm-candidates.md` reflects the decision.
+- [ ] `docs/algorithm-candidates.md` is updated in this session to `accepted`, `hold`, or
+      `declined` as the decision requires.
 - [ ] The issue is commented on and closed or left open with a revisit condition.
 - [ ] No production code was written.
 

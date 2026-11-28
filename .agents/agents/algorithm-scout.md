@@ -53,6 +53,7 @@ evidence for and against each one.
 - **Cheapest experiment** (what to measure, on what, in what order)
 - **Risks / what would make this weak**
 - **Recommendation** (`prototype` / `hold` / `decline`) and why
+- **Candidate row state** (`accepted` / `hold` / `declined`) if the session ended now
 - **Notes consulted** (the lessons and any prior note, with the lesson numbers)
 
 ## Constraints

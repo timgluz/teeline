@@ -46,6 +46,7 @@ Your job is to find the reason the evidence is wrong, unfair, or not worth the c
 ## Output format
 
 - **Verdict** (`accept` / `hold` / `decline`)
+- **Candidate row state** (`accepted` / `hold` / `declined`, mapped from the verdict)
 - **Findings** (ranked; each with the location and the concrete fix or objection)
 - **What the evidence does not show** (the gap between the prototype and the production
   claim)

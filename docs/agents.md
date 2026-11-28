@@ -54,8 +54,8 @@ The shared checklist is
 | `algorithm-plan-writer` | Opus | Implementation plan for the software-development workshop |
 
 Flow: `algorithm-scout` → `algorithm-prototyper` → `algorithm-reviewer` → majority verdict
-(Fable only on deadlock) → research note → on accept, `algorithm-plan-writer` → the
-software-development workshop (`openspec-propose`).
+(Fable only on deadlock) → research note plus the candidate row update → on accept,
+`algorithm-plan-writer` → the software-development workshop (`openspec-propose`).
 
 The shared workflow is
 [`.agents/skills/algorithm-research/SKILL.md`](../.agents/skills/algorithm-research/SKILL.md).

@@ -45,6 +45,7 @@ research note will keep.
 ## Output format
 
 - **Decision** (`accept` / `hold` / `decline`)
+- **Candidate row state** (`accepted` / `hold` / `declined`)
 - **The disagreement** (one paragraph)
 - **Why this decision** (the evidence and the bar)
 - **Dissent recorded** (who disagreed and on what)

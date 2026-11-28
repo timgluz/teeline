@@ -57,6 +57,7 @@ workshop. You do not write code, and you do not create the OpenSpec change.
 ## Output format
 
 - **Plan path**
+- **Candidate row update** (set `accepted`, link the plan path)
 - **Decision fixed** (one paragraph)
 - **Design choices fixed** (bulleted)
 - **Open questions left to the SD workshop** (bulleted, each with a recommended default)

@@ -55,6 +55,7 @@ evidence, not implementation. You do not edit the repository.
 - **Determinism** (number of runs and whether the output was identical)
 - **Limits** (what the production version would change)
 - **Recommendation** and the numbers behind it
+- **Recommended candidate state** (`accepted` / `hold` / `declined`)
 - **Notes consulted** (the lessons and any prior note)
 
 ## Constraints
