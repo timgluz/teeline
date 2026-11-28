@@ -29,13 +29,13 @@
 - [x] 5.1 Use the `benchmark-solver` skill to run the Tier A `gls` cells from a clean committed tree, recording the new-solver mixed-tree exception in the PR; verify berlin52 at most +1.00%, kroA100 at most +1.18%, a280 at most +2.86%, dsj1000 at most +5.95%, every other Tier A gap at most 10%, and no timeouts.
 - [x] 5.2 Complete `docs/algorithms/guided-local-search.md` with version 1.0.0, options, usage, ignored fields (`plateau_epochs`, and `n_nearest` only for the final polish), the Qt GUI default-options note, benchmark notes, and a changelog row; add the README, `docs/patterns.md` seeding table, and `docs/wasm.md` rows; verify markdownlint passes and the documented commands run.
 - [x] 5.3 Measure five runs on `berlin52`, `kroA100`, and `a280`, then flip `bench/solvers.json` to `deterministic: true` with `deterministic_method: "measured"` and `determinism_evidence` for `berlin52/kroA100/a280`; verify the five tours are identical.
-- [ ] 5.4 Publish the `gls` shard with `scripts/publish-benchmarks.sh --tier a --solver gls --only r2` and `--only criteriondb`; verify the live algorithm page reads the published shard and the deterministic flag is final.
+- [x] 5.4 Publish the `gls` shard with `scripts/publish-benchmarks.sh --tier a --solver gls --only r2` and `--only criteriondb`; verify the live algorithm page reads the published shard and the deterministic flag is final.
 
 ## 6. Integration verification
 
-- [ ] 6.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test`, the CLI BATS tests, the web tests, the WASM component tests, and `openspec validate add-guided-local-search --strict`; verify all pass.
-- [ ] 6.2 Verify the published `gls` shard and algorithm page on `static.tspsolver.com`; do not re-run the Tier A measurement.
-- [ ] 6.3 Run `graphify update .` and verify the graph update completes without error.
+- [x] 6.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test`, the CLI BATS tests, the web tests, the WASM component tests, and `openspec validate add-guided-local-search --strict`; verify all pass.
+- [x] 6.2 Verify the published `gls` shard and algorithm page on `static.tspsolver.com`; do not re-run the Tier A measurement.
+- [x] 6.3 Run `graphify update .` and verify the graph update completes without error.
 
 ## Workflow follow-up
 
