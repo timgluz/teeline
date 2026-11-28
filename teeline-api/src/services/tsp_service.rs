@@ -181,6 +181,7 @@ fn make_app_options(
                 .map(|h| map_heuristic_onto(h, d.heuristic.clone()))
                 .unwrap_or(d.heuristic),
             alpha: c.alpha.unwrap_or(d.alpha),
+            max_cities: c.max_cities.unwrap_or(d.max_cities),
         }
     });
     if let Some(ref g) = gls {
@@ -785,6 +786,7 @@ EOF
             gls: Some(GlsConfig {
                 heuristic: None,
                 alpha: Some(0.4),
+                max_cities: None,
             }),
             ..Default::default()
         };
@@ -797,6 +799,24 @@ EOF
         );
         assert_eq!(gls.heuristic.stagnation_epochs, 200);
         assert!((gls.alpha - 0.4).abs() < 1e-6);
+        assert_eq!(gls.max_cities, GlsOptions::default().max_cities);
+    }
+
+    #[test]
+    fn test_make_app_options_gls_accepts_max_cities_override() {
+        use crate::models::request::GlsConfig;
+
+        let configs = SolverConfigs {
+            gls: Some(GlsConfig {
+                heuristic: None,
+                alpha: None,
+                max_cities: Some(500),
+            }),
+            ..Default::default()
+        };
+
+        let opts = make_app_options("gls", Some(&configs)).unwrap();
+        assert_eq!(opts.gls.unwrap().max_cities, 500);
     }
 
     // LKOptions::default() overrides n_nearest to 5 (vs the global HeuristicOptions

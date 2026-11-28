@@ -3,8 +3,8 @@ use std::path::Path;
 use std::str::FromStr;
 
 use teeline::tsp::{
-    AppOptions, DistanceBackend, DistanceType, GLS_MAX_CITIES, GlsOptions, HeuristicOptions,
-    Solvers, TspProblem, kdtree::KDPoint, list_solvers, pipeline, solve_problem,
+    AppOptions, DistanceBackend, DistanceType, GLS_DEFAULT_MAX_CITIES, GlsOptions,
+    HeuristicOptions, Solvers, TspProblem, kdtree::KDPoint, list_solvers, pipeline, solve_problem,
     solve_with_context, tsplib,
 };
 
@@ -199,7 +199,7 @@ fn metadata_lists_guided_local_search() {
 
 #[test]
 fn large_instances_are_rejected_before_allocation() {
-    let points: Vec<KDPoint> = (0..GLS_MAX_CITIES + 1)
+    let points: Vec<KDPoint> = (0..GLS_DEFAULT_MAX_CITIES + 1)
         .map(|i| KDPoint::new_with_id(i + 1, &[(i % 1_000) as f32, (i / 1_000) as f32]))
         .collect();
     let problem = TspProblem::from_points(points, DistanceType::Euc2D, DistanceBackend::OnTheFly)
@@ -211,7 +211,61 @@ fn large_instances_are_rejected_before_allocation() {
         Err(err) => err,
     };
     assert!(
-        err.contains(&GLS_MAX_CITIES.to_string()),
-        "the error must name the limit, got: {err}"
+        err.contains(&GLS_DEFAULT_MAX_CITIES.to_string()),
+        "the error must name the default limit, got: {err}"
+    );
+}
+
+#[test]
+fn size_guard_uses_the_configured_limit() {
+    let problem = load_problem("tests/fixtures/berlin52.tsp");
+
+    let allowed = AppOptions {
+        gls: Some(GlsOptions {
+            max_cities: 52,
+            ..GlsOptions::default()
+        }),
+        ..AppOptions::default()
+    };
+    assert!(
+        solve_problem(Solvers::GuidedLocalSearch, &problem, &allowed).is_ok(),
+        "52 cities must pass a max_cities = 52 guard"
+    );
+
+    let rejected = AppOptions {
+        gls: Some(GlsOptions {
+            max_cities: 51,
+            ..GlsOptions::default()
+        }),
+        ..AppOptions::default()
+    };
+    let result = solve_problem(Solvers::GuidedLocalSearch, &problem, &rejected);
+    let err = match result {
+        Ok(_) => panic!("51 must reject berlin52"),
+        Err(err) => err,
+    };
+    assert!(
+        err.contains("51"),
+        "the error must name the configured limit, got: {err}"
+    );
+}
+
+#[test]
+fn max_cities_validation() {
+    assert!(
+        GlsOptions {
+            max_cities: 0,
+            ..GlsOptions::default()
+        }
+        .validate()
+        .is_err()
+    );
+    assert!(
+        GlsOptions {
+            max_cities: 100_000,
+            ..GlsOptions::default()
+        }
+        .validate()
+        .is_ok()
     );
 }

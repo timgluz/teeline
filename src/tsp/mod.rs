@@ -72,10 +72,11 @@ pub const AUTHOR: &str = "Timo Sulg <timo@sulg.dev>";
 /// turns a guaranteed hang into a slower guaranteed hang.
 pub const EXACT_MAX_CITIES: usize = 24;
 
-/// Guided Local Search rescans O(n²) pairs per accepted move, and the first pass from an NN
-/// seed makes O(n) moves. At 10,000 cities that is hours of work even though the penalty array
-/// is only 400 MB, so the cap is runtime-calibrated: 2,000 keeps the worst case in minutes.
-pub const GLS_MAX_CITIES: usize = 2_000;
+/// Default Guided Local Search size guard. The solver rescans O(n²) pairs per accepted move,
+/// and the first pass from an NN seed makes O(n) moves, so this default keeps the worst case
+/// in minutes. `max_cities` is overridable and has no hard ceiling: a raised value is a
+/// deliberate trade of memory and time.
+pub const GLS_DEFAULT_MAX_CITIES: usize = 2_000;
 
 use std::str::FromStr;
 
@@ -1614,6 +1615,7 @@ impl AcoOptions {
 pub struct GlsOptions {
     pub heuristic: HeuristicOptions,
     pub alpha: f32,
+    pub max_cities: usize,
 }
 
 impl Default for GlsOptions {
@@ -1630,6 +1632,7 @@ impl Default for GlsOptions {
                 verbose: false,
             },
             alpha: 0.3,
+            max_cities: GLS_DEFAULT_MAX_CITIES,
         }
     }
 }
@@ -1639,6 +1642,9 @@ impl GlsOptions {
         self.heuristic.validate()?;
         if !self.alpha.is_finite() || self.alpha <= 0.0 || self.alpha > 1.0 {
             return Err(format!("alpha must be in (0, 1] (got {})", self.alpha));
+        }
+        if self.max_cities == 0 {
+            return Err("max_cities must be >= 1 (got 0)".to_string());
         }
         if self.heuristic.epochs == 0 && self.heuristic.stagnation_epochs == 0 {
             return Err(
@@ -1673,9 +1679,12 @@ impl GlsOptions {
                 "alpha" => {
                     gls.alpha = parse_f32(v, "gls.alpha")?;
                 }
+                "max_cities" => {
+                    gls.max_cities = parse_nonneg_usize(v, "max_cities")?;
+                }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` in [gls] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, alpha"
+                        "config: unknown field `{other}` in [gls] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, alpha, max_cities"
                     ));
                 }
             }
@@ -1716,6 +1725,11 @@ impl GlsOptions {
             gls.alpha = v
                 .parse()
                 .map_err(|_| format!("--alpha: invalid float `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("gls_max_cities") {
+            gls.max_cities = v
+                .parse()
+                .map_err(|_| format!("--gls_max_cities: invalid integer `{v}`"))?;
         }
         gls.validate()?;
         Ok(gls)
@@ -2199,13 +2213,6 @@ pub fn solve_with_context(
             problem.cities.len()
         ));
     }
-    if matches!(solver, Solvers::GuidedLocalSearch) && problem.cities.len() > GLS_MAX_CITIES {
-        return Err(format!(
-            "guided_local_search is limited to {GLS_MAX_CITIES} cities (got {}); \
-             the O(n^3) penalized 2-opt pass would take too long on larger instances",
-            problem.cities.len()
-        ));
-    }
     let tx = progress_tx.as_ref();
     let h = opts.heuristic.as_ref().cloned().unwrap_or_default();
     h.validate()?;
@@ -2255,6 +2262,14 @@ pub fn solve_with_context(
         Solvers::GuidedLocalSearch => {
             let gls = opts.gls.as_ref().cloned().unwrap_or_default();
             gls.validate()?;
+            if problem.cities.len() > gls.max_cities {
+                return Err(format!(
+                    "guided_local_search is limited to {} cities (got {}); \
+                     raise `--gls_max_cities` or use a larger-instance solver",
+                    gls.max_cities,
+                    problem.cities.len()
+                ));
+            }
             guided_local_search::solve(problem, &gls, tx, init_tour)
         }
         Solvers::Insertion => {

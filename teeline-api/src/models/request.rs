@@ -161,6 +161,9 @@ pub struct GlsConfig {
     pub heuristic: Option<HeuristicConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alpha: Option<f32>,
+    /// Maximum city count before the size guard rejects; default 2000.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_cities: Option<usize>,
 }
 
 /// Kohonen SOM. Mirrors `SOMOptions` (f64 fields match the lib).

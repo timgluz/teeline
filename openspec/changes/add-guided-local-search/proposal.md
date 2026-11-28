@@ -22,8 +22,8 @@ implementation plan is `docs/research-notes/plans/guided-local-search.md`.
   `epochs` (default 1000) and `stagnation_epochs` (default 200) controls. Expose `alpha`
   through the CLI, the `[gls]` TOML table, and the API request model. The WASM bridge uses the
   solver defaults in v1, following POPMUSIC's no-parameters start.
-- Add a `GLS_MAX_CITIES` guard so the O(n²) penalty array cannot be allocated on an unbounded
-  instance.
+- Add a configurable `max_cities` guard (default 2,000, no upper bound) so the O(n²) penalty
+  array is not allocated on an instance larger than the user asked for.
 - Register the solver in the library dispatch, CLI, HTTP API, WASM bridge, website index,
   benchmark metadata, and the algorithm docs page.
 - Record the solver as deterministic in `bench/solvers.json` only after measuring five

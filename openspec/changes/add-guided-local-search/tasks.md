@@ -6,13 +6,14 @@
 - [x] 1.2 Add the outer loop: utility `c/(1+p)`, tie-all maximum-utility penalization, `lambda = alpha * g(s) / n`, best true-cost tracking, and the epoch and stagnation stops; verify tests for the tie-all rule, lambda normalization, stagnation 0, a zero-epochs run (`epochs = 0`, `stagnation_epochs > 0`) that stops on stagnation, the epoch cap, and the `PathUpdate`, `EpochUpdate`, and single `Done` progress messages.
 - [x] 1.3 Add seeding (`init_tour` or `nearest_neighbor::solve`), the initial `lambda = 0` full-scan local search including the wrap move, the final unpenalized `two_opt::solve` polish, and degenerate handling; verify n=3, `tests/fixtures/gr17.tsp` (EXPLICIT), duplicate points, and that the polished cost is no greater than the best tour's cost.
 - [x] 1.4 Add the penalty-follows-edge test inline in the module (the penalty array is private) and the determinism, valid-permutation, and pipeline tests in `tests/guided_local_search_test.rs`; verify two runs on `tests/fixtures/berlin52.tsp` are identical and `pipeline(nn, gls)` is no worse than the NN seed.
-- [x] 1.5 Add the `GLS_MAX_CITIES` guard in `solve_with_context` before the penalty array is allocated; verify a problem above the cap returns an error naming the limit, using `DistanceBackend::OnTheFly` so the test does not build a 400 MB matrix.
+- [x] 1.5 Add the default `max_cities` guard (`GLS_DEFAULT_MAX_CITIES = 2_000`) in `solve_with_context` before the penalty array is allocated; verify a problem above the default returns an error naming the limit, using `DistanceBackend::OnTheFly` so the test does not build a 400 MB matrix.
 
 ## 2. Registration and options
 
 - [x] 2.1 Add `GlsOptions` with `alpha` (default 0.3, range `(0, 1]`), `epochs = 1000`, and `stagnation_epochs = 200`, plus `from_toml`, `from_cli`, and `validate`; verify tests reject NaN, zero, negative, and greater-than-one alpha, reject `epochs = 0` with `stagnation_epochs = 0`, accept the defaults, and confirm an omitted `--epochs` still yields 1000 (not the generic 10,000).
 - [x] 2.2 Register `Solvers::GuidedLocalSearch` in the variant, `FromStr`, `variants()`, `all_meta()`, `SOLVER_LIST` with the array size bumped from 26 to 27, `solve_with_context`, `auto_expand_with_nn`, and `pub mod`; verify the existing round-trip and auto-expand tests pass.
 - [x] 2.3 Wire `[gls]` in `src/config.rs` (the `TomlTableProvider` arm, the valid-keys error string, the stage-ownership guard, and the `heuristic` exclusion), the CLI `CliArgsProvider` arm, the `--alpha` help text, and the solve about-string; verify the unknown-field hint test and the stage-guard test pass.
+- [x] 2.4 Make the size guard configurable: `GlsOptions.max_cities` (default 2,000, no upper bound), `--gls_max_cities`, `[gls] max_cities`, and API `GlsConfig.max_cities`; verify the default rejection, an accepted override, and rejection of 0.
 
 ## 3. CLI and API
 

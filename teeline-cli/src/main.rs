@@ -399,6 +399,15 @@ fn tuning_args() -> Vec<Arg> {
             )
             .action(ArgAction::Set)
             .required(false),
+        Arg::new("gls_max_cities")
+            .long("gls_max_cities")
+            .value_name("N")
+            .help(
+                "GLS: maximum city count before the size guard rejects \
+                 (default 2000; larger values take longer and use more memory)",
+            )
+            .action(ArgAction::Set)
+            .required(false),
         Arg::new("beta")
             .long("beta")
             .value_name("N")

@@ -66,9 +66,11 @@ nearest-neighbour tour. The CLI auto-expands a standalone run to
 start the solver still builds its own nearest-neighbour tour.
 
 The inner loop rescans O(n²) pairs per accepted move, and the first pass from an NN seed
-makes O(n) moves, so the dispatcher rejects instances above `GLS_MAX_CITIES = 2,000` before
-the work starts. The dense penalty array is 16 MB at that cap. GLS is not a large-instance
-path; `sfc` remains the 100k-city solver.
+makes O(n) moves, so the default `max_cities` is 2,000: the dispatcher rejects larger
+instances before the work starts. At that default the dense penalty array is 16 MB. Raise
+`max_cities` with `--gls_max_cities`, `[gls] max_cities`, or the API when you have the
+hardware; a raised cap uses more memory and takes longer. GLS is not a large-instance path;
+`sfc` remains the 100k-city solver.
 
 ## Options
 
@@ -77,6 +79,7 @@ path; `sfc` remains the 100k-city solver.
 | `alpha` | `0.3` | Penalty strength, in `(0, 1]`. Exposed through the CLI, `[gls]` TOML, and the API request. |
 | `epochs` | `1000` | Maximum outer iterations. `0` means no outer cap. |
 | `stagnation_epochs` | `200` | Stop after this many non-improving outer iterations. `0` disables the stop. `epochs = 0` with `stagnation_epochs = 0` is rejected. |
+| `max_cities` | `2000` | Maximum city count before the size guard rejects. Raise it for larger instances; there is no upper bound. |
 | `plateau_epochs` | `500` | Accepted by the shared options table but unused by GLS. |
 | `n_nearest` | `3` | Affects only the candidate list in the final `two_opt` polish. |
 
@@ -98,6 +101,9 @@ teeline solve gls --alpha 0.5 -i ./data/tsplib/berlin52.tsp
 
 # skip the automatic nearest-neighbour prefix
 teeline solve gls --no-seed -i ./data/tsplib/berlin52.tsp
+
+# raise the size guard for a faster machine; larger values take longer
+teeline solve gls --gls_max_cities 5000 -i ./data/tsplib/dsj1000.tsp
 
 # compose with a stronger constructive stage
 teeline pipeline --steps=sfc,gls -i ./data/tsplib/berlin52.tsp
@@ -123,4 +129,4 @@ benchmark measures the auto-expanded `nn → gls` pipeline.
 
 | Date | Version | Change |
 | --- | --- | --- |
-| 2026-11-28 | 1.0.0 | Initial GLS metaheuristic: penalized 2-opt inner loop, tie-all maximum-utility penalties, deterministic output, `nn` auto-seed, `alpha`/`epochs`/`stagnation_epochs` options, `GLS_MAX_CITIES` guard. |
+| 2026-11-28 | 1.0.0 | Initial GLS metaheuristic: penalized 2-opt inner loop, tie-all maximum-utility penalties, deterministic output, `nn` auto-seed, `alpha`/`epochs`/`stagnation_epochs` options, and a configurable `max_cities` size guard (default 2,000, no upper bound). |

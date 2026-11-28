@@ -34,7 +34,7 @@ trajectory metaheuristic.
 
 The penalty is attached to the edge, so a 2-opt reversal that keeps the edge keeps its
 penalty. The array is `n * n` `u32`, updated symmetrically. At n=1000 that is 4 MB; at the
-`GLS_MAX_CITIES` cap it is 16 MB.
+default 2,000 it is 16 MB, and a raised cap scales as n².
 
 Alternatives considered:
 
@@ -82,12 +82,13 @@ the best tour's cost, and the benchmark's one-point tolerance covers the differe
 
 ### Options: expose `alpha` on CLI, TOML, and API; not in WASM v1
 
-`GlsOptions { heuristic: HeuristicOptions, alpha: f32 }`. Defaults: `alpha = 0.3`,
-`epochs = 1000`, `stagnation_epochs = 200`. The research note pruned per-instance lambda
-tuning (`c-tuned`), but the plan review revisited that decision: `alpha` is exposed on the
-CLI, in `[gls]`, and in the API request because it is the one pedagogical knob; the WASM
-bridge uses `GlsOptions::default()` in v1, following POPMUSIC's no-parameters start. This is a
-deliberate, recorded revisit, not a contradiction.
+`GlsOptions { heuristic: HeuristicOptions, alpha: f32, max_cities: usize }`. Defaults:
+`alpha = 0.3`, `epochs = 1000`, `stagnation_epochs = 200`, `max_cities = 2_000`. The research
+note pruned per-instance lambda tuning (`c-tuned`), but the plan review
+revisited that decision: `alpha` is exposed on the CLI, in `[gls]`, and in the API request
+because it is the one pedagogical knob; the WASM bridge uses `GlsOptions::default()` in v1,
+following POPMUSIC's no-parameters start. This is a deliberate, recorded revisit, not a
+contradiction.
 
 `epochs = 0` means no outer cap. If `stagnation_epochs = 0` too, validation rejects the
 combination because the run could never stop. `GlsOptions::validate` rejects a non-finite or
@@ -95,11 +96,14 @@ out-of-range `alpha` and the no-termination combination.
 
 ### Instance size guard
 
-Add `GLS_MAX_CITIES = 2_000` and reject a larger problem in `solve_with_context` before the
-penalty array is allocated, mirroring `EXACT_MAX_CITIES`. The cap is runtime-calibrated: the
-inner loop rescans O(n²) pairs per accepted move and the first pass from an NN seed makes
-O(n) moves, so 10,000 cities would tie up a worker for hours. At 2,000 the array is 16 MB and
-the worst case is minutes, not hours.
+`GlsOptions` carries `max_cities`, defaulting to `GLS_DEFAULT_MAX_CITIES = 2_000`. The guard
+in `solve_with_context` rejects a larger problem before the penalty array is allocated, naming
+the configured limit. The default is runtime-calibrated: the inner loop rescans O(n²) pairs
+per accepted move and the first pass from an NN seed makes O(n) moves, so 10,000 cities would
+tie up a worker for hours. At 2,000 the array is 16 MB and the worst case is minutes, not
+hours. A user with faster hardware can raise `max_cities` through `--gls_max_cities`,
+`[gls] max_cities`, or the API; there is no upper bound, so a value past the machine's memory
+or patience is a deliberate choice. The help text warns that larger values take longer.
 
 ### Determinism
 
@@ -145,5 +149,5 @@ entries, the options, and the documentation. No data or schema changes.
 ## Open Questions
 
 None that change the specs or the task breakdown. The remaining choices (dense symmetric
-array, `GLS_MAX_CITIES = 10_000`, `epochs = 1000`, `stagnation_epochs = 200`,
+array, `max_cities = 2_000` with no upper bound, `epochs = 1000`, `stagnation_epochs = 200`,
 `auto_expand_with_nn`) are recorded as decisions above.

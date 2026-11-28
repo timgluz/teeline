@@ -689,13 +689,15 @@ mod tests {
     #[test]
     fn test_toml_provider_gls_sub_table_works() {
         let table: toml::Table =
-            toml::from_str("solver = \"gls\"\n[gls]\nalpha = 0.5\nepochs = 250").unwrap();
+            toml::from_str("solver = \"gls\"\n[gls]\nalpha = 0.5\nepochs = 250\nmax_cities = 500")
+                .unwrap();
         let opts = TomlTableProvider(&table)
             .provide(AppOptions::default())
             .unwrap();
         let gls = opts.gls.unwrap();
         assert!((gls.alpha - 0.5).abs() < 1e-6);
         assert_eq!(gls.heuristic.epochs, 250);
+        assert_eq!(gls.max_cities, 500);
     }
 
     #[test]

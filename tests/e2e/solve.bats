@@ -48,6 +48,17 @@ setup() {
     echo "$output" | grep -i "alpha"
 }
 
+@test "solve gls accepts --gls_max_cities override" {
+    run "$BIN" solve gls --gls_max_cities 1000 -i "$GR17"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve gls rejects --gls_max_cities 0" {
+    run "$BIN" solve gls --gls_max_cities 0 -i "$GR17"
+    [ "$status" -ne 0 ]
+    echo "$output" | grep -i "max_cities"
+}
+
 @test "solve classic preset exits 0" {
     run "$BIN" solve classic -i "$GR17"
     [ "$status" -eq 0 ]
