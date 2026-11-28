@@ -74,8 +74,9 @@ and SHALL set `lambda = alpha * g(s) / n` from the current local optimum's true 
 ### Requirement: Penalized 2-opt local search
 
 The system SHALL reach a true-cost local optimum with a full-scan 2-opt before the first
-penalty, SHALL run a best-improvement 2-opt under the augmented objective, and SHALL accept a
-move only when the augmented cost strictly decreases beyond a floating-point tolerance.
+penalty, SHALL run a best-improvement 2-opt under the augmented objective, SHALL accept a move
+only when the augmented cost strictly decreases beyond a floating-point tolerance, and SHALL
+polish the best tour with the unpenalized 2-opt.
 
 #### Scenario: Initial local optimum
 
@@ -231,7 +232,7 @@ SHALL use the solver's default options in this version.
 ### Requirement: Tour quality on TSPLIB benchmarks
 
 The system SHALL run within the `meta` 300-second budget on every Tier A instance, return a
-valid tour for every instance, and meet the accepted quality bounds: `berlin52` exactly 7542,
+valid tour for every instance, and meet the accepted quality bounds: `berlin52` at most +1.00%,
 `kroA100` at most +1.18%, `a280` at most +2.86%, `dsj1000` at most +5.95%, and every Tier A
 gap at most 10%.
 

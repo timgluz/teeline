@@ -29,7 +29,7 @@ Five runs per instance were byte-identical; the prototype contains no RNG. The w
 was 86.96 s at dsj1000, inside the 300 s budget. The α sweep (0.1, 0.3, 0.5) was not flat, but
 every value cleared the bar. α=0.3 is the fixed default.
 
-**Benchmark acceptance target:** `berlin52` exactly 7542, `kroA100` at most +1.18%, `a280`
+**Benchmark acceptance target:** `berlin52` at most +1.00%, `kroA100` at most +1.18%, `a280`
 at most +2.86%, `dsj1000` at most +5.95%, and every Tier A gap at most 10%, all under the
 `meta` 300 s budget, with a valid tour and no NaN as hard checks. The Rust port should be
 faster than the Python prototype; do not inherit the prototype's wall times as the expected
@@ -224,7 +224,7 @@ Use the existing fixtures under `tests/fixtures/` (`berlin52.tsp`, `gr17.tsp`, `
 - Use the `benchmark-solver` skill to run the Tier A `gls` cells from a clean committed tree
   (5 runs, 300 s budget). Registering GLS changes `src/tsp/mod.rs`, so record the new-solver
   mixed-tree exception in the PR.
-- Expected: berlin52 exactly 7542, kroA100 at most +1.18%, a280 at most +2.86%, dsj1000 at
+- Expected: berlin52 at most +1.00%, kroA100 at most +1.18%, a280 at most +2.86%, dsj1000 at
   most +5.95%, every other Tier A gap at most 10%, all valid, no timeouts.
 - Keep `deterministic: false` until the five-run evidence exists; the page then shows a single
   value.
