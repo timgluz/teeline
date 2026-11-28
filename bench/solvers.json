@@ -390,6 +390,19 @@
       ]
     },
     {
+      "id": "gls",
+      "cli": "guided_local_search",
+      "name": "Guided Local Search",
+      "family": "meta",
+      "deterministic": false,
+      "doc": "guided-local-search",
+      "notes": "Deterministic penalty-guided metaheuristic; the CLI auto-expands to pipeline(nn, guided_local_search). Keep deterministic:false until the five-run measurement is recorded.",
+      "determinism_evidence": null,
+      "default_configs": [
+        "default"
+      ]
+    },
+    {
       "id": "shuffle",
       "cli": "random_shuffle",
       "name": "Random Shuffle",

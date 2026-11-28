@@ -9,7 +9,7 @@ use bindings::teeline::solver::types::{
 use teeline::tsp::comparison;
 use teeline::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, DistanceType, EaxStrategy, FPAOptions,
-    FourierOptions, GAOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
+    FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
     MemeticEaxOptions, SAOptions, SfcOptions, Solvers, TspProblem, kdtree::KDPoint,
 };
 
@@ -131,6 +131,12 @@ fn build_opts(solver: Solvers, o: &SolveOptions) -> Result<AppOptions, String> {
             }),
             ..AppOptions::default()
         },
+        Solvers::GuidedLocalSearch => AppOptions {
+            // WASM v1 uses the solver defaults, as POPMUSIC shipped with no parameters.
+            // The shared `alpha` field belongs to ACO, so it must not become GLS's alpha.
+            gls: Some(GlsOptions::default()),
+            ..AppOptions::default()
+        },
         _ => AppOptions {
             heuristic: Some(heuristic),
             ..AppOptions::default()
@@ -182,6 +188,7 @@ fn recommendation_for(info: &teeline::tsp::SolverInfo) -> String {
         "eax"             => "Memetic EAX: population crossover + local search; strong quality on small/medium instances, heavier per epoch than lk or 2opt",
         "aco"             => "Pheromone-trail metaheuristic; tune beta (heuristic weight) and evaporation-rate. Slow per epoch — lower epochs on large datasets",
         "popmusic"        => "Exact window re-optimization; best piped: pipeline(nn,popmusic) or pipeline(sfc,popmusic)",
+        "gls"             => "Deterministic penalty-guided metaheuristic; strong and reproducible, best with an NN start",
         _                 => info.category,
     }
     .to_string()
@@ -355,6 +362,8 @@ fn params_for_solver(solver: Solvers) -> Vec<ParamSpec> {
                 8.0,
             ),
         ],
+        // WASM v1 exposes no GLS-specific parameters; the browser uses the solver defaults.
+        Solvers::GuidedLocalSearch => vec![],
         _ => vec![],
     }
 }

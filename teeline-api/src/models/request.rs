@@ -154,6 +154,15 @@ pub struct AcoConfig {
     pub num_ants: Option<usize>,
 }
 
+/// Guided Local Search. Mirrors `GlsOptions`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct GlsConfig {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub heuristic: Option<HeuristicConfig>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alpha: Option<f32>,
+}
+
 /// Kohonen SOM. Mirrors `SOMOptions` (f64 fields match the lib).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct SomConfig {
@@ -261,6 +270,8 @@ pub struct SolverConfigs {
     pub fpa: Option<FpaConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub aco: Option<AcoConfig>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gls: Option<GlsConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub som: Option<SomConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]

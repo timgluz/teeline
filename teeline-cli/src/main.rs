@@ -36,12 +36,16 @@ impl<'a> CliArgsProvider<'a> {
 impl AppOptionsProvider for CliArgsProvider<'_> {
     fn provide(&self, mut base: AppOptions) -> Result<AppOptions, String> {
         use teeline::tsp::{
-            AcoOptions, CSOptions, FPAOptions, FourierOptions, GAOptions, HeuristicOptions,
-            InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions, SfcOptions,
+            AcoOptions, CSOptions, FPAOptions, FourierOptions, GAOptions, GlsOptions,
+            HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
+            SfcOptions,
         };
         match self.solver {
             Solvers::AntColony => {
                 base.aco = Some(AcoOptions::from_cli(self.args)?);
+            }
+            Solvers::GuidedLocalSearch => {
+                base.gls = Some(GlsOptions::from_cli(self.args)?);
             }
             Solvers::SimulatedAnnealing => {
                 base.sa = Some(SAOptions::from_cli(self.args)?);
@@ -100,7 +104,7 @@ fn build_cli() -> Command {
 
     let solve_cmd = Command::new("solve")
         .about(
-            "Solve a TSP instance. Deterministic solvers (2opt, 3opt, tabu, lk) auto-expand to \
+            "Solve a TSP instance. Deterministic solvers (2opt, 3opt, tabu, lk, gls) auto-expand to \
                 pipeline(nn, solver); stochastic solvers (sa, ga, pso, cs, fpa, stochastic_hill, aco) \
                 auto-expand to pipeline(shuffle, solver).",
         )
@@ -389,7 +393,10 @@ fn tuning_args() -> Vec<Arg> {
         Arg::new("alpha")
             .long("alpha")
             .value_name("N")
-            .help("ACO: pheromone influence on transition probability (default 1.0)")
+            .help(
+                "ACO: pheromone influence on transition probability (default 1.0); \
+                 GLS: penalty strength alpha in (0, 1] (default 0.3)",
+            )
             .action(ArgAction::Set)
             .required(false),
         Arg::new("beta")

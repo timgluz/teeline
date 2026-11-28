@@ -110,6 +110,11 @@ export const SOLVER_META: Record<string, SolverMeta> = {
     name: 'POPMUSIC',
     complexity: 'O(passes · n · R · 2^R)',
   },
+  gls: {
+    id: 'gls',
+    name: 'Guided Local Search',
+    complexity: 'O(epochs · n²)',
+  },
   savings: {
     id: 'savings',
     name: 'Savings',
@@ -157,6 +162,7 @@ export const SOLVER_GROUPS: SolverGroup[] = [
       'aco',
       'eax',
       'popmusic',
+      'gls',
     ],
   },
 ]

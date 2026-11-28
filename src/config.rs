@@ -3,8 +3,8 @@ use std::str::FromStr;
 
 use crate::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, FPAOptions, FourierOptions, GAOptions,
-    HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions, SOMOptions,
-    SfcOptions, Solvers,
+    GlsOptions, HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
+    SOMOptions, SfcOptions, Solvers,
 };
 
 /// Unifies CLI args and TOML tables as the same kind of options source.
@@ -14,7 +14,7 @@ pub trait AppOptionsProvider {
 }
 
 /// Applies recognised sub-tables from a `toml::Table` to the base `AppOptions`.
-/// Only `solver`, `sa`, `ga`, `cs`, `fpa`, `fourier`, `sfc`, `insertion`, `lk`, `som`, `aco`, and `heuristic`
+/// Only `solver`, `sa`, `ga`, `cs`, `fpa`, `fourier`, `sfc`, `insertion`, `lk`, `som`, `aco`, `gls`, and `heuristic`
 /// are valid top-level keys.
 /// Returns `Err` on unknown keys or mis-typed sub-tables.
 pub struct TomlTableProvider<'a>(pub &'a toml::Table);
@@ -74,6 +74,10 @@ impl AppOptionsProvider for TomlTableProvider<'_> {
                     let t = value.as_table().ok_or("config: `aco` must be a table")?;
                     base.aco = Some(AcoOptions::from_toml(t)?);
                 }
+                "gls" => {
+                    let t = value.as_table().ok_or("config: `gls` must be a table")?;
+                    base.gls = Some(GlsOptions::from_toml(t)?);
+                }
                 "heuristic" => {
                     let t = value
                         .as_table()
@@ -82,7 +86,7 @@ impl AppOptionsProvider for TomlTableProvider<'_> {
                 }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` — valid stage fields: solver, sa, ga, cs, fpa, fourier, sfc, insertion, lk, memetic_eax, som, aco, heuristic"
+                        "config: unknown field `{other}` — valid stage fields: solver, sa, ga, cs, fpa, fourier, sfc, insertion, lk, memetic_eax, som, aco, gls, heuristic"
                     ));
                 }
             }
@@ -170,6 +174,7 @@ pub fn load_pipeline_config_with_backend(
             ("memetic_eax", matches!(solver, Solvers::MemeticEax)),
             ("som", matches!(solver, Solvers::KohonenSom)),
             ("aco", matches!(solver, Solvers::AntColony)),
+            ("gls", matches!(solver, Solvers::GuidedLocalSearch)),
             (
                 "heuristic",
                 !matches!(
@@ -185,6 +190,7 @@ pub fn load_pipeline_config_with_backend(
                         | Solvers::MemeticEax
                         | Solvers::KohonenSom
                         | Solvers::AntColony
+                        | Solvers::GuidedLocalSearch
                 ),
             ),
         ] {
@@ -678,6 +684,41 @@ mod tests {
         let aco = stages[0].1.aco.as_ref().unwrap();
         assert_eq!(aco.num_ants, 15);
         assert!((aco.alpha - 2.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_toml_provider_gls_sub_table_works() {
+        let table: toml::Table =
+            toml::from_str("solver = \"gls\"\n[gls]\nalpha = 0.5\nepochs = 250").unwrap();
+        let opts = TomlTableProvider(&table)
+            .provide(AppOptions::default())
+            .unwrap();
+        let gls = opts.gls.unwrap();
+        assert!((gls.alpha - 0.5).abs() < 1e-6);
+        assert_eq!(gls.heuristic.epochs, 250);
+    }
+
+    #[test]
+    fn test_load_pipeline_config_gls_sub_table_on_nn_errors() {
+        let toml = "[[stage]]\nsolver = \"nn\"\n\n[stage.gls]\nalpha = 0.5\n";
+        let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
+        assert!(err.contains("gls"), "got: {err}");
+    }
+
+    #[test]
+    fn test_load_pipeline_config_heuristic_sub_table_on_gls_errors() {
+        // GLS reads only opts.gls at solve time, never opts.heuristic —
+        // [stage.heuristic] on a gls stage is a silent no-op unless rejected here.
+        let toml = "[[stage]]\nsolver = \"gls\"\n\n[stage.gls]\nalpha = 0.5\n\n[stage.heuristic]\nepochs = 500\n";
+        let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
+        assert!(err.contains("heuristic"), "got: {err}");
+    }
+
+    #[test]
+    fn test_load_pipeline_config_gls_invalid_alpha_errors() {
+        let toml = "[[stage]]\nsolver = \"gls\"\n\n[stage.gls]\nalpha = 0.0\n";
+        let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
+        assert!(err.contains("alpha"), "got: {err}");
     }
 
     #[test]

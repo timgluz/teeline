@@ -6,9 +6,9 @@ use teeline::tsp::pipeline::{PipelineStage, run_pipeline_stages, stage_warnings}
 use teeline::tsp::tsplib;
 use teeline::tsp::{
     AcoOptions, AppOptions, AspectScaling, CSOptions, DistanceBackend, DistanceType, FPAOptions,
-    FourierOptions, GAOptions, HeuristicOptions, InsertionOptions, InsertionStrategy, LKOptions,
-    MemeticEaxOptions, SAOptions, SOMOptions, SfcCurveType, SfcOptions, Solvers, TieBreaker,
-    TspProblem, find_solver, solve_problem,
+    FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
+    LKOptions, MemeticEaxOptions, SAOptions, SOMOptions, SfcCurveType, SfcOptions, Solvers,
+    TieBreaker, TspProblem, find_solver, solve_problem,
 };
 
 use super::TspSolverService;
@@ -170,6 +170,23 @@ fn make_app_options(
         a.validate()?;
     }
 
+    // GLS embeds its own HeuristicOptions with a 1000-epoch default, as ACO does with 150.
+    // Map onto GlsOptions::default() so an omitted `epochs` keeps 1000, not the global 10_000.
+    let gls = cfg.gls.as_ref().map(|c| {
+        let d = GlsOptions::default();
+        GlsOptions {
+            heuristic: c
+                .heuristic
+                .as_ref()
+                .map(|h| map_heuristic_onto(h, d.heuristic.clone()))
+                .unwrap_or(d.heuristic),
+            alpha: c.alpha.unwrap_or(d.alpha),
+        }
+    });
+    if let Some(ref g) = gls {
+        g.validate()?;
+    }
+
     let lk = cfg.lk.as_ref().map(|c| {
         let d = LKOptions::default();
         LKOptions {
@@ -311,6 +328,7 @@ fn make_app_options(
         insertion,
         som,
         aco,
+        gls,
         heuristic,
     })
 }
@@ -755,6 +773,30 @@ EOF
         assert_eq!(aco.num_ants, 40);
         assert_eq!(aco.alpha, AcoOptions::default().alpha);
         assert_eq!(aco.evaporation_rate, AcoOptions::default().evaporation_rate);
+    }
+
+    // GlsOptions::default() overrides epochs to 1000 and stagnation_epochs to 200 (vs the
+    // global 10_000/0). The gls mapping must preserve that override when `epochs` is omitted.
+    #[test]
+    fn test_make_app_options_gls_preserves_default_epochs_when_omitted() {
+        use crate::models::request::GlsConfig;
+
+        let configs = SolverConfigs {
+            gls: Some(GlsConfig {
+                heuristic: None,
+                alpha: Some(0.4),
+            }),
+            ..Default::default()
+        };
+
+        let opts = make_app_options("gls", Some(&configs)).unwrap();
+        let gls = opts.gls.expect("gls config should map through");
+        assert_eq!(
+            gls.heuristic.epochs, 1000,
+            "omitting epochs must fall back to GLS's 1000 default, not the global 10_000"
+        );
+        assert_eq!(gls.heuristic.stagnation_epochs, 200);
+        assert!((gls.alpha - 0.4).abs() < 1e-6);
     }
 
     // LKOptions::default() overrides n_nearest to 5 (vs the global HeuristicOptions

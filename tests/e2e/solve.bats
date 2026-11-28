@@ -27,6 +27,27 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
+@test "solve gls exits 0 (auto-expands to nn → gls)" {
+    run "$BIN" solve gls -i "$GR17"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve gls --no-seed exits 0" {
+    run "$BIN" solve gls --no-seed -i "$GR17"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve guided_local_search exits 0" {
+    run "$BIN" solve guided_local_search -i "$GR17"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve gls rejects out-of-range alpha" {
+    run "$BIN" solve gls --alpha 2.0 -i "$GR17"
+    [ "$status" -ne 0 ]
+    echo "$output" | grep -i "alpha"
+}
+
 @test "solve classic preset exits 0" {
     run "$BIN" solve classic -i "$GR17"
     [ "$status" -eq 0 ]
