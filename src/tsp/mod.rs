@@ -19,6 +19,7 @@ pub mod genetic_algorithm;
 pub(crate) mod graph;
 pub mod gravitational_search;
 pub mod greedy_edge;
+pub mod guided_local_search;
 pub(crate) mod held_karp;
 pub mod insertion;
 pub use insertion::{InsertionOptions, InsertionStrategy};
@@ -71,6 +72,12 @@ pub const AUTHOR: &str = "Timo Sulg <timo@sulg.dev>";
 /// turns a guaranteed hang into a slower guaranteed hang.
 pub const EXACT_MAX_CITIES: usize = 24;
 
+/// Default Guided Local Search size guard. The solver rescans O(n²) pairs per accepted move,
+/// and the first pass from an NN seed makes O(n) moves, so this default keeps the worst case
+/// in minutes. `max_cities` is overridable and has no hard ceiling: a raised value is a
+/// deliberate trade of memory and time.
+pub const GLS_DEFAULT_MAX_CITIES: usize = 2_000;
+
 use std::str::FromStr;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -89,6 +96,7 @@ pub enum Solvers {
     GeneticAlgorithm,
     GravitationalSearch,
     GreedyEdge,
+    GuidedLocalSearch,
     Insertion,
     SpaceFillingCurve,
     OrOpt,
@@ -134,6 +142,9 @@ impl Solvers {
             "gsa",
             "greedy_edge",
             "gec",
+            "guided_local_search",
+            "guided-local-search",
+            "gls",
             "insertion",
             "ins",
             "space_filling_curve",
@@ -179,6 +190,7 @@ impl Solvers {
                 | Solvers::LinKernighan
                 | Solvers::OrOpt
                 | Solvers::Popmusic
+                | Solvers::GuidedLocalSearch
         )
     }
 
@@ -524,6 +536,11 @@ impl Solvers {
                 kind: SolverKind::Heuristic,
             },
             SolverMeta {
+                name: "guided_local_search",
+                alias: Some("gls"),
+                kind: SolverKind::Heuristic,
+            },
+            SolverMeta {
                 name: "cuckoo_search",
                 alias: Some("cs"),
                 kind: SolverKind::Heuristic,
@@ -586,7 +603,7 @@ pub struct SolverInfo {
     pub exact: bool,
 }
 
-static SOLVER_LIST: [SolverInfo; 26] = [
+static SOLVER_LIST: [SolverInfo; 27] = [
     SolverInfo {
         name: "Ant Colony",
         alias: "aco",
@@ -821,6 +838,16 @@ static SOLVER_LIST: [SolverInfo; 26] = [
         exact: false,
     },
     SolverInfo {
+        name: "Guided Local Search",
+        alias: "gls",
+        category: "Metaheuristic",
+        desc: "Penalizes frequently used tour edges to escape 2-opt local optima, then \
+               returns the best tour seen under the true cost. Deterministic.",
+        complexity: "O(n\u{00b3} + epochs \u{00b7} n\u{00b2})",
+        has_options: true,
+        exact: false,
+    },
+    SolverInfo {
         name: "Random Shuffle",
         alias: "shuffle",
         category: "Utility",
@@ -854,6 +881,7 @@ impl FromStr for Solvers {
             "ga" | "genetic_algorithm" => Ok(Solvers::GeneticAlgorithm),
             "gsa" | "gravitational_search" => Ok(Solvers::GravitationalSearch),
             "gec" | "greedy_edge" => Ok(Solvers::GreedyEdge),
+            "gls" | "guided_local_search" | "guided-local-search" => Ok(Solvers::GuidedLocalSearch),
             "ins" | "insertion" => Ok(Solvers::Insertion),
             "sfc" | "hilbert" | "space_filling_curve" => Ok(Solvers::SpaceFillingCurve),
             "pso" | "particle_swarm" => Ok(Solvers::ParticleSwarmOptimization),
@@ -1584,6 +1612,131 @@ impl AcoOptions {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct GlsOptions {
+    pub heuristic: HeuristicOptions,
+    pub alpha: f32,
+    pub max_cities: usize,
+}
+
+impl Default for GlsOptions {
+    fn default() -> Self {
+        GlsOptions {
+            // GLS's per-outer-iteration cost is O(n^2), so the generic 10k default is too
+            // large for the 300 s meta budget. The prototype's 1000/200 pair is the
+            // measured default.
+            heuristic: HeuristicOptions {
+                epochs: 1_000,
+                stagnation_epochs: 200,
+                platoo_epochs: 500,
+                n_nearest: 3,
+                verbose: false,
+            },
+            alpha: 0.3,
+            max_cities: GLS_DEFAULT_MAX_CITIES,
+        }
+    }
+}
+
+impl GlsOptions {
+    pub fn validate(&self) -> Result<(), String> {
+        self.heuristic.validate()?;
+        if !self.alpha.is_finite() || self.alpha <= 0.0 || self.alpha > 1.0 {
+            return Err(format!("alpha must be in (0, 1] (got {})", self.alpha));
+        }
+        if self.max_cities == 0 {
+            return Err("max_cities must be >= 1 (got 0)".to_string());
+        }
+        if self.heuristic.epochs == 0 && self.heuristic.stagnation_epochs == 0 {
+            return Err(
+                "epochs and stagnation_epochs cannot both be 0; the run would never stop"
+                    .to_string(),
+            );
+        }
+        Ok(())
+    }
+
+    pub fn from_toml(table: &toml::Table) -> Result<Self, String> {
+        let mut gls = GlsOptions::default();
+        for (k, v) in table.iter() {
+            match k.as_str() {
+                "epochs" => {
+                    gls.heuristic.epochs = parse_nonneg_usize(v, "epochs")?;
+                }
+                "stagnation_epochs" => {
+                    gls.heuristic.stagnation_epochs = parse_nonneg_usize(v, "stagnation_epochs")?;
+                }
+                "platoo_epochs" | "plateau_epochs" => {
+                    gls.heuristic.platoo_epochs = parse_nonneg_usize(v, "platoo_epochs")?;
+                }
+                "n_nearest" => {
+                    gls.heuristic.n_nearest = parse_nonneg_usize(v, "n_nearest")?;
+                }
+                "verbose" => {
+                    gls.heuristic.verbose = v
+                        .as_bool()
+                        .ok_or_else(|| format!("config: `verbose` must be a bool, got {v}"))?;
+                }
+                "alpha" => {
+                    gls.alpha = parse_f32(v, "gls.alpha")?;
+                }
+                "max_cities" => {
+                    gls.max_cities = parse_nonneg_usize(v, "max_cities")?;
+                }
+                other => {
+                    return Err(format!(
+                        "config: unknown field `{other}` in [gls] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, alpha, max_cities"
+                    ));
+                }
+            }
+        }
+        gls.validate()?;
+        Ok(gls)
+    }
+
+    pub fn from_cli(args: &clap::ArgMatches) -> Result<Self, String> {
+        // Build from GlsOptions::default() field by field, not from
+        // HeuristicOptions::from_cli(): that helper seeds the generic 10k epoch default,
+        // and the struct-update spread would then keep it. See the AcoOptions comment.
+        let mut gls = GlsOptions::default();
+        if let Some(v) = args.get_one::<String>("epochs") {
+            gls.heuristic.epochs = v
+                .parse()
+                .map_err(|_| format!("--epochs: invalid integer `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("stagnation_epochs") {
+            gls.heuristic.stagnation_epochs = v
+                .parse()
+                .map_err(|_| format!("--stagnation_epochs: invalid integer `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("platoo_epochs") {
+            gls.heuristic.platoo_epochs = v
+                .parse()
+                .map_err(|_| format!("--plateau-epochs: invalid integer `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("n_nearest") {
+            gls.heuristic.n_nearest = v
+                .parse()
+                .map_err(|_| format!("--n-nearest: invalid integer `{v}`"))?;
+        }
+        if args.get_flag("verbose") {
+            gls.heuristic.verbose = true;
+        }
+        if let Some(v) = args.get_one::<String>("alpha") {
+            gls.alpha = v
+                .parse()
+                .map_err(|_| format!("--alpha: invalid float `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("gls_max_cities") {
+            gls.max_cities = v
+                .parse()
+                .map_err(|_| format!("--gls_max_cities: invalid integer `{v}`"))?;
+        }
+        gls.validate()?;
+        Ok(gls)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct LKOptions {
     pub heuristic: HeuristicOptions,
     pub max_depth: usize,
@@ -1982,6 +2135,7 @@ pub struct AppOptions {
     pub insertion: Option<InsertionOptions>,
     pub som: Option<SOMOptions>,
     pub aco: Option<AcoOptions>,
+    pub gls: Option<GlsOptions>,
     pub heuristic: Option<HeuristicOptions>,
 }
 
@@ -2043,13 +2197,14 @@ pub fn solve_problem(
     solve_with_context(solver, problem, opts, None, None)
 }
 
-pub fn solve_with_context(
+/// Rejects a problem a solver cannot run before any work starts. `solve_with_context`
+/// calls it for direct runs, and the pipeline calls it for every stage before running
+/// the seed, so a rejected GLS stage does not pay for the nearest-neighbour seed first.
+pub(crate) fn preflight_solver_size(
     solver: Solvers,
     problem: &TspProblem,
     opts: &AppOptions,
-    progress_tx: Option<mpsc::Sender<progress::ProgressMessage>>,
-    init_tour: Option<&[usize]>,
-) -> Result<Solution, String> {
+) -> Result<(), String> {
     if matches!(solver, Solvers::BellmanKarp | Solvers::BranchBound)
         && problem.cities.len() > EXACT_MAX_CITIES
     {
@@ -2059,6 +2214,29 @@ pub fn solve_with_context(
             problem.cities.len()
         ));
     }
+    if matches!(solver, Solvers::GuidedLocalSearch) {
+        let gls = opts.gls.as_ref().cloned().unwrap_or_default();
+        gls.validate()?;
+        if problem.cities.len() > gls.max_cities {
+            return Err(format!(
+                "guided_local_search is limited to {} cities (got {}); \
+                 raise `--gls_max_cities` or use a larger-instance solver",
+                gls.max_cities,
+                problem.cities.len()
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub fn solve_with_context(
+    solver: Solvers,
+    problem: &TspProblem,
+    opts: &AppOptions,
+    progress_tx: Option<mpsc::Sender<progress::ProgressMessage>>,
+    init_tour: Option<&[usize]>,
+) -> Result<Solution, String> {
+    preflight_solver_size(solver, problem, opts)?;
     let tx = progress_tx.as_ref();
     let h = opts.heuristic.as_ref().cloned().unwrap_or_default();
     h.validate()?;
@@ -2105,6 +2283,10 @@ pub fn solve_with_context(
         }
         Solvers::GravitationalSearch => gravitational_search::solve(problem, &h, tx, init_tour),
         Solvers::GreedyEdge => greedy_edge::solve(problem, &h, tx, init_tour),
+        Solvers::GuidedLocalSearch => {
+            let gls = opts.gls.as_ref().cloned().unwrap_or_default();
+            guided_local_search::solve(problem, &gls, tx, init_tour)
+        }
         Solvers::Insertion => {
             let insertion = opts.insertion.as_ref().cloned().unwrap_or_default();
             insertion.validate()?;
@@ -2398,6 +2580,7 @@ mod tests {
             insertion: None,
             som: None,
             aco: None,
+            gls: None,
             heuristic: None,
         };
         drop(a);
@@ -3121,6 +3304,85 @@ mod tests {
             "the error should name the flag, got: {err}"
         );
         assert_eq!(opts.num_ants, 12);
+    }
+
+    #[test]
+    fn gls_options_validate_rejects_invalid_alpha() {
+        for alpha in [-1.0, 0.0, f32::NAN, f32::INFINITY, 1.1] {
+            let opts = GlsOptions {
+                alpha,
+                ..GlsOptions::default()
+            };
+            assert!(opts.validate().is_err(), "alpha {alpha} must be rejected");
+        }
+        for alpha in [0.3, 1.0] {
+            let opts = GlsOptions {
+                alpha,
+                ..GlsOptions::default()
+            };
+            assert!(opts.validate().is_ok(), "alpha {alpha} must be accepted");
+        }
+    }
+
+    #[test]
+    fn gls_options_validate_requires_a_termination_condition() {
+        let no_termination = GlsOptions {
+            heuristic: HeuristicOptions {
+                epochs: 0,
+                stagnation_epochs: 0,
+                ..GlsOptions::default().heuristic
+            },
+            ..GlsOptions::default()
+        };
+        assert!(no_termination.validate().is_err());
+
+        let stagnation_only = GlsOptions {
+            heuristic: HeuristicOptions {
+                epochs: 0,
+                stagnation_epochs: 1,
+                ..GlsOptions::default().heuristic
+            },
+            ..GlsOptions::default()
+        };
+        assert!(stagnation_only.validate().is_ok());
+    }
+
+    #[test]
+    fn gls_options_from_cli_preserves_the_1000_epoch_default() {
+        use clap::{Arg, ArgAction, Command};
+        let cmd = Command::new("t")
+            .arg(Arg::new("epochs").long("epochs").action(ArgAction::Set))
+            .arg(
+                Arg::new("stagnation_epochs")
+                    .long("stagnation_epochs")
+                    .action(ArgAction::Set),
+            )
+            .arg(
+                Arg::new("platoo_epochs")
+                    .long("plateau_epochs")
+                    .action(ArgAction::Set),
+            )
+            .arg(
+                Arg::new("n_nearest")
+                    .long("n_nearest")
+                    .action(ArgAction::Set),
+            )
+            .arg(
+                Arg::new("verbose")
+                    .long("verbose")
+                    .action(ArgAction::SetTrue),
+            )
+            .arg(Arg::new("alpha").long("alpha").action(ArgAction::Set))
+            .arg(
+                Arg::new("gls_max_cities")
+                    .long("gls_max_cities")
+                    .action(ArgAction::Set),
+            );
+        let args = cmd.get_matches_from(["t"]);
+        let opts = GlsOptions::from_cli(&args).unwrap();
+        assert_eq!(opts.heuristic.epochs, 1_000);
+        assert_eq!(opts.heuristic.stagnation_epochs, 200);
+        assert_eq!(opts.max_cities, GLS_DEFAULT_MAX_CITIES);
     }
 
     fn fourier_cli_command() -> clap::Command {

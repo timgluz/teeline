@@ -157,9 +157,12 @@ Implementation plan: [plans/guided-local-search.md](plans/guided-local-search.md
 - **EXPLICIT matrices need no special penalty handling.** A dense city-pair array works
   uniformly for every `DistanceSource` backend, unlike the `is_coordinate_metric()` branch in
   `two_opt`.
-- **The dense penalty array needs a hard size cap.** It is O(n²) memory; the implementation
-  caps the instance at `GLS_MAX_CITIES = 10_000` (400 MB of penalty counts) and rejects a
-  larger problem before allocating.
+- **The dense penalty array needs a good default size cap, overridable for faster hardware.**
+  It is O(n²) memory, but the real limit is the O(n³) initial pass from an NN seed. The
+  implementation defaults `max_cities` to 2,000 (16 MB of penalty counts) and rejects a larger
+  problem before allocating. It is exposed through the CLI and TOML with no upper bound, so a
+  user with a 128 GB machine can raise it; larger values scale as n² memory and take longer.
+  The API and WASM keep the default because the API is shared.
 
 ## Review trail
 

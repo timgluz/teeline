@@ -54,6 +54,11 @@ pub fn run_pipeline_stages(stages: &[PipelineStage]) -> Result<Vec<StageOutcome>
     if stages.is_empty() {
         return Err("pipeline has no stages".into());
     }
+    // Preflight every stage before running the seed: a stage that will be rejected
+    // should not let an earlier stage do work whose output is discarded.
+    for stage in stages {
+        super::preflight_solver_size(stage.solver, &stage.problem, &stage.options)?;
+    }
     let mut seed: Option<Vec<usize>> = None;
     let mut outcomes = Vec::with_capacity(stages.len());
     for stage in stages {
@@ -244,6 +249,32 @@ mod tests {
 
         assert!(run_pipeline_stages(&stages).is_err());
         assert!(run_pipeline(&stages).is_err());
+    }
+
+    #[test]
+    fn test_pipeline_preflights_gls_size_before_running_the_seed() {
+        let cities = small_cities();
+        let dm = distance_matrix::from_cities(&cities);
+        let problem = TspProblem::new(cities, dm);
+        let gls_options = AppOptions {
+            gls: Some(crate::tsp::GlsOptions {
+                max_cities: 4,
+                ..crate::tsp::GlsOptions::default()
+            }),
+            ..AppOptions::default()
+        };
+        let stages = [
+            make_stage(Solvers::NearestNeighbor, problem.clone()),
+            PipelineStage::new(Solvers::GuidedLocalSearch, gls_options, problem, None),
+        ];
+        let err = match run_pipeline_stages(&stages) {
+            Ok(_) => panic!("the GLS size guard must reject the pipeline before the seed"),
+            Err(err) => err,
+        };
+        assert!(
+            err.contains("4 cities"),
+            "the GLS size guard must fire before the NN seed, got: {err}"
+        );
     }
 
     #[test]
