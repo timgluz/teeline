@@ -10,9 +10,9 @@ use std::sync::mpsc;
 
 use teeline::tsp::progress::ProgressMessage;
 use teeline::tsp::{
-    AcoOptions, CSOptions, FPAOptions, FourierOptions, HeuristicOptions, SOMOptions, TspProblem,
-    ant_colony, cuckoo_search, distance_matrix, flower_pollination, fourier, gravitational_search,
-    kdtree, particle_swarm, som, tabu_search,
+    AcoOptions, CSOptions, FPAOptions, FourierOptions, HeuristicOptions, SOMOptions, TabuOptions,
+    TspProblem, ant_colony, cuckoo_search, distance_matrix, flower_pollination, fourier,
+    gravitational_search, kdtree, particle_swarm, som, tabu_search,
 };
 
 fn problem() -> TspProblem {
@@ -206,17 +206,53 @@ fn ant_colony_stops_on_stagnation() {
     });
 }
 
+fn last_epoch(rx: &mpsc::Receiver<ProgressMessage>) -> usize {
+    rx.try_iter()
+        .filter_map(|message| match message {
+            ProgressMessage::EpochUpdate(epoch) => Some(epoch),
+            _ => None,
+        })
+        .last()
+        .unwrap_or(0)
+}
+
 #[test]
 fn tabu_search_stops_on_stagnation() {
     let problem = problem();
-    assert_limit_bounds_epochs("tabu", |tx, limit| {
-        let opts = HeuristicOptions {
+
+    let tight = TabuOptions {
+        heuristic: HeuristicOptions {
             epochs: CAP,
-            stagnation_epochs: limit,
+            stagnation_epochs: LIMIT,
             ..HeuristicOptions::default()
-        };
-        tabu_search::solve(&problem, &opts, Some(tx), None)
-    });
+        },
+        max_seconds: 0.0,
+    };
+    let (tx, rx) = mpsc::channel();
+    let _ = tabu_search::solve(&problem, &tight, Some(&tx), None);
+    drop(tx);
+    let tight_epochs = last_epoch(&rx);
+    assert!(
+        tight_epochs < CAP / 10,
+        "a stagnation limit of {LIMIT} should stop the run far short of the {CAP} cap; ran {tight_epochs}"
+    );
+
+    let capped = TabuOptions {
+        heuristic: HeuristicOptions {
+            epochs: CAP,
+            stagnation_epochs: 0,
+            ..HeuristicOptions::default()
+        },
+        max_seconds: 0.0,
+    };
+    let (tx, rx) = mpsc::channel();
+    let _ = tabu_search::solve(&problem, &capped, Some(&tx), None);
+    drop(tx);
+    let capped_epochs = last_epoch(&rx);
+    assert_eq!(
+        capped_epochs, CAP,
+        "a positive epochs cap should admit exactly that many iterations"
+    );
 }
 
 // --- Convergence actually firing -----------------------------------------------------------------
@@ -238,7 +274,7 @@ fn a_tight_limit_makes_every_solver_converge() {
         ..HeuristicOptions::default()
     };
 
-    // aco and tabu publish the epoch count, so their convergence is countable.
+    // aco publishes the epoch count, so its convergence is countable.
     let count = |rx: &mpsc::Receiver<ProgressMessage>| {
         rx.try_iter()
             .filter(|m| matches!(m, ProgressMessage::EpochUpdate(_)))
@@ -255,15 +291,6 @@ fn a_tight_limit_makes_every_solver_converge() {
     assert!(
         aco_epochs < CAP / 10,
         "aco with a limit of 1 must stop early, ran {aco_epochs}"
-    );
-
-    let (tx, rx) = mpsc::channel();
-    let _ = tabu_search::solve(&problem, &heuristic(1), Some(&tx), None);
-    drop(tx);
-    let tabu_epochs = count(&rx);
-    assert!(
-        tabu_epochs < CAP / 10,
-        "tabu with a limit of 1 must stop early, ran {tabu_epochs}"
     );
 
     // som and fourier have no per-epoch message; assert the tour is still complete when they converge.

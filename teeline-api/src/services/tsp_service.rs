@@ -8,13 +8,14 @@ use teeline::tsp::{
     AcoOptions, AppOptions, AspectScaling, CSOptions, DistanceBackend, DistanceType, FPAOptions,
     FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
     LKOptions, MemeticEaxOptions, SAOptions, SOMOptions, SfcCurveType, SfcOptions, Solvers,
-    TieBreaker, TspProblem, find_solver, solve_problem,
+    TabuOptions, TieBreaker, TspProblem, find_solver, solve_problem,
 };
 
 use super::TspSolverService;
 use crate::models::{
     request::{
-        HeuristicConfig, ParseRequest, PipelineRequest, SolveRequest, SolverConfigs, TspInput,
+        HeuristicConfig, ParseRequest, PipelineRequest, SolveRequest, SolverConfigs, TabuConfig,
+        TspInput,
     },
     response::{CityDto, ParseResponse, PipelineResponse, PipelineStageResult, SolveResponse},
 };
@@ -54,23 +55,57 @@ fn input_to_problem(input: &TspInput) -> Result<TspProblem, String> {
     }
 }
 
+fn is_tabu(solver_name: &str) -> bool {
+    matches!(solver_name, "tabu" | "tabu_search")
+}
+
+/// The API uses a shorter default than the 280-second CLI/benchmark budget. A pipeline can
+/// hold up to 20 stages and the service has no solve timeout, so an unbounded default would
+/// allow a request to run for over an hour.
+fn api_tabu_options(cfg: Option<&TabuConfig>) -> Result<TabuOptions, String> {
+    let mut tabu = TabuOptions {
+        max_seconds: 10.0,
+        ..TabuOptions::default()
+    };
+    if let Some(cfg) = cfg {
+        if let Some(h) = &cfg.heuristic {
+            tabu.heuristic = map_heuristic_onto(h, tabu.heuristic.clone());
+        }
+        if let Some(max_seconds) = cfg.max_seconds {
+            if !max_seconds.is_finite() || max_seconds <= 0.0 || max_seconds > 30.0 {
+                return Err(format!(
+                    "tabu.max_seconds must be in (0, 30] seconds (got {max_seconds})"
+                ));
+            }
+            tabu.max_seconds = max_seconds;
+        }
+    }
+    tabu.validate()?;
+    Ok(tabu)
+}
+
 fn make_app_options(
     solver_name: &str,
     configs: Option<&SolverConfigs>,
 ) -> Result<AppOptions, String> {
     let Some(cfg) = configs else {
+        if is_tabu(solver_name) {
+            return Ok(AppOptions {
+                tabu: Some(api_tabu_options(None)?),
+                ..AppOptions::default()
+            });
+        }
         return Ok(AppOptions::default());
     };
 
     // Top-level HeuristicOptions is used by solvers that don't embed their own:
-    // nn, 2opt, 3opt, or_opt, tabu_search, stochastic_hill, pso, gsa.
-    // SA/GA/CS/FPA/LK embed heuristic inside their own options structs.
+    // nn, 2opt, 3opt, or_opt, stochastic_hill, pso, gsa.
+    // SA/GA/CS/FPA/LK/GLS/tabu embed heuristic inside their own options structs.
     let heuristic: Option<HeuristicOptions> = match solver_name {
         "nn" | "nearest_neighbor" => cfg.nn.as_ref().and_then(|c| c.heuristic.as_ref()),
         "2opt" | "two_opt" => cfg.two_opt.as_ref().and_then(|c| c.heuristic.as_ref()),
         "3opt" | "three_opt" => cfg.three_opt.as_ref().and_then(|c| c.heuristic.as_ref()),
         "or_opt" | "or-opt" => cfg.or_opt.as_ref().and_then(|c| c.heuristic.as_ref()),
-        "tabu" | "tabu_search" => cfg.tabu.as_ref().and_then(|c| c.heuristic.as_ref()),
         "stochastic_hill" => cfg
             .stochastic_hill
             .as_ref()
@@ -319,6 +354,12 @@ fn make_app_options(
         None => None,
     };
 
+    let tabu = if is_tabu(solver_name) {
+        Some(api_tabu_options(cfg.tabu.as_ref())?)
+    } else {
+        None
+    };
+
     Ok(AppOptions {
         sa,
         ga,
@@ -332,6 +373,7 @@ fn make_app_options(
         som,
         aco,
         gls,
+        tabu,
         heuristic,
     })
 }
@@ -736,6 +778,7 @@ EOF
                     n_nearest: Some(7),
                     ..Default::default()
                 }),
+                max_seconds: Some(20.0),
             }),
             ..Default::default()
         };
@@ -743,8 +786,43 @@ EOF
         let via_alias = make_app_options("tabu", Some(&configs)).unwrap();
         let via_full_name = make_app_options("tabu_search", Some(&configs)).unwrap();
 
-        assert_eq!(via_alias.heuristic.as_ref().unwrap().n_nearest, 7);
-        assert_eq!(via_alias.heuristic, via_full_name.heuristic);
+        let tabu = via_alias.tabu.as_ref().unwrap();
+        assert_eq!(tabu.heuristic.n_nearest, 7);
+        assert_eq!(tabu.heuristic.epochs, 0);
+        assert!((tabu.max_seconds - 20.0).abs() < 1e-9);
+        assert_eq!(via_alias.tabu, via_full_name.tabu);
+    }
+
+    #[test]
+    fn test_make_app_options_tabu_without_configs_uses_api_default() {
+        let opts = make_app_options("tabu", None).unwrap();
+        let tabu = opts.tabu.expect("the API must set tabu options");
+        assert_eq!(tabu.heuristic.epochs, 0);
+        assert_eq!(tabu.heuristic.stagnation_epochs, 50_000);
+        assert!((tabu.max_seconds - 10.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_make_app_options_tabu_without_tabu_entry_uses_api_default() {
+        let opts = make_app_options("tabu", Some(&SolverConfigs::default())).unwrap();
+        assert!((opts.tabu.unwrap().max_seconds - 10.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_make_app_options_tabu_rejects_invalid_max_seconds() {
+        for max_seconds in [0.0, 31.0, f64::NAN] {
+            let configs = SolverConfigs {
+                tabu: Some(TabuConfig {
+                    max_seconds: Some(max_seconds),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            };
+            assert!(
+                make_app_options("tabu", Some(&configs)).is_err(),
+                "accepted {max_seconds}"
+            );
+        }
     }
 
     // AcoOptions::default() overrides epochs to 150 (vs the global HeuristicOptions default of

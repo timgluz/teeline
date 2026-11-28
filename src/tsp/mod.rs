@@ -176,10 +176,11 @@ impl Solvers {
         ]
     }
 
-    /// Deterministic local-search solvers: monotone hill-climbers that can only reach
-    /// solutions reachable from their starting tour. A better start always means a better end.
-    /// BranchBound is included because a NN tour seeds the initial upper bound, cutting
-    /// proof-of-optimality time from O(n!) toward practical runtimes on ≤20 cities.
+    /// Warm-started local-search solvers: monotone hill-climbers and tabu. A better start
+    /// means a better end for the monotone ones, and a cheaper starting region for tabu,
+    /// which accepts worsening moves but is still non-deterministic. BranchBound is included
+    /// because a NN tour seeds the initial upper bound, cutting proof-of-optimality time from
+    /// O(n!) toward practical runtimes on ≤20 cities.
     pub fn auto_expand_with_nn(&self) -> bool {
         matches!(
             self,
@@ -801,9 +802,9 @@ static SOLVER_LIST: [SolverInfo; 27] = [
         name: "Tabu Search",
         alias: "tabu_search",
         category: "Metaheuristic",
-        desc: "Local search with a memory structure to avoid revisiting solutions.",
-        complexity: "O(epochs \u{00b7} n)",
-        has_options: false,
+        desc: "2-opt tabu search with edge memory, best improvement, and new-best aspiration.",
+        complexity: "O(epochs \u{00b7} n^2)",
+        has_options: true,
         exact: false,
     },
     SolverInfo {
@@ -1737,6 +1738,130 @@ impl GlsOptions {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct TabuOptions {
+    pub heuristic: HeuristicOptions,
+    /// Wall-clock safety stop in seconds. `0` disables the deadline.
+    pub max_seconds: f64,
+}
+
+impl Default for TabuOptions {
+    fn default() -> Self {
+        TabuOptions {
+            // The full-neighbourhood scan needs a budget, not the generic 10k epoch cap.
+            // The plateau is the primary stop; the deadline is the guard below the 300 s
+            // benchmark budget.
+            heuristic: HeuristicOptions {
+                epochs: 0,
+                stagnation_epochs: 50_000,
+                platoo_epochs: 500,
+                n_nearest: 3,
+                verbose: false,
+            },
+            max_seconds: 280.0,
+        }
+    }
+}
+
+impl TabuOptions {
+    pub fn validate(&self) -> Result<(), String> {
+        self.heuristic.validate()?;
+        if !self.max_seconds.is_finite() || self.max_seconds < 0.0 {
+            return Err(format!(
+                "max_seconds must be a finite value >= 0 (got {})",
+                self.max_seconds
+            ));
+        }
+        if self.max_seconds > 1_000_000_000.0 {
+            return Err(format!(
+                "max_seconds must be <= 1e9 seconds (got {})",
+                self.max_seconds
+            ));
+        }
+        if self.heuristic.epochs == 0
+            && self.heuristic.stagnation_epochs == 0
+            && self.max_seconds == 0.0
+        {
+            return Err(
+                "epochs, stagnation_epochs, and max_seconds cannot all be 0; the run would never stop"
+                    .to_string(),
+            );
+        }
+        Ok(())
+    }
+
+    pub fn from_toml(table: &toml::Table) -> Result<Self, String> {
+        let mut tabu = TabuOptions::default();
+        for (k, v) in table.iter() {
+            match k.as_str() {
+                "epochs" => {
+                    tabu.heuristic.epochs = parse_nonneg_usize(v, "epochs")?;
+                }
+                "stagnation_epochs" => {
+                    tabu.heuristic.stagnation_epochs = parse_nonneg_usize(v, "stagnation_epochs")?;
+                }
+                "platoo_epochs" | "plateau_epochs" => {
+                    tabu.heuristic.platoo_epochs = parse_nonneg_usize(v, "platoo_epochs")?;
+                }
+                "n_nearest" => {
+                    tabu.heuristic.n_nearest = parse_nonneg_usize(v, "n_nearest")?;
+                }
+                "verbose" => {
+                    tabu.heuristic.verbose = v
+                        .as_bool()
+                        .ok_or_else(|| format!("config: `verbose` must be a bool, got {v}"))?;
+                }
+                "max_seconds" => {
+                    tabu.max_seconds = parse_f64(v, "max_seconds")?;
+                }
+                other => {
+                    return Err(format!(
+                        "config: unknown field `{other}` in [tabu] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, max_seconds"
+                    ));
+                }
+            }
+        }
+        tabu.validate()?;
+        Ok(tabu)
+    }
+
+    pub fn from_cli(args: &clap::ArgMatches) -> Result<Self, String> {
+        // Build from TabuOptions::default() field by field. HeuristicOptions::from_cli would
+        // seed the generic 10k epoch default and keep it through the struct update.
+        let mut tabu = TabuOptions::default();
+        if let Some(v) = args.get_one::<String>("epochs") {
+            tabu.heuristic.epochs = v
+                .parse()
+                .map_err(|_| format!("--epochs: invalid integer `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("stagnation_epochs") {
+            tabu.heuristic.stagnation_epochs = v
+                .parse()
+                .map_err(|_| format!("--stagnation_epochs: invalid integer `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("platoo_epochs") {
+            tabu.heuristic.platoo_epochs = v
+                .parse()
+                .map_err(|_| format!("--plateau_epochs: invalid integer `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("n_nearest") {
+            tabu.heuristic.n_nearest = v
+                .parse()
+                .map_err(|_| format!("--n-nearest: invalid integer `{v}`"))?;
+        }
+        if args.get_flag("verbose") {
+            tabu.heuristic.verbose = true;
+        }
+        if let Some(v) = args.get_one::<String>("max_seconds") {
+            tabu.max_seconds = v
+                .parse()
+                .map_err(|_| format!("--max-seconds: invalid float `{v}`"))?;
+        }
+        tabu.validate()?;
+        Ok(tabu)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct LKOptions {
     pub heuristic: HeuristicOptions,
     pub max_depth: usize,
@@ -2136,6 +2261,7 @@ pub struct AppOptions {
     pub som: Option<SOMOptions>,
     pub aco: Option<AcoOptions>,
     pub gls: Option<GlsOptions>,
+    pub tabu: Option<TabuOptions>,
     pub heuristic: Option<HeuristicOptions>,
 }
 
@@ -2148,6 +2274,12 @@ fn parse_f32(v: &toml::Value, name: &str) -> Result<f32, String> {
         .or_else(|| v.as_integer().map(|i| i as f64))
         .ok_or_else(|| format!("config: `{name}` must be a float, got {v}"))
         .map(|f| f as f32)
+}
+
+fn parse_f64(v: &toml::Value, name: &str) -> Result<f64, String> {
+    v.as_float()
+        .or_else(|| v.as_integer().map(|i| i as f64))
+        .ok_or_else(|| format!("config: `{name}` must be a float, got {v}"))
 }
 
 /// Parses a non-negative TOML integer into a `usize`. `toml::Value::as_integer()` returns
@@ -2311,7 +2443,11 @@ pub fn solve_with_context(
             simulated_annealing::solve(problem, &sa, tx, init_tour).0
         }
         Solvers::StochasticHill => stochastic_hill::solve(problem, &h, tx, init_tour),
-        Solvers::TabuSearch => tabu_search::solve(problem, &h, tx, init_tour),
+        Solvers::TabuSearch => {
+            let tabu = opts.tabu.as_ref().cloned().unwrap_or_default();
+            tabu.validate()?;
+            tabu_search::solve(problem, &tabu, tx, init_tour)
+        }
         Solvers::OrOpt => or_opt::solve(problem, &h, tx, init_tour),
         Solvers::ThreeOpt => three_opt::solve(problem, &h, tx, init_tour),
         Solvers::TwoOpt => two_opt::solve(problem, &h, tx, init_tour),
@@ -2567,6 +2703,43 @@ mod tests {
     }
 
     #[test]
+    fn test_tabu_options_defaults() {
+        let options = TabuOptions::default();
+        assert_eq!(options.heuristic.epochs, 0);
+        assert_eq!(options.heuristic.stagnation_epochs, 50_000);
+        assert!((options.max_seconds - 280.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_tabu_options_rejects_invalid_time_and_no_stop() {
+        for bad in [-1.0, f64::NAN, f64::INFINITY, 1e20] {
+            let mut options = TabuOptions::default();
+            options.max_seconds = bad;
+            assert!(options.validate().is_err(), "accepted {bad}");
+        }
+        let no_stop = TabuOptions {
+            heuristic: HeuristicOptions {
+                epochs: 0,
+                stagnation_epochs: 0,
+                ..HeuristicOptions::default()
+            },
+            max_seconds: 0.0,
+        };
+        assert!(no_stop.validate().is_err());
+    }
+
+    #[test]
+    fn test_tabu_options_from_toml() {
+        let table: toml::Table = "epochs = 500\nstagnation_epochs = 100\nmax_seconds = 12.5\n"
+            .parse()
+            .unwrap();
+        let options = TabuOptions::from_toml(&table).unwrap();
+        assert_eq!(options.heuristic.epochs, 500);
+        assert_eq!(options.heuristic.stagnation_epochs, 100);
+        assert!((options.max_seconds - 12.5).abs() < 1e-9);
+    }
+
+    #[test]
     fn test_app_options_has_no_flat_epoch_fields() {
         let a = AppOptions {
             sa: None,
@@ -2581,6 +2754,7 @@ mod tests {
             som: None,
             aco: None,
             gls: None,
+            tabu: None,
             heuristic: None,
         };
         drop(a);

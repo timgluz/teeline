@@ -10,7 +10,7 @@ use teeline::tsp::comparison;
 use teeline::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, DistanceType, EaxStrategy, FPAOptions,
     FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
-    MemeticEaxOptions, SAOptions, SfcOptions, Solvers, TspProblem, kdtree::KDPoint,
+    MemeticEaxOptions, SAOptions, SfcOptions, Solvers, TabuOptions, TspProblem, kdtree::KDPoint,
 };
 
 struct Component;
@@ -137,6 +137,16 @@ fn build_opts(solver: Solvers, o: &SolveOptions) -> Result<AppOptions, String> {
             gls: Some(GlsOptions::default()),
             ..AppOptions::default()
         },
+        Solvers::TabuSearch => {
+            let mut tabu = TabuOptions::default();
+            tabu.heuristic.epochs = o.epochs as usize;
+            // A browser solve must not block for the 280 s benchmark budget.
+            tabu.max_seconds = 5.0;
+            AppOptions {
+                tabu: Some(tabu),
+                ..AppOptions::default()
+            }
+        }
         _ => AppOptions {
             heuristic: Some(heuristic),
             ..AppOptions::default()
@@ -320,8 +330,8 @@ fn params_for_solver(solver: Solvers) -> Vec<ParamSpec> {
         | Solvers::ThreeOpt
         | Solvers::GravitationalSearch
         | Solvers::ParticleSwarmOptimization
-        | Solvers::TabuSearch
         | Solvers::StochasticHill => shared_heuristic_params(),
+        Solvers::TabuSearch => vec![pi("epochs", "Epochs (0 = until stagnation or 5 s)", 0.0)],
         Solvers::MemeticEax => {
             let mut v = vec![pi("epochs", "Epochs", 1.0)];
             v.push(pi("eaxPopSize", "Population size", 2.0));

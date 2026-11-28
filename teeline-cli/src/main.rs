@@ -38,7 +38,7 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
         use teeline::tsp::{
             AcoOptions, CSOptions, FPAOptions, FourierOptions, GAOptions, GlsOptions,
             HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
-            SfcOptions,
+            SfcOptions, TabuOptions,
         };
         match self.solver {
             Solvers::AntColony => {
@@ -46,6 +46,9 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
             }
             Solvers::GuidedLocalSearch => {
                 base.gls = Some(GlsOptions::from_cli(self.args)?);
+            }
+            Solvers::TabuSearch => {
+                base.tabu = Some(TabuOptions::from_cli(self.args)?);
             }
             Solvers::SimulatedAnnealing => {
                 base.sa = Some(SAOptions::from_cli(self.args)?);
@@ -104,7 +107,7 @@ fn build_cli() -> Command {
 
     let solve_cmd = Command::new("solve")
         .about(
-            "Solve a TSP instance. Deterministic solvers (2opt, 3opt, tabu, lk, gls) auto-expand to \
+            "Solve a TSP instance. Warm-started solvers (2opt, 3opt, tabu, lk, gls) auto-expand to \
                 pipeline(nn, solver); stochastic solvers (sa, ga, pso, cs, fpa, stochastic_hill, aco) \
                 auto-expand to pipeline(shuffle, solver).",
         )
@@ -250,6 +253,12 @@ fn tuning_args() -> Vec<Arg> {
                  (honoured by: ga, pso, cs, fpa, gsa, sa, aco, som, tabu; for fourier it counts \
                  harmonic stages, not epochs, and has no effect at or above --k-max minus one)",
             )
+            .required(false),
+        Arg::new("max_seconds")
+            .long("max-seconds")
+            .value_name("SECONDS")
+            .help("tabu: wall-clock deadline in seconds; 0 disables it (default 280)")
+            .action(ArgAction::Set)
             .required(false),
         // The misspelled spelling is kept as a hidden alias so existing scripts and CI keep
         // working; the correctly-spelled flag is what help documents.
@@ -982,6 +991,43 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn test_tabu_options_defaults_from_cli() {
+        let args = options_cmd().get_matches_from(["test", "tabu"]);
+        let opts = solver_options_from_args(&args, Solvers::TabuSearch);
+        let tabu = opts.tabu.expect("tabu options");
+        assert_eq!(tabu.heuristic.epochs, 0);
+        assert_eq!(tabu.heuristic.stagnation_epochs, 50_000);
+        assert!((tabu.max_seconds - 280.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_tabu_options_parse_cli_values() {
+        let args = options_cmd().get_matches_from([
+            "test",
+            "tabu",
+            "--epochs",
+            "500",
+            "--stagnation_epochs",
+            "100",
+            "--max-seconds",
+            "12.5",
+        ]);
+        let opts = solver_options_from_args(&args, Solvers::TabuSearch);
+        let tabu = opts.tabu.expect("tabu options");
+        assert_eq!(tabu.heuristic.epochs, 500);
+        assert_eq!(tabu.heuristic.stagnation_epochs, 100);
+        assert!((tabu.max_seconds - 12.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_tabu_options_invalid_max_seconds_errors() {
+        let args = options_cmd().get_matches_from(["test", "tabu", "--max-seconds", "bad"]);
+        let result =
+            CliArgsProvider::new(&args, Solvers::TabuSearch).provide(AppOptions::default());
+        assert!(result.is_err(), "expected Err for --max-seconds bad");
     }
 
     #[test]

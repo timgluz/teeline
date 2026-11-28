@@ -8,8 +8,8 @@ use std::path::Path;
 use teeline::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, FPAOptions, FourierOptions, GAOptions,
     HeuristicOptions, LKOptions, MemeticEaxOptions, SAOptions, SOMOptions, SfcOptions, Solvers,
-    TspProblem, branch_bound, fourier, kdtree::KDPoint, lin_kernighan, nearest_neighbor,
-    solve_problem, som, space_filling_curve, tsplib,
+    TabuOptions, TspProblem, branch_bound, fourier, kdtree::KDPoint, lin_kernighan,
+    nearest_neighbor, solve_problem, som, space_filling_curve, tsplib,
 };
 
 fn load(name: &str) -> tsplib::TspLibData {
@@ -226,6 +226,10 @@ fn every_registered_solver_returns_a_valid_tour_on_gr17() {
             children_per_pair: 2,
             stall_epochs: 2,
             seed: Some(1),
+            ..Default::default()
+        }),
+        tabu: Some(TabuOptions {
+            heuristic: heuristic.clone(),
             ..Default::default()
         }),
         heuristic: Some(heuristic),

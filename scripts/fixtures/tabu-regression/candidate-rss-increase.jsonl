@@ -1,0 +1,10 @@
+{"solver": "tabu", "dataset": "large1", "run": 1, "status": "ok", "tour_cost": 1100.0, "wall_s": 100.0, "peak_rss_kb": 102400, "config": "budget"}
+{"solver": "tabu", "dataset": "small1", "run": 1, "status": "ok", "tour_cost": 101.0, "wall_s": 10.0, "peak_rss_kb": 51200, "config": "budget"}
+{"solver": "tabu", "dataset": "large1", "run": 2, "status": "ok", "tour_cost": 1100.0, "wall_s": 100.0, "peak_rss_kb": 365568, "config": "budget"}
+{"solver": "tabu", "dataset": "small1", "run": 2, "status": "ok", "tour_cost": 101.0, "wall_s": 10.0, "peak_rss_kb": 51200, "config": "budget"}
+{"solver": "tabu", "dataset": "large1", "run": 3, "status": "ok", "tour_cost": 1100.0, "wall_s": 100.0, "peak_rss_kb": 102400, "config": "budget"}
+{"solver": "tabu", "dataset": "small1", "run": 3, "status": "ok", "tour_cost": 101.0, "wall_s": 10.0, "peak_rss_kb": 51200, "config": "budget"}
+{"solver": "tabu", "dataset": "large1", "run": 4, "status": "ok", "tour_cost": 1100.0, "wall_s": 100.0, "peak_rss_kb": 102400, "config": "budget"}
+{"solver": "tabu", "dataset": "small1", "run": 4, "status": "ok", "tour_cost": 101.0, "wall_s": 10.0, "peak_rss_kb": 51200, "config": "budget"}
+{"solver": "tabu", "dataset": "large1", "run": 5, "status": "ok", "tour_cost": 1100.0, "wall_s": 100.0, "peak_rss_kb": 102400, "config": "budget"}
+{"solver": "tabu", "dataset": "small1", "run": 5, "status": "ok", "tour_cost": 101.0, "wall_s": 10.0, "peak_rss_kb": 51200, "config": "budget"}

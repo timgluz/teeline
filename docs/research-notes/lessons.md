@@ -135,3 +135,15 @@ went unnoticed until the reviewer read the code against the tree.
 is about (the city pair, the edge), not by the index in the current solution. Then check that
 a tour move does not silently reassign the state. In Teeline, city IDs and dense positions are
 different spaces, so convert through `IdIndex` rather than assuming they are equal.
+
+## 14. Do not set an acceptance bar around an unverified sibling solver
+
+The GLS research note used "quality around tabu" as its bar and cited the old `tabu_search`
+numbers. That implementation was a random-swap hill climber, not the 2-opt tabu search the
+page described, so the bar was far weaker than the literature baseline. GLS still cleared it
+in absolute terms, but the comparison was misleading.
+
+**Rule:** before using a sibling solver as a baseline, read its implementation and verify it
+matches its page and the cited algorithm. Measure the sibling on the same instances, or use a
+published baseline with a stated budget. A weak sibling makes every new solver look better
+than it is.
