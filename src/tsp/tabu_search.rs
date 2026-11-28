@@ -804,4 +804,54 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn degenerate_instances_return_valid_finite_tours() {
+        let cases = [
+            (
+                "square",
+                kdtree::build_points(&[
+                    vec![0.0, 0.0],
+                    vec![1.0, 0.0],
+                    vec![1.0, 1.0],
+                    vec![0.0, 1.0],
+                ]),
+            ),
+            (
+                "duplicates",
+                kdtree::build_points(&[
+                    vec![0.0, 0.0],
+                    vec![0.0, 0.0],
+                    vec![1.0, 0.0],
+                    vec![1.0, 0.0],
+                    vec![0.0, 1.0],
+                    vec![0.0, 1.0],
+                ]),
+            ),
+            (
+                "collinear",
+                kdtree::build_points(&[
+                    vec![0.0, 0.0],
+                    vec![1.0, 0.0],
+                    vec![2.0, 0.0],
+                    vec![3.0, 0.0],
+                    vec![4.0, 0.0],
+                    vec![5.0, 0.0],
+                ]),
+            ),
+        ];
+        for (name, cities) in cases {
+            let dm = distance_matrix::from_cities(&cities);
+            let problem = TspProblem::new(cities.clone(), dm);
+            let solution = solve(&problem, &opts(50, 0, 0.0), None, None);
+            assert!(solution.total.is_finite(), "{name}: non-finite cost");
+            let mut visited = solution.route().to_vec();
+            visited.sort_unstable();
+            assert_eq!(
+                visited,
+                cities.iter().map(|city| city.id).collect::<Vec<_>>(),
+                "{name}: invalid tour"
+            );
+        }
+    }
 }
