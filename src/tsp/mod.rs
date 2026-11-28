@@ -2202,7 +2202,7 @@ pub fn solve_with_context(
     if matches!(solver, Solvers::GuidedLocalSearch) && problem.cities.len() > GLS_MAX_CITIES {
         return Err(format!(
             "guided_local_search is limited to {GLS_MAX_CITIES} cities (got {}); \
-             the O(n^2) penalty array would exceed the memory bound",
+             the O(n^3) penalized 2-opt pass would take too long on larger instances",
             problem.cities.len()
         ));
     }
