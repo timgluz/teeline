@@ -12,10 +12,11 @@
 /// because solution quality depends on runtime epochs.
 use std::path::Path;
 use teeline::tsp::{
-    AppOptions, CSOptions, FPAOptions, GAOptions, HeuristicOptions, SAOptions, Solvers, TspProblem,
-    bellman_karp, branch_bound, cuckoo_search, distance_matrix, flower_pollination,
-    genetic_algorithm, gravitational_search, kdtree, nearest_neighbor, particle_swarm,
-    simulated_annealing, solve_with_context, stochastic_hill, tabu_search, tsplib, two_opt,
+    AppOptions, CSOptions, FPAOptions, GAOptions, HeuristicOptions, SAOptions, Solvers,
+    TabuOptions, TspProblem, bellman_karp, branch_bound, cuckoo_search, distance_matrix,
+    flower_pollination, genetic_algorithm, gravitational_search, kdtree, nearest_neighbor,
+    particle_swarm, simulated_annealing, solve_with_context, stochastic_hill, tabu_search, tsplib,
+    two_opt,
 };
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -149,7 +150,14 @@ fn two_opt_tour_within_50pct_of_optimal_berlin52() {
 #[test]
 fn tabu_search_valid_tour_berlin52() {
     let cities = load_berlin52();
-    let tour = tabu_search::solve(&make_problem(&cities), &stochastic_options(500), None, None);
+    let opts = TabuOptions {
+        heuristic: HeuristicOptions {
+            epochs: 500,
+            ..HeuristicOptions::default()
+        },
+        ..TabuOptions::default()
+    };
+    let tour = tabu_search::solve(&make_problem(&cities), &opts, None, None);
 
     assert!(
         is_valid_tour(tour.route(), &cities),

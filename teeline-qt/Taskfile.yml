@@ -6,6 +6,9 @@ vars:
   BIN_RELEASE: "./target/release/teeline-qt"
 
 env:
+  # cxx-qt checks QMAKE before searching PATH. Set it explicitly so the root
+  # `task qt:*` include works even when the included PATH is not overridden.
+  QMAKE: "{{.QT_PREFIX}}/bin/qmake"
   PATH: "{{.QT_PREFIX}}/bin:{{.PATH}}"
   LD_LIBRARY_PATH: "{{.QT_PREFIX}}/lib:{{.LD_LIBRARY_PATH}}"
 

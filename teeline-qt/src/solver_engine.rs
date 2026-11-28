@@ -7,7 +7,7 @@ use qtbridge::{QmlObject, qobject};
 use serde_json::json;
 use teeline::tsp::{
     self, AcoOptions, AppOptions, CSOptions, DistanceBackend, FPAOptions, GAOptions,
-    HeuristicOptions, SAOptions, Solvers,
+    HeuristicOptions, SAOptions, Solvers, TabuOptions,
     kdtree::KDPoint,
     pipeline::{PipelineStage, run_pipeline},
     progress::ProgressMessage,
@@ -466,6 +466,10 @@ fn get_usize(v: &serde_json::Value, key: &str, default: usize) -> usize {
         .unwrap_or(default)
 }
 
+fn get_f64(v: &serde_json::Value, key: &str, default: f64) -> f64 {
+    v.get(key).and_then(|x| x.as_f64()).unwrap_or(default)
+}
+
 fn build_heuristic(v: &serde_json::Value) -> HeuristicOptions {
     let def = HeuristicOptions::default();
     HeuristicOptions {
@@ -534,6 +538,26 @@ fn build_app_options(alias: &str, json: &str) -> AppOptions {
                         "mutation_probability",
                         def.mutation_probability,
                     ),
+                }),
+                ..AppOptions::default()
+            }
+        }
+        "tabu" | "tabu_search" => {
+            let def = TabuOptions::default();
+            AppOptions {
+                tabu: Some(TabuOptions {
+                    heuristic: HeuristicOptions {
+                        epochs: get_usize(&v, "epochs", def.heuristic.epochs),
+                        stagnation_epochs: get_usize(
+                            &v,
+                            "stagnation_epochs",
+                            def.heuristic.stagnation_epochs,
+                        ),
+                        platoo_epochs: get_usize(&v, "platoo_epochs", def.heuristic.platoo_epochs),
+                        n_nearest: get_usize(&v, "n_nearest", def.heuristic.n_nearest),
+                        verbose: false,
+                    },
+                    max_seconds: get_f64(&v, "max_seconds", def.max_seconds),
                 }),
                 ..AppOptions::default()
             }

@@ -68,7 +68,7 @@ export const SOLVER_META: Record<string, SolverMeta> = {
   },
   lk: { id: 'lk', name: 'Lin-Kernighan', complexity: 'O(epochs · n²)' },
   sa: { id: 'sa', name: 'Simulated Annealing', complexity: 'O(epochs · n)' },
-  tabu: { id: 'tabu', name: 'Tabu Search', complexity: 'O(epochs · n)' },
+  tabu: { id: 'tabu', name: 'Tabu Search', complexity: 'O(iterations * n²)' },
   ga: {
     id: 'ga',
     name: 'Genetic Algorithm',

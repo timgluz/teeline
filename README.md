@@ -288,7 +288,8 @@ Auto-expansion strategy depends on the solver type:
 
 | Solver type | Auto-expands to | Why |
 | --- | --- | --- |
-| **Deterministic local search** (2opt, 3opt, tabu, or_opt, lk, branch_bound) | `pipeline(nn, solver)` | Monotone hill-climbers (and B&B's upper bound) benefit from a good start |
+| **Warm-started local search** (2opt, 3opt, or_opt, lk, branch_bound) | `pipeline(nn, solver)` | Monotone hill-climbers (and B&B's upper bound) benefit from a good start |
+| **Tabu search** (tabu) | `pipeline(nn, tabu_search)` | Accepts worsening moves, but the NN start is still a cheaper region to explore |
 | **Deterministic decomposition** (popmusic) | `pipeline(nn, popmusic)` | Its exact window DP only improves an existing tour; NN supplies the starting tour |
 | **Stochastic** (sa, stochastic_hill, ga, pso, cs, fpa, gsa, fourier, aco) | `pipeline(shuffle, solver)` | Temperature/diversity schedules are calibrated for cold starts; NN start constrains early exploration |
 | **Constructive** (nn, christofides, greedy_edge, insertion, sfc, bhk) | no expansion | They build a tour from scratch |
@@ -467,7 +468,7 @@ Rust checks always run (Rust toolchain is assumed). The others are skipped silen
 mise install
 ```
 
-The `qt:` namespace proxies into `teeline-qt/Taskfile.yml` (requires Qt 6 at `~/Qt/6.11.1/gcc_64`):
+The `qt:` namespace proxies into `teeline-qt/Taskfile.yml` (requires Qt 6 at `~/Qt/6.11.1/gcc_64`; the Taskfile sets `QMAKE`, so a direct `cargo build` in `teeline-qt/` needs it exported):
 
 ```bash
 task qt:build            # compile teeline-qt debug binary

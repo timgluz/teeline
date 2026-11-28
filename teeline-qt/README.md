@@ -13,12 +13,11 @@ Qt 6 / QML desktop GUI for the Teeline TSP solver. Provides live visualization o
 ## Build
 
 ```bash
-# from the teeline-qt/ directory
-cargo build           # debug
-cargo build --release # optimised
+# from the teeline-qt/ directory, with the Taskfile providing PATH and QMAKE
+task build
 
-# from the repo root (uses the manifest path)
-cargo build --manifest-path teeline-qt/Cargo.toml
+# or export QMAKE for a direct cargo build
+QMAKE="$HOME/Qt/6.11.1/gcc_64/bin/qmake" cargo build
 ```
 
 Or open `teeline-qt/` in Qt Creator and build from there.

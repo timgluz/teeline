@@ -9,7 +9,7 @@ pub struct HeuristicConfig {
     /// Stop after this many consecutive epochs without improvement; `0` means never stop early (the
     /// epoch cap still applies). Defaults to 0 (disabled), so omitting it changes nothing. Honoured by
     /// the solvers that read a `heuristic` block — `ga`, `pso`, `cs`, `fpa`, `gsa`, `sa`, `aco`,
-    /// `tabu`; solvers without one accept and ignore it. `som` and `fourier` take their own
+    /// and `tabu`'s own `TabuConfig`; solvers without one accept and ignore it. `som` and `fourier` take their own
     /// `stagnation_epochs` in `SomConfig` and `FourierConfig` (fourier counts harmonic stages).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stagnation_epochs: Option<usize>,
@@ -47,6 +47,9 @@ pub struct OrOptConfig {
 pub struct TabuConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub heuristic: Option<HeuristicConfig>,
+    /// Wall-clock deadline in seconds, in `(0, 30]`. Omitted means 10 seconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_seconds: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]

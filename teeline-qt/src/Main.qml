@@ -298,6 +298,7 @@ ApplicationWindow {
         readonly property var csDefaults:  ({ epochs: 10000, mutation_probability: 0.001 })
         readonly property var fpaDefaults: ({ epochs: 10000, mutation_probability: 0.001 })
         readonly property var acoDefaults: ({ epochs: 150, alpha: 1.0, beta: 2.0, evaporation_rate: 0.5, num_ants: 25 })
+        readonly property var tabuDefaults: ({ epochs: 0, max_seconds: 280 })
 
         property string selectedAlias: selectedSolver ? selectedSolver.alias : ""
         property bool isSA:  selectedAlias === "sa"  || selectedAlias === "simulated_annealing"
@@ -306,6 +307,7 @@ ApplicationWindow {
         property bool isCS:  selectedAlias === "cs"  || selectedAlias === "cuckoo_search"
         property bool isFPA: selectedAlias === "fpa" || selectedAlias === "flower_pollination"
         property bool isACO: selectedAlias === "aco" || selectedAlias === "ant_colony"
+        property bool isTabu: selectedAlias === "tabu" || selectedAlias === "tabu_search"
 
         // Reset fields to defaults whenever the selected solver changes
         onSelectedSolverChanged: {
@@ -315,11 +317,20 @@ ApplicationWindow {
             else if (isCS)  { epochsField.text = csDefaults.epochs.toString();  mpField2.text = csDefaults.mutation_probability.toString() }
             else if (isFPA) { epochsField.text = fpaDefaults.epochs.toString(); mpField2.text = fpaDefaults.mutation_probability.toString() }
             else if (isACO) { epochsField.text = acoDefaults.epochs.toString(); alphaField.text = acoDefaults.alpha.toString(); betaField.text = acoDefaults.beta.toString(); evapField.text = acoDefaults.evaporation_rate.toString(); antsField.text = acoDefaults.num_ants.toString() }
+            else if (isTabu) { epochsField.text = tabuDefaults.epochs.toString(); maxSecondsField.text = tabuDefaults.max_seconds.toString() }
         }
 
         function collectOpts() {
             if (!selectedSolver || !selectedSolver.hasOptions) return "{}"
-            var obj = { epochs: parseInt(epochsField.text) || 10000 }
+            var obj = {}
+            if (isTabu) {
+                var e = parseInt(epochsField.text)
+                obj.epochs = isNaN(e) ? 0 : e
+                obj.max_seconds = parseFloat(maxSecondsField.text)
+                if (isNaN(obj.max_seconds) || obj.max_seconds <= 0) obj.max_seconds = 280
+            } else {
+                obj.epochs = parseInt(epochsField.text) || 10000
+            }
             if (isSA) {
                 obj.cooling_rate    = parseFloat(crField.text)   || 0.0001
                 obj.min_temperature = parseFloat(minTField.text) || 0.001
@@ -342,7 +353,12 @@ ApplicationWindow {
 
         function hasError() {
             if (!selectedSolver || !selectedSolver.hasOptions) return false
-            if (isNaN(parseInt(epochsField.text)) || parseInt(epochsField.text) < 1) return true
+            if (isTabu) {
+                var e = parseInt(epochsField.text)
+                if (isNaN(e) || e < 0) return true
+                var ms = parseFloat(maxSecondsField.text)
+                if (isNaN(ms) || ms <= 0 || ms > 300) return true
+            } else if (isNaN(parseInt(epochsField.text)) || parseInt(epochsField.text) < 1) return true
             if (isSA) {
                 var cr = parseFloat(crField.text)
                 if (isNaN(cr) || cr <= 0 || cr >= 1) return true
@@ -545,10 +561,27 @@ ApplicationWindow {
                                     text: "10000"; placeholderText: "10000"
                                     color: acceptableInput ? theme.textDark : theme.inputError
                                     placeholderTextColor: theme.fieldPlaceholder
-                                    validator: IntValidator { bottom: 1; top: 10000000 }
+                                    validator: IntValidator { bottom: 0; top: 10000000 }
                                     background: Rectangle { color: theme.fieldBg; radius: 4; border.color: parent.activeFocus ? theme.accent : theme.fieldBorder; border.width: 1 }
                                 }
-                                Text { text: "Number of iterations the solver will run"; color: theme.textHint; font.pixelSize: 11 }
+                                Text { text: isTabu ? "0 = run until the time limit (tabu)" : "Number of iterations the solver will run"; color: theme.textHint; font.pixelSize: 11 }
+                            }
+
+                            // ── Tabu fields ───────────────────────────────────
+                            ColumnLayout {
+                                visible: isTabu
+                                spacing: 6; Layout.fillWidth: true
+                                Text { text: "Max seconds"; color: theme.textLabel; font.pixelSize: 13; font.bold: true }
+                                TextField {
+                                    id: maxSecondsField
+                                    Layout.preferredWidth: 220; font.pixelSize: 14
+                                    text: tabuDefaults.max_seconds.toString(); placeholderText: "280"
+                                    color: acceptableInput ? theme.textDark : theme.inputError
+                                    placeholderTextColor: theme.fieldPlaceholder
+                                    validator: DoubleValidator { bottom: 0.1; top: 300; notation: DoubleValidator.StandardNotation }
+                                    background: Rectangle { color: theme.fieldBg; radius: 4; border.color: parent.activeFocus ? theme.accent : theme.fieldBorder; border.width: 1 }
+                                }
+                                Text { text: "Wall-clock safety limit; the plateau stop is the primary stop"; color: theme.textHint; font.pixelSize: 11 }
                             }
 
                             // ── SA fields ─────────────────────────────────────

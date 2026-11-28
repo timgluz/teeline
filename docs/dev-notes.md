@@ -75,6 +75,17 @@ Playwright's `webServer` lifecycle (`Process from config.webServer exited early`
 set `env: { ASTRO_DEV_BACKGROUND: 'false' }` in `playwright.config.ts` — any truthy value
 suppresses the daemonize heuristic.
 
+### Qt build needs `QMAKE` (cxx-qt)
+
+`cxx-qt` discovers Qt through the `QMAKE` environment variable first, then
+`qmake6`/`qmake-qt5`/`qmake` on `PATH`. The repo Taskfiles set it to
+`~/Qt/6.11.1/gcc_64/bin/qmake`, so `task qt:check` works. A direct `cargo check`
+inside `teeline-qt/` still needs:
+
+```bash
+QMAKE="$HOME/Qt/6.11.1/gcc_64/bin/qmake" cargo check
+```
+
 ## Git & PR workflow
 
 - Branch off `master` as `type/short-description` (`fix/web-opt-tour-url`,

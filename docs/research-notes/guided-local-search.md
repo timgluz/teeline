@@ -198,3 +198,12 @@ numbers (0.00% to 4.95%, all under 300 s), with valid tour and no NaN as hard ch
 - Voudouris, *Guided local search for combinatorial optimisation problems*, PhD thesis,
   University of Essex, 1997.
 - Tsang, Mills & Ford, *Guided local search*, 2002 (α=0.3 recommendation).
+
+## Addendum (2026-11-28)
+
+The tabu figures used as this note's comparison bar came from the pre-rewrite
+`tabu_search`, a random-swap first-improvement hill climber with whole-tour memory. It was not
+the 2-opt tabu search described on the algorithm page. The GLS numbers above are unchanged and
+remain valid; the "far better than tabu" comparison should be read against that old
+implementation. The replacement is `openspec/changes/improve-tabu-search`, with its evidence in
+[`tabu-search.md`](tabu-search.md).

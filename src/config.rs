@@ -4,7 +4,7 @@ use std::str::FromStr;
 use crate::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, FPAOptions, FourierOptions, GAOptions,
     GlsOptions, HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
-    SOMOptions, SfcOptions, Solvers,
+    SOMOptions, SfcOptions, Solvers, TabuOptions,
 };
 
 /// Unifies CLI args and TOML tables as the same kind of options source.
@@ -14,7 +14,7 @@ pub trait AppOptionsProvider {
 }
 
 /// Applies recognised sub-tables from a `toml::Table` to the base `AppOptions`.
-/// Only `solver`, `sa`, `ga`, `cs`, `fpa`, `fourier`, `sfc`, `insertion`, `lk`, `som`, `aco`, `gls`, and `heuristic`
+/// Only `solver`, `sa`, `ga`, `cs`, `fpa`, `fourier`, `sfc`, `insertion`, `lk`, `som`, `aco`, `gls`, `tabu`, and `heuristic`
 /// are valid top-level keys.
 /// Returns `Err` on unknown keys or mis-typed sub-tables.
 pub struct TomlTableProvider<'a>(pub &'a toml::Table);
@@ -78,6 +78,10 @@ impl AppOptionsProvider for TomlTableProvider<'_> {
                     let t = value.as_table().ok_or("config: `gls` must be a table")?;
                     base.gls = Some(GlsOptions::from_toml(t)?);
                 }
+                "tabu" => {
+                    let t = value.as_table().ok_or("config: `tabu` must be a table")?;
+                    base.tabu = Some(TabuOptions::from_toml(t)?);
+                }
                 "heuristic" => {
                     let t = value
                         .as_table()
@@ -86,7 +90,7 @@ impl AppOptionsProvider for TomlTableProvider<'_> {
                 }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` — valid stage fields: solver, sa, ga, cs, fpa, fourier, sfc, insertion, lk, memetic_eax, som, aco, gls, heuristic"
+                        "config: unknown field `{other}` — valid stage fields: solver, sa, ga, cs, fpa, fourier, sfc, insertion, lk, memetic_eax, som, aco, gls, tabu, heuristic"
                     ));
                 }
             }
@@ -175,6 +179,7 @@ pub fn load_pipeline_config_with_backend(
             ("som", matches!(solver, Solvers::KohonenSom)),
             ("aco", matches!(solver, Solvers::AntColony)),
             ("gls", matches!(solver, Solvers::GuidedLocalSearch)),
+            ("tabu", matches!(solver, Solvers::TabuSearch)),
             (
                 "heuristic",
                 !matches!(
@@ -191,6 +196,7 @@ pub fn load_pipeline_config_with_backend(
                         | Solvers::KohonenSom
                         | Solvers::AntColony
                         | Solvers::GuidedLocalSearch
+                        | Solvers::TabuSearch
                 ),
             ),
         ] {
@@ -721,6 +727,43 @@ mod tests {
         let toml = "[[stage]]\nsolver = \"gls\"\n\n[stage.gls]\nalpha = 0.0\n";
         let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
         assert!(err.contains("alpha"), "got: {err}");
+    }
+
+    #[test]
+    fn test_toml_provider_tabu_sub_table_works() {
+        let table: toml::Table = toml::from_str(
+            "solver = \"tabu\"\n[tabu]\nepochs = 500\nstagnation_epochs = 100\nmax_seconds = 12.5",
+        )
+        .unwrap();
+        let opts = TomlTableProvider(&table)
+            .provide(AppOptions::default())
+            .unwrap();
+        let tabu = opts.tabu.unwrap();
+        assert_eq!(tabu.heuristic.epochs, 500);
+        assert_eq!(tabu.heuristic.stagnation_epochs, 100);
+        assert!((tabu.max_seconds - 12.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_load_pipeline_config_tabu_sub_table_on_nn_errors() {
+        let toml = "[[stage]]\nsolver = \"nn\"\n\n[stage.tabu]\nmax_seconds = 10\n";
+        let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
+        assert!(err.contains("tabu"), "got: {err}");
+    }
+
+    #[test]
+    fn test_load_pipeline_config_heuristic_sub_table_on_tabu_errors() {
+        // Tabu reads only opts.tabu at solve time, never opts.heuristic.
+        let toml = "[[stage]]\nsolver = \"tabu\"\n\n[stage.tabu]\nmax_seconds = 10\n\n[stage.heuristic]\nepochs = 500\n";
+        let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
+        assert!(err.contains("heuristic"), "got: {err}");
+    }
+
+    #[test]
+    fn test_load_pipeline_config_tabu_invalid_max_seconds_errors() {
+        let toml = "[[stage]]\nsolver = \"tabu\"\n\n[stage.tabu]\nmax_seconds = -1.0\n";
+        let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
+        assert!(err.contains("max_seconds"), "got: {err}");
     }
 
     #[test]
