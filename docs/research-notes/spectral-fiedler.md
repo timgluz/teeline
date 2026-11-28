@@ -14,6 +14,26 @@ A constructive heuristic: build a symmetric kNN affinity graph from the distance
 it self-tuning weights, compute a 2D embedding from the two smallest non-trivial eigenvectors
 of the symmetric normalized Laplacian, and sort cities by polar angle.
 
+## Research tree (retrospective)
+
+The tree the scout should have produced, with the evidence that pruned each branch:
+
+```text
+root: spectral ordering on a kNN graph, bar = beat nn on the Tier A set
+├─ B1 polar angle on the L_sym embedding
+│     prototype-prune: +68% berlin52, +367% a280 (nn +19%, +22%)
+├─ B2 1D Fiedler order
+│     prototype-prune: +130% to +350% on a280 and att532
+├─ B3 recursive Fiedler bisection
+│     prototype-prune: same range as B2
+├─ B4 strips or Hilbert curve in spectral coordinates
+│     prototype-prune: +130% to +350%; raw-coordinate versions +47% to +59%
+└─ B5 circular seriation on a thin annulus
+      promising, but scope-limited: 13.35 vs nn 17.21 on the annulus
+```
+
+The tree is what stops a later session from retrying B1 to B4 without new evidence.
+
 ## Quality probe (the decisive finding)
 
 A prototype with exact dense eigenvectors, union-kNN `k = 12`, self-tuning `sigma` with

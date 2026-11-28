@@ -112,3 +112,14 @@ the one that challenged the premise, and only then did a prototype settle it.
 **Rule:** ask at least two reviewers with different incentives (correctness, repo fit), and
 give a research model the explicit job of finding what the consensus missed. Then run the
 cheap experiment. Reviews find reasoning errors; only a prototype finds "the output is bad".
+
+## 12. Keep a research tree and prune early
+
+The scout explored variants but kept no pruned-branch record, so a later session could retry a
+readout that had already failed. A research tree with a cheapest falsifier per branch and a
+status (`unexplored`, `analytical-prune`, `prototype-prune`, `promising`, `settled`) makes the
+pruning explicit and stops the work from circling.
+
+**Rule:** build the tree before the prototype, prune analytically where possible, prototype
+the best branch first, and record why each other branch stopped. A pruned branch is not
+reopened without new evidence.

@@ -31,28 +31,33 @@ evidence, not implementation. You do not edit the repository.
 
 ## Process
 
-1. **Choose the cheapest implementation.** Dense eigenvectors, brute force, exhaustive
+1. **Take the recommended branch.** Read the research tree and evaluate the scout's first
+   branch. Do not rework a failed branch into a different idea; mark it `prototype-prune`
+   with the evidence and report the next branch to the scout.
+2. **Choose the cheapest implementation.** Dense eigenvectors, brute force, exhaustive
    enumeration, or a small Python/NumPy script are all fine when they answer the quality
    question. Use Rust only when the repo's distances or fixtures are needed.
-2. **Keep it out of the repo.** Put the prototype under
+3. **Keep it out of the repo.** Put the prototype under
    `/tmp/opencode/research/<algorithm>/` and record the path. Do not modify `src/`,
    `teeline-wasm/`, `teeline-api/`, `teeline-cli/`, or the benchmark files.
-3. **Measure the bar.** Run the real instances and the baselines from the acceptance bar.
+4. **Measure the bar.** Run the real instances and the baselines from the acceptance bar.
    Report tour cost, gap to a known optimum or to the baseline, runtime, and determinism.
-4. **Break it on purpose.** Include disconnected graphs, duplicate points, outliers, and
+5. **Break it on purpose.** Include disconnected graphs, duplicate points, outliers, and
    tiny `n`. Report whether the output stays valid or fails.
-5. **State the limits.** Say which part of the prototype is not the production algorithm and
+6. **State the limits.** Say which part of the prototype is not the production algorithm and
    which result would change with the real implementation.
-6. **Recommend.** `prototype-passes`, `prototype-fails`, or `needs-more-evidence`, with the
-   numbers that support it.
+7. **Update the tree.** Set the branch status and evidence, then recommend
+   `prototype-passes`, `prototype-fails`, or `needs-more-evidence` for that branch.
 
 ## Output format
 
+- **Branch evaluated** (the tree id and approach)
 - **Method** (what the prototype is, and what it is not)
 - **Script path** (under `/tmp/opencode/research/<algorithm>/`)
 - **Results table** (instance, baseline, prototype, gap, runtime, notes)
 - **Degenerate cases** (what was tested and what happened)
 - **Determinism** (number of runs and whether the output was identical)
+- **Tree update** (status, evidence, and the next branch)
 - **Limits** (what the production version would change)
 - **Recommendation** and the numbers behind it
 - **Recommended candidate state** (`accepted` / `hold` / `declined`)

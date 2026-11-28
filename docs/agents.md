@@ -59,8 +59,10 @@ Flow: `algorithm-scout` → `algorithm-prototyper` → `algorithm-reviewer` → 
 
 The shared workflow is
 [`.agents/skills/algorithm-research/SKILL.md`](../.agents/skills/algorithm-research/SKILL.md).
-The durable notes are in [`docs/research-notes/`](research-notes/README.md): every session
-leaves a per-algorithm note, and an accepted candidate also leaves an implementation plan in
+The scout records a research tree in the note; each branch carries a cheapest falsifier and a
+status, and a pruned branch is not reopened without new evidence. The durable notes are in
+[`docs/research-notes/`](research-notes/README.md): every session leaves a per-algorithm note,
+and an accepted candidate also leaves an implementation plan in
 `docs/research-notes/plans/`.
 
 ## OpenSpec and benchmarks
