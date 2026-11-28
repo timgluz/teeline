@@ -1,4 +1,4 @@
-// Metadata registry for the 23 interactive explainer pages. Only metadata
+// Metadata registry for the 24 interactive explainer pages. Only metadata
 // lives here — the components themselves must be statically imported
 // directly in [id]/explainer/index.astro, because Astro's client:* hydration
 // directives require the compiler to see a literal top-level `import`
@@ -150,6 +150,12 @@ export const EXPLAINER_META: Record<string, ExplainerMeta> = {
     description:
       'Interactive walkthrough of Memetic Edge Assembly Crossover: watch two tours decompose into alternating AB-cycles, apply an edge-set exchange, and patch the resulting subtours into a child that beats both parents.',
     backLabel: 'EAX',
+  },
+  popmusic: {
+    title: 'POPMUSIC — Interactive Explainer — Teeline',
+    description:
+      'Interactive walkthrough of POPMUSIC: watch a cyclic tour cut into fixed-endpoint windows, re-optimized exactly by a Held–Karp path DP, and see why a second, half-shifted scan is needed to repair seam crossings.',
+    backLabel: 'POPMUSIC',
   },
 }
 

@@ -4,7 +4,7 @@ name: "POPMUSIC"
 version: "1.0.1"
 typeBadge: "Heuristic — decomposition"
 description: "Decomposition template that re-optimizes short contiguous tour windows with fixed endpoints using an exact Held–Karp path DP, splicing improvements until a pass stops improving."
-hasExplainer: false
+hasExplainer: true
 ---
 
 # POPMUSIC
