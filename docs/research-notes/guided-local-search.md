@@ -1,6 +1,10 @@
 # Guided Local Search
 
-Issue: [#814](https://github.com/timgluz/teeline/issues/814). Status: accepted.
+Issue: [#814](https://github.com/timgluz/teeline/issues/814). Status: implemented.
+
+Shipped in [#817](https://github.com/timgluz/teeline/pull/817). Algorithm page:
+[guided-local-search](../algorithms/guided-local-search.md). Explainer follow-up:
+[#818](https://github.com/timgluz/teeline/issues/818).
 
 ## What was proposed
 
