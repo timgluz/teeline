@@ -60,12 +60,12 @@ None.
 
 ### Modified Capabilities
 
-- `web-explainers`: add POPMUSIC-specific requirements: the five-stage storyboard, the
-  pinned fixture and its invariants, pinned-endpoint windows, seam blindness at offset 0,
-  the half-shift repair, the tolerance guard and early stop, the scan-mode toggle, window
-  inspection, and the honest-statistics rule. The shared discoverability, accessibility,
-  responsive, reduced-motion, and determinism expectations already in the capability apply
-  unchanged.
+- `web-explainers`: add POPMUSIC-specific requirements: discoverability (route, docs CTA,
+  index link), the five-stage storyboard, the pinned fixture and its invariants,
+  pinned-endpoint windows, seam blindness at offset 0, the half-shift repair, the tolerance
+  guard and early stop, the scan-mode toggle, window inspection, and the honest-statistics
+  rule. The shared accessibility, responsive, reduced-motion, and determinism requirements
+  already in the capability apply unchanged.
 
 ## Impact
 
