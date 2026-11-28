@@ -22,7 +22,9 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 
 ### Accepted
 
-No candidates are currently accepted.
+| algorithm_id | algo family | state | short description | references | comments |
+| --- | --- | --- | --- | --- | --- |
+| `guided-local-search` | meta | accepted | Penalize frequently used edges to escape local optima. | [GLS](https://en.wikipedia.org/wiki/Guided_local_search) | Accepted 2026-11. Research: [guided-local-search.md](research-notes/guided-local-search.md). Prototype: 0.00% on berlin52/eil76, +0.18% kroA100, +1.86% a280, +4.95% dsj1000; deterministic; about 200 LOC over `two_opt_move`. Plan: [plans/guided-local-search.md](research-notes/plans/guided-local-search.md). |
 
 ### Proposed
 
@@ -33,7 +35,6 @@ No candidates are currently accepted.
 | `cpsat-tsp` | exact | proposed | OR-Tools CP-SAT circuit/MTZ formulation. | [OR-Tools](https://github.com/google/or-tools), [CP-SAT](https://developers.google.com/optimization/cp/cp_solver) | Best non-ML exact addition, but needs a Python/C++ sidecar or FFI and an ADR for the dependency. |
 | `dynasearch` | local | proposed | Dynamic-programming local search: applies the jointly optimal batch of independent 2-opt reversals in one pass. | [Potts & van de Velde 1995](https://research.utwente.nl/en/publications/dynasearch-interative-local-improvement-by-dynamic-programming-pa), [Congram et al. 2002](https://doi.org/10.1287/ijoc.14.1.52.7712) | Searches an exponential-size neighborhood in polynomial time, unlike single-move 2-opt/3-opt. Pure Rust, ~200 LOC; O(n²) per pass, best at n≤2000. |
 | `balas-simonetti-dp` | local/exact | proposed | Sliding-window bitmask DP: finds the best tour where each city moves at most k positions. | [Balas & Simonetti 2001](https://doi.org/10.1287/ijoc.13.1.56.9748) | Deterministic and linear-time in n (exponential in k); reuses BHK-style bitmask DP on any instance size and works on EXPLICIT matrices. k=6–10 is practical, but the state definition is fiddly. |
-| `guided-local-search` | meta | proposed | Penalize frequently used edges to escape local optima. | [GLS](https://en.wikipedia.org/wiki/Guided_local_search) | Strong TSP results but penalty/λ parameters need calibration; benchmark before adding another meta solver. |
 
 ### Hold
 

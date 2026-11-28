@@ -123,3 +123,15 @@ pruning explicit and stops the work from circling.
 **Rule:** build the tree before the prototype, prune analytically where possible, prototype
 the best branch first, and record why each other branch stopped. A pruned branch is not
 reopened without new evidence.
+
+## 13. Key penalty features by the semantic object, never the array index
+
+The GLS scout described the penalty array as "keyed by position". The feature is the edge, and
+a position key would leave the penalty behind when a 2-opt reversal moves the edge, so the
+escape mechanism would stop working. The prototype keyed by city pair, which is correct but
+went unnoticed until the reviewer read the code against the tree.
+
+**Rule:** when a metaheuristic attaches state to a feature, key it by the object the feature
+is about (the city pair, the edge), not by the index in the current solution. Then check that
+a tour move does not silently reassign the state. In Teeline, city IDs and dense positions are
+different spaces, so convert through `IdIndex` rather than assuming they are equal.
