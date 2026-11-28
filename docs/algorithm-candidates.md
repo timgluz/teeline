@@ -22,9 +22,7 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 
 ### Accepted
 
-| algorithm_id | algo family | state | short description | references | comments |
-| --- | --- | --- | --- | --- | --- |
-| `guided-local-search` | meta | accepted | Penalize frequently used edges to escape local optima. | [GLS](https://en.wikipedia.org/wiki/Guided_local_search) | Accepted 2026-11. Research: [guided-local-search.md](research-notes/guided-local-search.md). Prototype: 0.00% on berlin52/eil76, +0.18% kroA100, +1.86% a280, +4.95% dsj1000; deterministic; about 200 LOC over `two_opt_move`. Plan: [plans/guided-local-search.md](research-notes/plans/guided-local-search.md). |
+No candidates are currently accepted.
 
 ### Proposed
 
@@ -75,6 +73,7 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 | --- | --- | --- | --- | --- | --- |
 | `insertion-heuristics` | constructive | implemented | Nearest/farthest/cheapest insertion constructors. | [Rosenkrantz et al. 1977](https://doi.org/10.1137/0206041) | Shipped 2026-11 in [#794](https://github.com/timgluz/teeline/pull/794); docs [insertion](algorithms/insertion.md); tracking issue [#771](https://github.com/timgluz/teeline/issues/771) closed. One `insertion` solver with `--strategy` (default `farthest`) and three benchmark configs; deterministic, O(n²) for nearest/farthest, works on symmetric EXPLICIT matrices. |
 | `popmusic` | decomposition | implemented | Re-optimize short contiguous tour stretches of R cities with fixed endpoints until no stretch improves. | [Taillard & Helsgaun 2019](https://doi.org/10.1016/j.ejor.2018.06.039), [Taillard 2019](https://arodes.hes-so.ch/nanna/record/8174/files/Published%20version.pdf) | Shipped 2026-11: shared Held–Karp path DP in [#795](https://github.com/timgluz/teeline/pull/795), solver in [#796](https://github.com/timgluz/teeline/pull/796); docs [popmusic](algorithms/popmusic.md), explainer [#803](https://github.com/timgluz/teeline/pull/803); tracking issue [#770](https://github.com/timgluz/teeline/issues/770) closed. Tier A: 60/60 ok, max 0.51 s; berlin52 8,098 vs nn 8,980; a280 3,064 vs nn 3,157. |
+| `guided-local-search` | meta | implemented | Penalize frequently used edges to escape local optima. | [GLS](https://en.wikipedia.org/wiki/Guided_local_search) | Shipped 2026-11 in [#817](https://github.com/timgluz/teeline/pull/817); docs [guided-local-search](algorithms/guided-local-search.md); research [guided-local-search.md](research-notes/guided-local-search.md); explainer follow-up [#818](https://github.com/timgluz/teeline/issues/818). Tier A: 60/60 ok, 0 timeouts; berlin52 7,542 (0.00%), kroA100 +0.18%, a280 +1.86%, dsj1000 +4.95%. |
 
 ## Notes
 

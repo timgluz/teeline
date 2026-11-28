@@ -1,7 +1,8 @@
 # Guided Local Search: implementation plan
 
 Issue: [#814](https://github.com/timgluz/teeline/issues/814). Research note:
-[guided-local-search.md](../guided-local-search.md). Status: accepted.
+[guided-local-search.md](../guided-local-search.md). Status: implemented.
+Shipped in [#817](https://github.com/timgluz/teeline/pull/817).
 
 ## 1. Decision and evidence
 
