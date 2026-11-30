@@ -24,4 +24,4 @@ teeline = { path = "..", default-features = false, features = ["json"] }
 
 [dev-dependencies]
 wasmtime = { version = "50", features = ["component-model"] }
-wasmtime-wasi = "50"
+wasmtime-wasi = "51"
