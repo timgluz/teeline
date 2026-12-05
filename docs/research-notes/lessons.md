@@ -183,3 +183,14 @@ prototype measured "CEM with an uninformed fallback", not CEM.
 **Rule:** in candidate-list prototypes, fall back to the nearest unvisited city or an eta- or
 penalty-weighted choice, and report the fallback policy alongside the numbers. If the fallback
 is uniform, say so and do not attribute the result to the candidate alone.
+
+## 18. A win over a sibling can be the sibling's bug
+
+The dynasearch prototype beat `2opt` on all four core instances. A corrected single-move
+2-opt matched or beat it. The existing `two_opt` never moved the closing edge, so the new
+algorithm was winning against a broken baseline.
+
+**Rule:** before accepting a new algorithm because it beats an existing solver, ablate the
+sibling's missing moves, options, and scan width. If the gap disappears when the sibling is
+fixed, the result is a bug fix, not a new algorithm. Open a bug issue and rebaseline the
+published rows; do not add a parallel `Solvers` variant.
