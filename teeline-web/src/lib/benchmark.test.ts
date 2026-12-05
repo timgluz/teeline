@@ -193,6 +193,16 @@ describe('fetchAlgorithmShard', () => {
     expect(requested).toBe('/bench/v2/algorithms/2opt.json')
     expect(result.kind).toBe('ok')
   })
+
+  it('asks the browser to revalidate a cached shard', async () => {
+    let requestInit: RequestInit | undefined
+    const ok: FetchLike = async (_url, init) => {
+      requestInit = init
+      return { status: 200, ok: true, json: async () => JSON.parse(twoOptRaw) }
+    }
+    await fetchAlgorithmShard('2opt', true, ok)
+    expect(requestInit?.cache).toBe('no-cache')
+  })
 })
 
 describe('fetchBenchmarkIndex and budgetFor', () => {
