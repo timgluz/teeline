@@ -313,7 +313,7 @@
       "family": "meta",
       "deterministic": false,
       "doc": "particle-swarm",
-      "notes": "",
+      "notes": "Rebaselined 2026-12-05 after the two_opt closing-edge fix (#852); 5-run Tier A medians from fb6c2b1c. Mixed-tree differential publish recorded in #855. Key medians: berlin52 8,028, kroA100 23,236, a280 2,908, dsj1000 20,269,700.",
       "determinism_evidence": null,
       "default_configs": [
         "default"
@@ -339,7 +339,7 @@
       "family": "meta",
       "deterministic": false,
       "doc": "flower-pollination",
-      "notes": "",
+      "notes": "Rebaselined 2026-12-05 after the two_opt closing-edge fix (#852); 5-run Tier A medians from fb6c2b1c. Mixed-tree differential publish recorded in #855. Key medians: berlin52 7,882, kroA100 22,399, a280 2,869, dsj1000 20,307,608.",
       "determinism_evidence": null,
       "default_configs": [
         "default"
@@ -352,7 +352,7 @@
       "family": "meta",
       "deterministic": false,
       "doc": "gravitational-search",
-      "notes": "Education-oriented implementation; known to produce very large gaps.",
+      "notes": "Education-oriented implementation; known to produce very large gaps. Rebaselined 2026-12-05 after the two_opt closing-edge fix (#852); 5-run Tier A medians from fb6c2b1c. Mixed-tree differential publish recorded in #855. Key medians: berlin52 7,618, kroA100 22,578, a280 2,782, dsj1000 20,331,288.",
       "determinism_evidence": null,
       "default_configs": [
         "default"
