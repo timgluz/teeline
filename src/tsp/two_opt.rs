@@ -39,16 +39,12 @@ pub fn solve(
     let k = opts.n_nearest.max(candidate_list::MIN_CANDIDATE_K);
     let candidates = candidates_for(distances.as_ref(), cities, k);
 
-    let n_indices = cities.len() - 1;
+    let n = cities.len();
     match candidates {
-        Some(candidates) => best_improvement_passes(
-            &mut path,
-            distances.as_ref(),
-            &candidates,
-            n_indices,
-            progress_tx,
-        ),
-        None => first_improvement_passes(&mut path, distances.as_ref(), n_indices, progress_tx),
+        Some(candidates) => {
+            best_improvement_passes(&mut path, distances.as_ref(), &candidates, n, progress_tx)
+        }
+        None => first_improvement_passes(&mut path, distances.as_ref(), n, progress_tx),
     }
 
     if let Some(tx) = progress_tx {
@@ -87,7 +83,7 @@ fn best_improvement_passes(
     path: &mut [usize],
     distances: &dyn DistanceSource,
     candidates: &CandidateList,
-    n_indices: usize,
+    n: usize,
     progress_tx: Option<&mpsc::Sender<ProgressMessage>>,
 ) {
     let mut improved = true;
@@ -97,7 +93,7 @@ fn best_improvement_passes(
         let route_positions = candidates.route_positions(path);
         let mut best: Option<(f64, usize, usize)> = None;
 
-        for i in 0..(n_indices - 2) {
+        for i in 0..n.saturating_sub(2) {
             if let Some(tx) = progress_tx {
                 let _ = tx.send(ProgressMessage::CityChange(path[i]));
             }
@@ -111,9 +107,16 @@ fn best_improvement_passes(
                 &mut js,
             );
             for &j in &js {
-                if j <= i + 1 || j >= n_indices {
+                if j <= i + 1 || j >= n - 1 {
                     continue;
                 }
+                consider_move(path, distances, i, j, &mut best);
+            }
+
+            // The closing edge is always evaluated. A candidate list can omit its
+            // endpoint, and the whole-tour reversal (0, n - 1) is not a useful move.
+            let j = n - 1;
+            if j > i + 1 && !(i == 0 && j == n - 1) {
                 consider_move(path, distances, i, j, &mut best);
             }
         }
@@ -133,18 +136,21 @@ fn best_improvement_passes(
 fn first_improvement_passes(
     path: &mut [usize],
     distances: &dyn DistanceSource,
-    n_indices: usize,
+    n: usize,
     progress_tx: Option<&mpsc::Sender<ProgressMessage>>,
 ) {
     let mut improved = true;
     while improved {
         improved = false;
-        for i in 0..(n_indices - 2) {
+        for i in 0..n.saturating_sub(2) {
             if let Some(tx) = progress_tx {
                 let _ = tx.send(ProgressMessage::CityChange(path[i]));
             }
 
-            for j in (i + 2)..n_indices {
+            for j in (i + 2)..n {
+                if i == 0 && j == n - 1 {
+                    continue;
+                }
                 let delta = two_opt_move::delta(path, i, j, |a, b| {
                     distances
                         .distance_between(a, b)
@@ -299,5 +305,87 @@ mod tests {
                 .unwrap();
 
         assert!(candidates_for(&matrix, &cities, 2).is_none());
+    }
+
+    /// The candidate-list path must still evaluate the closing edge when the endpoint is
+    /// not a candidate. This test searches a deterministic coordinate fixture with an
+    /// improving closing-edge move whose endpoint is absent from the candidate list, and
+    /// checks that the pass applies a closing-edge move. The old bounds skipped
+    /// `j = n - 1`, so the last city could never change.
+    #[test]
+    fn candidate_list_sweep_finds_a_closing_edge_outside_the_list() {
+        fn lcg(state: &mut u64) -> u64 {
+            *state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            *state >> 33
+        }
+
+        let n = 20;
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        for _attempt in 0..500 {
+            let mut coords = Vec::with_capacity(n);
+            for _ in 0..n {
+                let x = (lcg(&mut state) % 10_000) as f32 / 10.0;
+                let y = (lcg(&mut state) % 10_000) as f32 / 10.0;
+                coords.push(vec![x, y]);
+            }
+            let cities = kdtree::build_points(&coords);
+            let distances = distance_matrix::from_cities_unrounded(&cities);
+            let problem = TspProblem::new(cities, distances);
+            let Some(candidates) = candidates_for(problem.distances.as_ref(), &problem.cities, 5)
+            else {
+                continue;
+            };
+
+            let mut path: Vec<usize> = (0..n).collect();
+            for i in (1..n).rev() {
+                let j = (lcg(&mut state) as usize) % (i + 1);
+                path.swap(i, j);
+            }
+            let route_positions = candidates.route_positions(&path);
+            let mut js = Vec::new();
+
+            // Find an improving closing-edge move whose endpoint is not in the list.
+            // The fixture only counts when the endpoint is absent: otherwise the
+            // loop-bound fix alone would find it, and the sweep would not be tested.
+            let mut found = false;
+            for i in 0..n - 2 {
+                let delta = two_opt_move::delta(&path, i, n - 1, |a, b| {
+                    problem.distances.distance_between(a, b).unwrap()
+                });
+                if delta >= -1e-6 {
+                    continue;
+                }
+                candidate_list::candidate_positions_into(
+                    &candidates,
+                    &route_positions,
+                    n,
+                    path[i],
+                    path[i + 1],
+                    &mut js,
+                );
+                if js.contains(&(n - 1)) {
+                    continue;
+                }
+                found = true;
+                break;
+            }
+            if !found {
+                continue;
+            }
+
+            let start_cost = problem.distances.tour_length(&path);
+            let mut after = path.clone();
+            best_improvement_passes(&mut after, problem.distances.as_ref(), &candidates, n, None);
+            let after_cost = problem.distances.tour_length(&after);
+            assert!(
+                after_cost < start_cost,
+                "the candidate-list closing-edge sweep must improve; got {start_cost} -> {after_cost}"
+            );
+            assert_ne!(after.last(), path.last(), "the closing edge must change");
+            return;
+        }
+        panic!("no candidate-list closing-edge fixture found; widen the search");
     }
 }
