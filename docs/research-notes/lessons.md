@@ -147,3 +147,15 @@ in absolute terms, but the comparison was misleading.
 matches its page and the cited algorithm. Measure the sibling on the same instances, or use a
 published baseline with a stated budget. A weak sibling makes every new solver look better
 than it is.
+
+## 15. Check the implementation, not the catalogue, before accepting a "missing algorithm"
+
+Issue #840 proposed `ils-double-bridge` as a missing canonical solver. `lk` already ran the
+double-bridge ILS loop, `lk --max-depth=1` was the 2-opt version, and the `lk` explainer already
+animated the four cut edges. The solver list and the issue title both hid that.
+
+**Rule:** when an issue says an algorithm is missing, search the perturbation and acceptance
+loops of the sibling solvers before writing a bar. A canonical algorithm can already ship as a
+configuration of an existing solver. Read the code, the benchmark configuration names, and the
+explainer registry, not only the catalogue. If it does ship, the remaining work is a naming,
+documentation, or discoverability fix, not a new `Solvers` variant.
