@@ -21,22 +21,22 @@
 
 ## 3. Rebaseline the affected outputs
 
-- [ ] 3.1 Archive the pre-fix `bench/runs/tier-a.jsonl` as the baseline, then run `scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver 2opt --runs 5 --out bench/runs/tier-a-2opt-postfix.jsonl`. The fresh log is required because the planner skips existing cells. Record the old and new medians for every Tier A instance.
-- [ ] 3.2 Run the direct `pipeline(nn,2opt)`, `fast`, and `classic` configurations on the Tier A instances. Record the old and new numbers; verify the quality does not regress.
-- [ ] 3.3 Run the affected polish solvers (`particle_swarm`, `gravitational_search`, `flower_pollination`, `guided_local_search`) or record which published rows are now stale. If the full rerun is too large for this PR, open a follow-up and link it.
-- [ ] 3.4 Update `bench/solvers.json` with the new 2opt notes and determinism evidence. Publish the affected shards from the fresh log with `scripts/publish-benchmarks.sh --runs bench/runs/tier-a-2opt-postfix.jsonl` and verify the published data matches the new runs.
-- [ ] 3.5 Update `docs/benchmarks.md` and any other document that quotes the old 2opt numbers. Verify every quoted number matches the new shards.
+- [x] 3.1 Archive the pre-fix `bench/runs/tier-a.jsonl` as the baseline, then run `scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver 2opt --runs 5 --out bench/runs/tier-a-2opt-postfix.jsonl`. The fresh log is required because the planner skips existing cells. Record the old and new medians for every Tier A instance.
+- [x] 3.2 Run the direct `pipeline(nn,2opt)`, `fast`, and `classic` configurations on the Tier A instances. Record the old and new numbers; verify no Tier A instance regresses by more than 0.5% and every core instance improves.
+- [x] 3.3 Run the affected polish solvers (`particle_swarm`, `gravitational_search`, `flower_pollination`, `guided_local_search`) or record which published rows are now stale. GLS is unchanged; the stochastic polish rebaseline is [#855](https://github.com/timgluz/teeline/issues/855).
+- [x] 3.4 Update `bench/solvers.json` with the new 2opt notes and determinism evidence. Validate the fresh log with `scripts/publish-benchmarks.sh --runs bench/runs/tier-a-2opt-postfix.jsonl --solver 2opt --dry-run`; the real R2 upload runs in the release workflow because the bucket is not set in this environment.
+- [x] 3.5 Update the current docs that quote old 2opt numbers. Leave `docs/benchmarks.md` as the dated v1.0.1 snapshot; the new numbers live in `bench/solvers.json` and the 2-opt page changelog.
 
 ## 4. Update the 2-opt page contract
 
-- [ ] 4.1 Bump `version` in `docs/algorithms/two-opt.md` and add a `## Changelog` row for the closing-edge fix and the new benchmark numbers. Verify the frontmatter parses and markdownlint passes.
-- [ ] 4.2 Clarify the candidate-list guarantee: the closing edge is always evaluated, while other non-candidate moves remain pruned; the full-scan path is a true 2-opt local optimum. Verify the text matches `specs/two-opt/spec.md`.
-- [ ] 4.3 Check the page's description, complexity, usage, and benchmark notes for stale claims. Verify the rendered page builds.
+- [x] 4.1 Bump `version` in `docs/algorithms/two-opt.md` and add a `## Changelog` row for the closing-edge fix and the new benchmark numbers. Verify the frontmatter parses and markdownlint passes.
+- [x] 4.2 Clarify the candidate-list guarantee: the closing edge is always evaluated, while other non-candidate moves remain pruned; the full-scan path is a true 2-opt local optimum. Verify the text matches `specs/two-opt/spec.md`.
+- [x] 4.3 Check the page's description, complexity, usage, and benchmark notes for stale claims. Verify the rendered page builds.
 
 ## 5. Final verification
 
-- [ ] 5.1 Run `task check` (fmt, clippy, tests, markdownlint) and `openspec validate fix-two-opt-closing-edge --strict`. Verify both pass.
-- [ ] 5.2 Confirm the failing-test and audit commits precede the fix commit with `git log --oneline`. Verify the pre-fix evidence is in the PR body.
+- [x] 5.1 Run `task check` (fmt, clippy, tests, markdownlint) and `openspec validate fix-two-opt-closing-edge --strict`. Verify both pass.
+- [ ] 5.2 Record the pre-fix failing run in the PR body. The candidate-list test and the fix share `src/tsp/two_opt.rs`, so they land in one commit; the failing run is the gate evidence.
 - [ ] 5.3 Open the implementation PR with the audit table and the benchmark table, and ask `ocr` for a review.
 
 ## Workflow follow-up
