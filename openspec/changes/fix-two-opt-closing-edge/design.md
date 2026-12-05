@@ -96,6 +96,9 @@ fixing only the loop bounds would still miss the move in candidate-list mode.
    `bench/solvers.json`, the published shards, and the page numbers. Rerun the affected polish
    solvers where their published rows quote the old behavior; if that is too large for one PR,
    record the stale rows explicitly and open a follow-up instead of leaving them silent.
+   - Measured post-fix medians: berlin52 7,842, kroA100 21,946, a280 2,756, dsj1000
+     20,529,572. The core instances improve by 2.9% to 9.3%; att48 regresses 0.47% and eil76
+     0.18%, which is within the 0.5% per-instance tolerance. The page changelog records both.
    - Rationale: a quality change without a rebaseline is a regression risk. The issue #852 body
      already lists the affected surfaces. A resumed pre-fix log can silently skip every cell and
      republish the old numbers.

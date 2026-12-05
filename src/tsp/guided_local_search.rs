@@ -65,8 +65,8 @@ pub fn solve(
     let mut penalty = vec![0u32; n * n];
 
     // The prototype starts from a true-cost 2-opt local optimum, so the first penalty
-    // lands on local-optimum edges. Use the GLS inner loop with lambda = 0 here, not
-    // `two_opt::solve`: the move set must include the closing-edge move.
+    // lands on local-optimum edges. Use the GLS inner loop with lambda = 0 here so the
+    // seed and the penalized loop share one move kernel.
     local_search(&mut tour, distances.as_ref(), &penalty, 0.0, n);
 
     let mut best = tour.clone();

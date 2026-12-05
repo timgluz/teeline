@@ -181,11 +181,11 @@
       "family": "local",
       "deterministic": true,
       "doc": "two-opt",
-      "notes": "Auto-seeds from nn. Deterministic since the nn fix removed the seed variance (verified 3 runs on a280: 2797.02881). Before that fix this was measured varying. Measured identical across 4 process invocations on a280.",
+      "notes": "Auto-seeds from nn. Since #852 the search includes the closing-edge 2-opt move; Tier A medians: berlin52 7,842, kroA100 21,946, a280 2,756, dsj1000 20,529,572. Deterministic; five runs identical on a280 (2,756). Two small non-core regressions (att48 +0.47%, eil76 +0.18%) are recorded in the 2-opt page changelog.",
       "deterministic_method": "measured",
       "determinism_evidence": {
         "instance": "a280",
-        "runs": 4,
+        "runs": 5,
         "outcome": "identical"
       },
       "default_configs": [
