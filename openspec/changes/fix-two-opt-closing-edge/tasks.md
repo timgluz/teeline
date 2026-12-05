@@ -24,7 +24,7 @@
 - [x] 3.1 Archive the pre-fix `bench/runs/tier-a.jsonl` as the baseline, then run `scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver 2opt --runs 5 --out bench/runs/tier-a-2opt-postfix.jsonl`. The fresh log is required because the planner skips existing cells. Record the old and new medians for every Tier A instance.
 - [x] 3.2 Run the direct `pipeline(nn,2opt)`, `fast`, and `classic` configurations on the Tier A instances. Record the old and new numbers; verify no Tier A instance regresses by more than 0.5% and every core instance improves.
 - [x] 3.3 Run the affected polish solvers (`particle_swarm`, `gravitational_search`, `flower_pollination`, `guided_local_search`) or record which published rows are now stale. GLS is unchanged; the stochastic polish rebaseline is [#855](https://github.com/timgluz/teeline/issues/855).
-- [x] 3.4 Update `bench/solvers.json` with the new 2opt notes and determinism evidence. Validate the fresh log with `scripts/publish-benchmarks.sh --runs bench/runs/tier-a-2opt-postfix.jsonl --solver 2opt --dry-run`; the real R2 upload runs in the release workflow because the bucket is not set in this environment.
+- [x] 3.4 Update `bench/solvers.json` with the new 2opt notes and determinism evidence. Publish the fresh log to R2 bucket `teeline` with `--solver 2opt --merge-leaderboards`, and verify the live `algorithms/2opt.json` and the problem leaderboard.
 - [x] 3.5 Update the current docs that quote old 2opt numbers. Leave `docs/benchmarks.md` as the dated v1.0.1 snapshot; the new numbers live in `bench/solvers.json` and the 2-opt page changelog.
 
 ## 4. Update the 2-opt page contract
@@ -36,8 +36,8 @@
 ## 5. Final verification
 
 - [x] 5.1 Run `task check` (fmt, clippy, tests, markdownlint) and `openspec validate fix-two-opt-closing-edge --strict`. Verify both pass.
-- [ ] 5.2 Record the pre-fix failing run in the PR body. The candidate-list test and the fix share `src/tsp/two_opt.rs`, so they land in one commit; the failing run is the gate evidence.
-- [ ] 5.3 Open the implementation PR with the audit table and the benchmark table, and ask `ocr` for a review.
+- [x] 5.2 Record the pre-fix failing run in the PR body. The candidate-list test and the fix share `src/tsp/two_opt.rs`, so they land in one commit; the failing run is the gate evidence.
+- [x] 5.3 Open the implementation PR with the audit table and the benchmark table, and ask `ocr` for a review.
 
 ## Workflow follow-up
 
