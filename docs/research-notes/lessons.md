@@ -159,3 +159,27 @@ loops of the sibling solvers before writing a bar. A canonical algorithm can alr
 configuration of an existing solver. Read the code, the benchmark configuration names, and the
 explainer registry, not only the catalogue. If it does ship, the remaining work is a naming,
 documentation, or discoverability fix, not a new `Solvers` variant.
+
+## 16. If the rescue turns the candidate into an existing solver, improve that solver
+
+The cross-entropy prototype's `1/d` prior faded under smoothing, so the sampler had to learn
+distances from samples alone and lost to `nn`. Keeping a persistent `(1/d)^beta` in the
+sampling rule rescues it, but that is exactly what `aco` already does. A separate solver would
+duplicate `aco`'s sampling surface and add `N`, `rho`, `alpha`, `epochs`, `k`, and `P0` knobs.
+
+**Rule:** when a candidate only clears the bar after adding a component that another solver
+already owns, the improvement belongs in that solver or in the pipeline. Compare the rescued
+design against the existing solver, not against the candidate's broken version. Prune the
+parallel-solver branch and record the existing-solver improvement as a separate candidate if
+it is worth testing.
+
+## 17. A candidate-list sampler's fallback is part of the algorithm
+
+The cross-entropy candidate-list prototype fell back to a nearly uniform choice over all
+unvisited cities when the k nearest were exhausted. Non-candidate edges sat at the probability
+floor, so the fallback ignored distance. That likely drove much of the dsj1000 gap, and the
+prototype measured "CEM with an uninformed fallback", not CEM.
+
+**Rule:** in candidate-list prototypes, fall back to the nearest unvisited city or an eta- or
+penalty-weighted choice, and report the fallback policy alongside the numbers. If the fallback
+is uniform, say so and do not attribute the result to the candidate alone.
