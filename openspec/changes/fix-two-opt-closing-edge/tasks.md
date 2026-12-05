@@ -10,7 +10,7 @@
 - [x] 1.6 Run `cargo test --test two_opt_closing_edge` and capture the failing run in the PR.
 - [x] 1.7 Audit every 2-opt-like loop before changing production code: `tabu_search`, `memetic_eax`, `lin_kernighan`, `or_opt`, `simulated_annealing`, `stochastic_hill`, and the `particle_swarm` / `gravitational_search` / `flower_pollination` / `guided_local_search` polish calls. Record an audit table in the PR: each site includes `j = n - 1`, uses a cyclic link, or has a documented different move set.
 - [x] 1.8 Add a regression test or an explicit test comment for any checked loop that had no coverage. If the audit finds a new defect, open a separate issue and link it; do not fix it in this change.
-- [ ] 1.9 Record the pre-fix gate in the PR: failing tests captured and the audit table complete. Do not start production changes until both are done.
+- [x] 1.9 Record the pre-fix gate in the PR: failing tests captured and the audit table complete. Do not start production changes until both are done.
 
 ## 2. Fix the 2-opt move set
 
