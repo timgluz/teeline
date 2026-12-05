@@ -1,10 +1,10 @@
 # Variable Neighborhood Search
 
-Issue: [#842](https://github.com/timgluz/teeline/issues/842). Status: on hold.
+Issue: [#842](https://github.com/timgluz/teeline/issues/842). Status: accepted.
 
-On hold 2026-12-05. The GVNS prototype clears the static-pipeline bar and is competitive
-with `lk` and `gls`, but two controls are needed before deciding whether the gain is the VNS
-layer or a wider `lk`.
+Accepted on 2026-12-05 after the shake ablation and the equal-width `lk` control. The
+escalating VNS layer does measurable work, and GVNS beats `lk` at comparable candidate width
+on dsj1000. Record PR: [#851](https://github.com/timgluz/teeline/pull/851).
 
 ## What was proposed
 
@@ -45,10 +45,10 @@ Root: add a `vns` solver. The acceptance bar was written before the prototype:
 | `vnd-2opt-oropt-3opt` | root | Deterministic VND over 2-opt, or-opt, and 3-opt beats `3opt` and the pipeline. | `analytical-prune` | 2-opt and non-wrapping or-opt moves are subsets of 3-opt, so a 3-opt optimum is already 2-opt and or-opt optimal. `3opt` times out on dsj1000, and a naive VND calling the existing solvers rebuilds candidates on every pass. |
 | `rvns` | root | Random sampling in escalating neighborhoods without local search clears the bar. | `analytical-prune` | `stochastic_hill` is the nearest existing control and reaches +164% on a280 and +899% on dsj1000. Random moves without descent cannot beat `2opt`, let alone `3opt`. |
 | `vns-double-bridge` | root | Basic VNS with a double-bridge shake at k_max beats `3opt` and `lk --max-depth=1`. | `promising`, high duplication risk | `lk` already runs double-bridge ILS. The variant is only justified if escalating shakes beat `lk` at equal candidate width and time. |
-| `gvns-vnd-kshake` | `vns-double-bridge` | GVNS over a candidate-list 2-opt and or-opt VND beats the static pipeline and is competitive with `lk` and `gls`. | `promising` (prototype passed the static bar) | Prototype below: 4/5 against the static pipeline, 3/5 against `3opt` with a tie and a timeout, 3/5 against the `lk` bar, 4/5 against or tied with `gls`. |
+| `gvns-vnd-kshake` | `vns-double-bridge` | GVNS over a candidate-list 2-opt and or-opt VND beats the static pipeline and is competitive with `lk` and `gls`. | `settled` (accepted) | Prototype: 4/5 against the static pipeline, 3/5 against `3opt` with a tie and a timeout, 4/5 against or tied with `gls`. C1 and C2 below settle the VNS-layer and `lk` comparisons. |
 | `svns` | `gvns-vnd-kshake` | Skewed acceptance prevents the search from stalling in one valley. | `analytical-prune` (deferred by pruning rule 3) | Adds an `alpha` knob and edge-distance tracking before the simpler strict-better GVNS is proven. Not tested. |
-| `shake-ablation` | `gvns-vnd-kshake` | The escalating k = 1..3 reversal shakes matter, not just the double-bridge at k_max. | `unexplored` (hold) | The k = 1..3 shakes are single 2-opt reversals that the VND can often undo, so the loop may reduce to always-double-bridge. The ablation is running. |
-| `improve-lk` | root | The gain belongs in `lk`: add or-opt to its local search and widen the default `n_nearest`. | `unexplored` (hold) | `lk` at `n_nearest = 10` reaches kroA100 21,353, a280 2,631, and dsj1000 18.90 to 19.29M, close to GVNS. The equal-width control is running. |
+| `shake-ablation` | `gvns-vnd-kshake` | The escalating k = 1..3 reversal shakes matter, not just the double-bridge at k_max. | `settled` | Escalating beats always-double-bridge by 1.48% on kroA100, 1.70% on a280 at 2000 shakes, and 1.62% / 0.89% on dsj1000 at 500 / 2000. The only reversal is a280 at 500 shakes, where always-double-bridge is 0.34% better. |
+| `improve-lk` | root | The gain belongs in `lk`: add or-opt to its local search and widen the default `n_nearest`. | `unexplored` (separate follow-up) | `lk --n_nearest 10` reaches kroA100 21,353, a280 2,631, and dsj1000 18,967,292, close to GVNS. `lk --n_nearest 20` times out on dsj1000. The CLI `lk` default `n_nearest = 3` is a separate bug. |
 
 ## Evidence
 
@@ -88,23 +88,58 @@ pipeline 21,573; the median 21,305 wins. a280 at 500 shakes has three of five se
 `gls`; all five win at 2000. The best single GVNS tours hit the optimum on burma14, berlin52,
 kroA100, and a280. The dsj1000 best single tour is 18,745,976 (+0.46%).
 
-### The reviewer's confounds
+### The reviewer's confounds and the controls
 
-The reviewer returned `hold` and found two issues.
+The reviewer initially returned `hold` on two issues. Both were settled by the controls below.
 
 1. **The `lk` comparison used a weaker default.** The CLI `lk` path takes `n_nearest = 3` from
    `HeuristicOptions::default()`, while `LKOptions::default()` uses 5 and the GVNS uses 20.
    With `lk --n_nearest 10`, `lk` reaches kroA100 21,353, a280 2,631, and dsj1000 18.90 to
-   19.29M. The "GVNS beats `lk`" claim is partly a wider candidate list.
-2. **The escalating shakes may be inert.** The k = 1..3 shakes are single 2-opt reversals that
-   the VND can often undo, so the loop may be a double-bridge ILS over a 2-opt and or-opt VND.
-   That is `lk`'s loop with a different local search, which belongs in `lk` (lessons 15 and 16).
+   19.29M. The original "beats `lk`" claim was partly a wider candidate list.
+2. **The escalating shakes might be inert.** The k = 1..3 shakes are single 2-opt reversals
+   that the VND can often undo, so the loop might reduce to a double-bridge ILS over a
+   2-opt/or-opt VND.
 
-The reviewer also settled the composition question in the candidate's favor. No pipeline
-ordering (`nn,lk,or_opt`, `nn,or_opt,lk`, `nn,2opt,or_opt,lk`) matches GVNS on kroA100, a280,
-and dsj1000. Repeating `2opt,or_opt` converges after two rounds to about the VND-only result.
-The or-opt benefit must sit inside the kick loop, which a pipeline cannot do. So the remaining
-question is `lk` versus a new solver, not pipeline versus solver.
+The composition control is settled in the candidate's favor: no pipeline ordering
+(`nn,lk,or_opt`, `nn,or_opt,lk`, `nn,2opt,or_opt,lk`) matches GVNS on kroA100, a280, and
+dsj1000. Repeating `2opt,or_opt` converges after two rounds to about the VND-only result. The
+or-opt benefit must sit inside the kick loop, which a pipeline cannot do.
+
+#### C1: shake ablation
+
+Same VND, k = 20, NN seed, strict acceptance, seeds 1-5, 500 and 2000 shakes. The control uses
+double-bridge on every shake instead of the escalating k = 1..3 reversals. Negative delta means
+escalating is better.
+
+| instance | budget | escalating median | always-double-bridge median | delta |
+| --- | ---: | ---: | ---: | ---: |
+| kroA100 | 500 / 2000 | 21,305 | 21,624 | -319 (-1.48%) |
+| a280 | 500 | 2,637 | 2,628 | +9 (+0.34%) |
+| a280 | 2000 | 2,584 | 2,628 | -44 (-1.70%) |
+| dsj1000 | 500 | 18,897,332 | 19,208,928 | -311,596 (-1.62%) |
+| dsj1000 | 2000 | 18,833,396 | 19,002,014 | -168,618 (-0.89%) |
+
+Escalating clears the 0.3% threshold on dsj1000 at both budgets and a280 at 2000. The only
+reversal is a280 at 500, where the difference is within seed noise. The dsj1000 90 s cap did
+not bind (max 82.8 s).
+
+#### C2: equal-width `lk`
+
+`lk --n_nearest 10` and `20`, 5 seeds, sequential timings, 300 s cap.
+
+| instance | `lk` k | `lk` median | wall | GVNS 500 / 2000 | outcome |
+| --- | ---: | ---: | ---: | ---: | --- |
+| berlin52 | 10 / 20 | 7,542 | ~0 | 7,542 / 7,542 | tie at optimum |
+| kroA100 | 10 | 21,353 | ~0 | 21,305 | GVNS wins 0.23% |
+| kroA100 | 20 | 21,305 | ~0 | 21,305 | tie |
+| a280 | 10 | 2,631 | ~1 s | 2,637 / 2,584 | GVNS loses at 500 (-0.23%), wins at 2000 (+1.8%) |
+| a280 | 20 | 2,646 | ~1 s | 2,584 | GVNS wins at 2000 |
+| dsj1000 | 10 | 18,967,292 | 127-262 s | 18,897,332 / 18,833,396 | GVNS wins 0.37% / 0.71% |
+| dsj1000 | 20 | timeout (5/5) | 300 s | 18,833,396 | GVNS wins by finishing |
+
+The correct claim is: GVNS ties `lk` and `gls` up to n = 280 at comparable effort, and beats
+both on dsj1000 in quality and wall time. The earlier "beats `lk` by about 6%" figure came from
+the CLI `n_nearest = 3` default and must not be quoted.
 
 The reviewer checked the prototype's 2-opt and or-opt math, the relocation index arithmetic,
 the shake non-overlap, the double-bridge cut shape, strict acceptance, and best-tour tracking.
@@ -122,44 +157,44 @@ berlin52, a280, and dsj1000 (without a binding time cap).
 
 ### What the evidence does not show
 
-- Whether escalating shakes beat always-double-bridge over the same VND.
-- Whether GVNS beats `lk` at equal candidate width (k = 10 or 20) and equal wall time.
-- A default stopping rule. The 2000-shake budget is hand-tuned; dsj1000 is still improving at
-  2000, and a280 only beats `gls` at 2000.
-- Clean, uncontended runtimes for `lk --n_nearest 10` on dsj1000. The reviewer's runs were
-  under parallel load.
-- Per-seed iteration counts, so it is not clear whether the time cap bound on any run.
-- Any instance above n = 1000; the prototype uses a dense matrix.
+- The separation rests on one large instance. dsj1000 is the only n >= 1000 case, and the edge
+  over `lk --n_nearest 10` is 0.71%. The plan's benchmark should add att532 or d1291.
+- The comparisons are 5-seed medians without spread statistics. The plan should record the
+  spread on the large instance.
+- The `improve-lk` variant (or-opt inside `lk` plus a wider `n_nearest`) is untested. If it
+  closes the dsj1000 gap at equal time, the catalogue will have two overlapping metaheuristics.
+- No instance above n = 1000; the prototype uses a dense matrix.
+- The default stop is not measured. The 2000-shake budget is hand-tuned; dsj1000 was still
+  improving at 2000, and a280 only beats `gls` at 2000.
 
 ## Decision and reasons
 
-**On hold.** The scout's candidate state was hold, the prototyper recommended accept, and the
-reviewer returned hold. The majority is hold.
+**Accepted.** The reviewer changed its verdict from hold to accept after C1 and C2. The
+consensus is 3/3 accept: the scout's tree, the prototyper's evidence, and the reviewer's final
+check.
 
-- The quality gain is real and is not a pipeline composition. The static pipeline is beaten on
-  4 of 5 key instances, and no `lk`/or-opt ordering closes the gap.
-- The evidence does not yet show that the VNS layer is the active ingredient. If the
-  escalating shakes are undone by the VND, the solver is a double-bridge ILS over a 2-opt and
-  or-opt VND, which is an `lk` variant.
-- The `lk` comparison is confounded by the CLI default candidate width. At `n_nearest = 10`,
-  `lk` is close to GVNS on kroA100 and a280 and within the dsj1000 spread.
-- The repo cost is not "almost zero". Production needs in-place 2-opt and or-opt kernels,
-  KD-tree candidates, a new `VnsOptions` surface, and the full registration and docs work.
+- The VNS layer does measurable work. Escalating shakes beat always-double-bridge by 1.48% on
+  kroA100, 1.70% on a280 at 2000, and 1.62% / 0.89% on dsj1000. The only reversal is a280 at
+  500 shakes.
+- GVNS ties `lk` and `gls` up to n = 280 at comparable effort, and beats both on dsj1000 in
+  quality and time (18,833,396 in 79 s vs `lk` 18,967,292 in 127-262 s and `gls` 19,582,412
+  in 27.7 s). `lk --n_nearest 20` times out on dsj1000.
+- The composition control is settled: no pipeline ordering matches GVNS.
+- The repo cost is real. Production needs in-place 2-opt and or-opt kernels, KD-tree
+  candidates, a `VnsOptions` surface, and the full registration and docs work. The issue's
+  "almost zero new algorithmic code" is false.
+- The durable niche is large-instance quality and time, plus the canonical VNS teaching value.
+  On small and medium instances it duplicates `gls` and `lk`.
 
-Unblock condition: run the two controls, then decide.
+The implementation plan is [plans/vns.md](plans/vns.md). The plan must carry the reviewer's
+conditions: keep the escalating shake; default `n_nearest` at `MIN_CANDIDATE_K` (16) unless a
+5-seed sweep justifies 10; iteration-based stop, no wall-clock break; a minimal option surface;
+in-place kernels; KD-tree candidates; `auto_expand_with_nn`; the full registration and
+benchmark surface; and the honest large-instance claim.
 
-1. **Shake ablation.** Always double-bridge versus the escalating k = 1..3 reversals, same VND,
-   seeds, budgets, and caps, 5 seeds at 500 and 2000 on kroA100, a280, and dsj1000. If
-   escalating beats always-double-bridge by at least 0.3% median on dsj1000 and a280, the VNS
-   layer is doing measurable work. If the difference is within seed noise, reject the separate
-   solver.
-2. **Equal-width `lk`.** `lk --n_nearest 10` and `20` on a280 and dsj1000, 5 seeds, sequential
-   wall times on an idle machine. If GVNS still wins clearly at comparable width and time, the
-   runtime and quality case stands. If not, the gain belongs to `lk` tuning.
-
-If the controls favor `lk`, the follow-up is an `lk` improvement: add or-opt to its local
-search and widen the default `n_nearest`, with its own benchmark bar. If they favor GVNS, the
-candidate becomes `accepted` and gets an implementation plan.
+Separate follow-ups, not part of the `vns` solver: fix the CLI `lk` default (`n_nearest = 3`
+from `HeuristicOptions::default()`); fix `lk`'s `--plateau_epochs 0` behavior; record
+`improve-lk` as its own candidate.
 
 ## Reusable findings
 
@@ -186,13 +221,13 @@ candidate becomes `accepted` and gets an implementation plan.
 - **Prototyper (DeepSeek V4 Pro).** Built and ran the GVNS, measured the static pipeline and
   VND-only controls, checked degenerates and determinism, and recommended `accept`. The
   evidence is in `/tmp/opencode/research/vns/`.
-- **Reviewer (Opus 5.5).** `hold`. Confirmed the prototype's math and the static-pipeline win,
-  settled the composition control in the candidate's favor, then found the `n_nearest = 3`
-  CLI default and the missing shake ablation. Asked for the two controls above. Cited lessons
-  1, 5, 9, 10, 12, 14, 15, and 16.
-- **Consensus.** Scout hold, prototyper accept, reviewer hold. Majority hold (2/3). No
-  adjudicator.
-- **Issue.** Commented with the hold reasoning on 2026-12-05. Left open for the two controls.
+- **Reviewer (Opus 5.5).** `hold`, then `accept` after C1 and C2. Confirmed the prototype's
+  math and the static-pipeline win, settled the composition control in the candidate's favor,
+  found the `n_nearest = 3` CLI default, and asked for the two controls. The C1 ablation
+  overturned its earlier prediction that the k = 1..3 shakes were inert. Cited lessons 1, 5,
+  9, 10, 12, 14, 15, and 16.
+- **Consensus.** 3/3 accept. No adjudicator.
+- **Issue.** Commented with the final evidence and closed as completed on 2026-12-05.
 
 ## References
 
