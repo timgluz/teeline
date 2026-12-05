@@ -3,9 +3,9 @@
 ## 1. Reproduce the bug and audit the move set before any fix
 
 - [ ] 1.1 Add a deterministic 4-city fixture in `tests/two_opt_closing_edge.rs` where the only improving move is `(i, j) = (1, 3)`. Run it and confirm it fails on the current code; record the command and the failure in the PR.
-- [ ] 1.2 Add a 6-city far-closing-edge fixture where the closing-edge move is the only improvement. Assert the returned cost decreases and the first or last city changes. Confirm it fails on the current code.
+- [ ] 1.2 Add a 6-city far-closing-edge fixture where the closing-edge move is the only improvement. Assert the returned cost decreases, the last city changes, and the closing edge differs. Confirm it fails on the current code.
 - [ ] 1.3 Add a candidate-list fixture (for example n = 20, `n_nearest = 5`) whose improving closing-edge endpoint is absent from both candidate lists. Assert the fixture really excludes the endpoint, then confirm the solver misses the move today.
-- [ ] 1.4 Add a brute-force oracle for n = 5..9: run the full-scan path from a fixed tour on deterministic matrices, enumerate every pair `0 <= i < j < n`, and assert no move has a negative exact delta, excluding `(0, n - 1)`. Confirm at least one case fails today.
+- [ ] 1.4 Add a brute-force oracle for n = 5..9: run the full-scan path from a fixed tour on deterministic matrices, enumerate every pair `0 <= i < j < n`, and assert no move has a delta below the `-1e-6` acceptance tolerance, excluding `(0, n - 1)`. Confirm at least one case fails today.
 - [ ] 1.5 Add regression guards for n = 0..3, a valid permutation, finite cost, and determinism across two runs. Confirm these pass before and after the fix.
 - [ ] 1.6 Run `cargo test --test two_opt_closing_edge` and capture the failing run in the PR.
 - [ ] 1.7 Audit every 2-opt-like loop before changing production code: `tabu_search`, `memetic_eax`, `lin_kernighan`, `or_opt`, `simulated_annealing`, `stochastic_hill`, and the `particle_swarm` / `gravitational_search` / `flower_pollination` / `guided_local_search` polish calls. Record an audit table in the PR: each site includes `j = n - 1`, uses a cyclic link, or has a documented different move set.
@@ -21,10 +21,10 @@
 
 ## 3. Rebaseline the affected outputs
 
-- [ ] 3.1 Run `scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver 2opt` with five runs. Record the old and new medians for every Tier A instance.
+- [ ] 3.1 Archive the pre-fix `bench/runs/tier-a.jsonl` as the baseline, then run `scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver 2opt --runs 5 --out bench/runs/tier-a-2opt-postfix.jsonl`. The fresh log is required because the planner skips existing cells. Record the old and new medians for every Tier A instance.
 - [ ] 3.2 Run the direct `pipeline(nn,2opt)`, `fast`, and `classic` configurations on the Tier A instances. Record the old and new numbers; verify the quality does not regress.
 - [ ] 3.3 Run the affected polish solvers (`particle_swarm`, `gravitational_search`, `flower_pollination`, `guided_local_search`) or record which published rows are now stale. If the full rerun is too large for this PR, open a follow-up and link it.
-- [ ] 3.4 Update `bench/solvers.json` with the new 2opt notes and determinism evidence. Publish the affected shards with `scripts/publish-benchmarks.sh --tier a` and verify the published data matches the new runs.
+- [ ] 3.4 Update `bench/solvers.json` with the new 2opt notes and determinism evidence. Publish the affected shards from the fresh log with `scripts/publish-benchmarks.sh --runs bench/runs/tier-a-2opt-postfix.jsonl` and verify the published data matches the new runs.
 - [ ] 3.5 Update `docs/benchmarks.md` and any other document that quotes the old 2opt numbers. Verify every quoted number matches the new shards.
 
 ## 4. Update the 2-opt page contract

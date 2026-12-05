@@ -43,6 +43,13 @@ fixing only the loop bounds would still miss the move in candidate-list mode.
      candidate. The sweep is O(n) per pass, negligible against O(n * k) candidate checks.
    - Alternative considered: only fix the loop bounds. Rejected because the candidate-list path
      would still miss the move and the bug would remain in the default coordinate path.
+   - `tour[0]` is deliberately the fixed cut marker. The only invariant that changes is that
+     `tour[n-1]` and the closing edge can move; the spec and tests check the last city, not both
+     endpoints.
+   - Keep the existing `-1e-6` acceptance tolerance. The local-optimum guarantee is relative to
+     it, and the brute-force oracle uses the same threshold. Changing it to zero would make the
+     solver chase `f32` rounding noise; the `two_opt_move::delta` `f64` accumulation already
+     exists for that reason.
 
 2. **Exclude the whole-tour reversal explicitly.** `(i, j) = (0, n - 1)` reverses the entire
    tour, has a zero delta, and is not a useful move. Keep the existing `j <= i + 1` guard and
@@ -60,9 +67,9 @@ fixing only the loop bounds would still miss the move in candidate-list mode.
    boundary. Only then change the loops. The PR records the failing run and the passing run.
    - Tests:
      - a 4-city and a 6-city fixture where the only improving move is `(n - 3, n - 1)`;
-     - a far-closing-edge fixture where the endpoints change;
+     - a far-closing-edge fixture where the last city and the closing edge change;
      - a brute-force oracle for n = 5..9 that enumerates every pair, including `j = n - 1`,
-       and asserts no negative delta remains after full-scan convergence;
+       and asserts no delta below `-1e-6` remains after full-scan convergence;
      - a candidate-list fixture whose closing-edge endpoint is outside the candidate list,
        to prove the sweep, not just the loop bounds;
      - determinism and n = 0..3 degenerate checks.
@@ -83,12 +90,15 @@ fixing only the loop bounds would still miss the move in candidate-list mode.
 
 6. **Rebaseline the direct 2-opt outputs and the affected compositions.** The fix changes
    `2opt`, `pipeline(nn,2opt)`, the `fast` and `classic` presets, and the polish steps that call
-   `two_opt::solve`. Re-run the Tier A 2-opt rows and the direct pipeline rows, update
+   `two_opt::solve`. Re-run the Tier A 2-opt rows into a fresh
+   `--out bench/runs/tier-a-2opt-postfix.jsonl` log, because the matrix planner skips existing
+   cells in `tier-a.jsonl`. Publish from the fresh log with `--runs`. Update
    `bench/solvers.json`, the published shards, and the page numbers. Rerun the affected polish
    solvers where their published rows quote the old behavior; if that is too large for one PR,
    record the stale rows explicitly and open a follow-up instead of leaving them silent.
    - Rationale: a quality change without a rebaseline is a regression risk. The issue #852 body
-     already lists the affected surfaces.
+     already lists the affected surfaces. A resumed pre-fix log can silently skip every cell and
+     republish the old numbers.
 
 7. **Update the 2-opt page contract.** Bump the page `version`, add a `## Changelog` row, and
    state that candidate-list mode always evaluates the closing edge while other non-candidate
@@ -96,6 +106,12 @@ fixing only the loop bounds would still miss the move in candidate-list mode.
 
 ## Risks / Trade-offs
 
+- **The first city is fixed by the cut.** [Risk] A test that expects both endpoints to change
+  will fail because `tour[0]` is the cut marker. [Mitigation] The spec and tests check the last
+  city and the closing edge; the first city is allowed to stay.
+- **The local-optimum guarantee is tolerance-relative.** [Risk] A move with a delta between
+  `-1e-6` and zero can remain. [Mitigation] The spec and oracle use the solver's `-1e-6`
+  acceptance tolerance; this change does not alter the threshold.
 - **The candidate-list sweep adds work.** [Risk] O(n) extra checks per pass. [Mitigation] It is
   small against O(n * k); measure the a280 and dsj1000 wall time in the benchmark task.
 - **The fix changes many saved outputs.** [Risk] Preset tests or published rows may assert the

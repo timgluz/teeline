@@ -12,7 +12,8 @@ degenerate-input guarantees.
 
 The 2-opt solver SHALL consider the move that cuts the closing edge `(tour[n-1], tour[0])`
 and an interior edge `(tour[i], tour[i+1])` in every improvement pass, in both candidate-list
-and full-scan modes. The solver MUST NOT freeze `tour[0]` or `tour[n-1]`.
+and full-scan modes. `tour[0]` remains the fixed cut marker; the closing edge and `tour[n-1]`
+MUST be able to change.
 
 #### Scenario: A far closing edge is improved
 
@@ -20,10 +21,11 @@ and full-scan modes. The solver MUST NOT freeze `tour[0]` or `tour[n-1]`.
   no interior move improves the tour
 - **THEN** the solver applies the closing-edge move and returns a shorter tour
 
-#### Scenario: The endpoints can change
+#### Scenario: The last city can change
 
 - **WHEN** the shortest improving move cuts the closing edge
-- **THEN** the first and last cities of the returned tour differ from the starting tour
+- **THEN** the last city of the returned tour differs from the starting tour, and the closing
+  edge differs
 
 #### Scenario: The last valid move is considered
 
@@ -32,14 +34,14 @@ and full-scan modes. The solver MUST NOT freeze `tour[0]` or `tour[n-1]`.
 
 ### Requirement: Full-scan mode returns a 2-opt local optimum
 
-When the solver uses the full scan, the returned tour SHALL have no strictly improving 2-opt
-move, including moves that cut the closing edge.
+When the solver uses the full scan, the returned tour SHALL have no 2-opt move, including a
+closing-edge move, whose exact delta is below the solver's acceptance tolerance of `-1e-6`.
 
 #### Scenario: Brute-force oracle
 
 - **WHEN** the solver converges from a fixed tour on a small instance
-- **THEN** enumerating every pair `(i, j)` with `0 <= i < j < n` finds no move with a negative
-  exact delta, excluding the whole-tour reversal `(0, n - 1)`
+- **THEN** enumerating every pair `(i, j)` with `0 <= i < j < n` finds no move with a delta
+  below `-1e-6`, excluding the whole-tour reversal `(0, n - 1)`
 
 ### Requirement: Candidate-list mode sweeps the closing edge
 

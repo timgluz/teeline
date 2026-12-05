@@ -4,10 +4,11 @@
 
 `two_opt` never considers the 2-opt move that cuts the closing edge
 `(tour[n-1], tour[0])`. The loops set `n_indices = cities.len() - 1`, so the largest
-`j` is `n - 2`; the last valid `i` (`n - 3`) is also skipped. The solver therefore
-returns a tour that is not a 2-opt local optimum. The frozen edge is usually the
-nearest-neighbour tour's longest return edge: berlin52 666 against an average edge of
-158, kroA100 1,511 against 228, a280 102 against 10.
+`j` is `n - 2`; the last valid `i` (`n - 3`) is also skipped. `tour[0]` is the
+deliberate cut marker, but `tour[n-1]` and the closing edge are frozen too. The solver
+therefore returns a tour that is not a 2-opt local optimum. The frozen edge is usually
+the nearest-neighbour tour's longest return edge: berlin52 666 against an average edge
+of 158, kroA100 1,511 against 228, a280 102 against 10.
 
 The dynasearch research measured the missing move: a corrected single-move 2-opt
 gains 4.28% on berlin52, 3.86% on kroA100, 1.50% on a280, 4.32% on dsj1000, and
@@ -23,7 +24,10 @@ output quality and requires a benchmark rebaseline.
 
 - **BREAKING** Include the closing-edge 2-opt move in both the candidate-list and
   full-scan paths. Fix the `i` and `j` loop bounds, and always evaluate the
-  closing-edge move in candidate-list mode so pruning cannot skip it.
+  closing-edge move in candidate-list mode so pruning cannot skip it. The cut marker
+  `tour[0]` stays fixed; the last city and the closing edge become movable.
+- Keep the existing `-1e-6` acceptance tolerance. "Local optimum" in the spec means no
+  move with a delta below that tolerance, not no move below zero.
 - Add a failing-test-first regression suite: a far-closing-edge fixture, the
   `i = n - 3` / `j = n - 1` boundary, an endpoint-change check, and a brute-force
   oracle that asserts no improving 2-opt move remains.
