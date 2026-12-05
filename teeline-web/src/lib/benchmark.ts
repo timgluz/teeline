@@ -98,6 +98,7 @@ export interface InstanceMeta {
  */
 export type FetchLike = (
   url: string,
+  init?: RequestInit,
 ) => Promise<{ status: number; ok: boolean; json(): Promise<unknown> }>
 
 export type ShardOutcome<T> =
@@ -140,7 +141,10 @@ async function fetchShard<T>(
   fetchImpl: FetchLike,
 ): Promise<ShardOutcome<T>> {
   try {
-    const response = await fetchImpl(url)
+    // A republished shard must not stay hidden behind a browser's heuristic cache: the R2
+    // object has no Cache-Control, and the shard's ETag is the authority. `no-cache` keeps the
+    // cached copy but revalidates it, so an unchanged shard still answers 304.
+    const response = await fetchImpl(url, { cache: 'no-cache' })
     if (response.status === 404) return { kind: 'absent' }
     if (!response.ok) {
       return {
@@ -186,7 +190,7 @@ export async function fetchBenchmarkIndex(
   fetchImpl: FetchLike = fetch,
 ): Promise<BenchmarkIndex | null> {
   try {
-    const response = await fetchImpl(indexUrl(dev))
+    const response = await fetchImpl(indexUrl(dev), { cache: 'no-cache' })
     if (!response.ok) return null
     return parseBenchmarkIndex(await response.json())
   } catch {
