@@ -195,8 +195,8 @@ stage_og() {
 
     PATH="$FAKE_BIN:/usr/bin:/bin" run "$PUBLISH" --bucket test-bucket --first-publish --stage "$STAGE"
     [ "$status" -eq 0 ]
-    grep -q "cf r2 objects put minimaps/v1/alpha.svg --bucket-name test-bucket --file $STAGE/alpha.svg --content-type image/svg+xml" "$CF_LOG"
-    grep -q "cf r2 objects put minimaps/v1/index.json --bucket-name test-bucket --file $STAGE/index.json --content-type application/json" "$CF_LOG"
+    grep -q "cf r2 buckets objects upload minimaps/v1/alpha.svg --bucket-name test-bucket --file $STAGE/alpha.svg --content-type image/svg+xml" "$CF_LOG"
+    grep -q "cf r2 buckets objects upload minimaps/v1/index.json --bucket-name test-bucket --file $STAGE/index.json --content-type application/json" "$CF_LOG"
 }
 
 @test "wrangler is the fallback when cf is absent" {
