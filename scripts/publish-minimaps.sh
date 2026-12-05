@@ -21,7 +21,7 @@
 # two move together. It sits at the bucket root rather than under `tsplib/`, so a listing of the
 # datasets never returns images and vice versa.
 #
-# No Cache-Control header is set: `cf r2 objects put` has no flag for one, and setting it only on
+# No Cache-Control header is set: `cf r2 buckets objects upload` has no flag for one, and setting it only on
 # the wrangler path would make the same publish cache differently depending on which client a
 # machine has. A Cache Rule on the bucket can set the lifetime.
 

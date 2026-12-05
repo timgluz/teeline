@@ -13,7 +13,7 @@
 #   scripts/read-benchmarks.sh raw <key>                # fetch any key verbatim
 #
 # Reads the public HTTP endpoint by default (no credentials needed). Pass
-# --via r2 to read through the Cloudflare API (`cf r2 objects get`) instead,
+# --via r2 to read through the Cloudflare API (`cf r2 buckets objects get`) instead,
 # which also works for objects not yet behind the custom domain.
 
 set -euo pipefail
@@ -93,7 +93,7 @@ fetch() {
         echo "ERROR: --via r2 requires the 'cf' CLI" >&2
         return 2
       fi
-      cf r2 objects get "${PREFIX}/${key}" --bucket-name "$CF_R2_BUCKET"
+      cf r2 buckets objects get "${PREFIX}/${key}" --bucket-name "$CF_R2_BUCKET"
       ;;
     *)
       echo "ERROR: --via must be http or r2 (got '$VIA')" >&2
@@ -207,8 +207,8 @@ case "$cmd" in
   list)
     if [[ "$VIA" == "r2" ]]; then
       [[ -n "$CF_R2_BUCKET" ]] || { echo "ERROR: --via r2 requires --bucket" >&2; exit 2; }
-      cf r2 objects list --bucket-name "$CF_R2_BUCKET" --prefix "$PREFIX/" |
-        jq -r '(.result // .objects // .)[]? | (.key // .name)' | sort
+      cf r2 buckets objects list --bucket-name "$CF_R2_BUCKET" --prefix "$PREFIX/" |
+        jq -r 'if type == "array" then .[] else (.result // .objects // [])[] end | (.key // .name)' | sort
     else
       # The bucket serves objects but does not expose a listing over the custom
       # domain, so enumerate from the manifest and probe each key.

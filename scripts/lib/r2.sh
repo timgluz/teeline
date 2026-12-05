@@ -33,7 +33,7 @@ r2_put() {
   local bucket="$1" prefix="$2" key="$3" file="$4" content_type="$5"
   case "$R2_CLIENT" in
     cf)
-      cf r2 objects put "${prefix}/${key}" \
+      cf r2 buckets objects upload "${prefix}/${key}" \
         --bucket-name "$bucket" \
         --file "$file" \
         --content-type "$content_type"
