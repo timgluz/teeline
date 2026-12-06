@@ -10,7 +10,9 @@ The solver lives in the root `teeline` crate and must follow the single dispatch
 (`Solvers` -> `solve_with_context`). Two existing modules matter:
 
 - `src/tsp/candidate_list.rs` builds candidate lists either from city coordinates with a
-  KD-tree or from a distance matrix, and enforces `MIN_CANDIDATE_K = 16`.
+  KD-tree or from a distance matrix, and defines `MIN_CANDIDATE_K = 16`, which the standalone
+  solvers apply as a floor. The list builder itself only caps the width at `n - 1`; `vns` uses
+  the requested width as given so the 10/16/20 sweep measures distinct configurations.
 - `src/tsp/lin_kernighan.rs` owns `double_bridge`, `pub(crate)`, and the seeded `StdRng`
   pattern. `lk`'s results depend on its RNG call sequence.
 
@@ -104,8 +106,9 @@ because the default is unseeded; the seeded evidence is recorded in `notes`.
 
 ### Minimal option surface
 
-`VnsOptions` carries `epochs` (2000), `stagnation_epochs` (0), `n_nearest` (16), and
-`seed: Option<u64>`. Validation rejects `n_nearest = 0` and a run with both stops at zero.
+`VnsOptions` carries `epochs` (2000), `stagnation_epochs` (0), `n_nearest` (16, applied as
+given with no floor), and `seed: Option<u64>`. Validation rejects `n_nearest = 0` and a run
+with both stops at zero.
 `[vns]` rejects `plateau_epochs` and `platoo_epochs` as unknown keys rather than accepting a
 silent no-op, and the algorithm page documents `--plateau_epochs` as ignored. This is a
 deliberate departure from the other solver tables, which all accept both keys; a key that is

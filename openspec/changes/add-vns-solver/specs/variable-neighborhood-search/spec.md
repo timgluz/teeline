@@ -29,10 +29,15 @@ from the problem's distance source.
 - **WHEN** the solver runs on `gr17` (symmetric `EXPLICIT`)
 - **THEN** it returns a valid tour whose cost is computed from the matrix, not from a derived layout
 
-#### Scenario: Optimal input is not worsened
+#### Scenario: Globally optimal input is not worsened
 
-- **WHEN** the seed is already 2-opt and or-opt optimal on a small fixture
-- **THEN** the returned cost is neither above nor below the seed's cost
+- **WHEN** the seed is a globally optimal tour, such as the boundary of a convex polygon
+- **THEN** the returned cost equals the seed's cost
+
+#### Scenario: Locally optimal input is never worsened
+
+- **WHEN** the seed is only 2-opt and or-opt optimal
+- **THEN** the returned cost is no greater than the seed's cost
 
 ### Requirement: Cyclic variable-neighborhood descent
 
@@ -53,7 +58,7 @@ move candidates.
 
 #### Scenario: Descent ends at a joint local optimum
 
-- **WHEN** the descent stops on a small fixture
+- **WHEN** the descent stops on a small fixture whose candidate width is at least n - 1, so nothing is pruned
 - **THEN** a full scan of every 2-opt and or-opt move finds no improving move
 
 #### Scenario: Incremental scores match recomputed cost
@@ -63,9 +68,11 @@ move candidates.
 
 ### Requirement: Escalating shake schedule
 
-The system SHALL shake from the best tour with k pairwise disjoint segment reversals for
-k = 1, 2, 3 and a double-bridge for k = 4, SHALL reset k to 1 after a strict improvement,
-SHALL increment k after a failed shake, and SHALL saturate k at 4 rather than wrapping it.
+The system SHALL shake from the best tour with up to k pairwise disjoint segment reversals for
+k = 1, 2, 3 and a double-bridge for k = 4, SHALL apply the number of disjoint segments a
+bounded sampling pass finds when fewer than k fit, SHALL reset k to 1 after a strict
+improvement, SHALL increment k after a failed shake, and SHALL saturate k at 4 rather than
+wrapping it.
 
 #### Scenario: Radius escalates after failure
 
@@ -80,7 +87,12 @@ SHALL increment k after a failed shake, and SHALL saturate k at 4 rather than wr
 #### Scenario: Reversal shake is a permutation
 
 - **WHEN** a reversal shake runs at k = 1, 2, or 3
-- **THEN** it returns a permutation of the same cities with pairwise disjoint reversed segments
+- **THEN** it returns a permutation of the same cities whose reversed segments are pairwise disjoint
+
+#### Scenario: Small tours fall back to fewer segments
+
+- **WHEN** the tour is too short to fit k disjoint segments, such as k = 3 on four cities
+- **THEN** the shake applies the segments the bounded sampling pass found and does not spin
 
 #### Scenario: Double-bridge is a no-op below eight cities
 
@@ -89,13 +101,19 @@ SHALL increment k after a failed shake, and SHALL saturate k at 4 rather than wr
 
 ### Requirement: Termination without a wall-clock stop
 
-The system SHALL stop after `epochs` shake iterations or after `stagnation_epochs` consecutive
-non-improving iterations when that value is non-zero, and SHALL NOT stop on elapsed time.
+The system SHALL stop after `epochs` shake iterations when `epochs` is non-zero or after
+`stagnation_epochs` consecutive non-improving iterations when that value is non-zero, SHALL
+treat `epochs = 0` as disabling the epoch cap, and SHALL NOT stop on elapsed time.
 
 #### Scenario: Epoch cap stops the run
 
-- **WHEN** the loop reaches `epochs` iterations
+- **WHEN** the loop reaches a non-zero `epochs` iteration budget
 - **THEN** the solver stops and returns the best tour seen
+
+#### Scenario: Zero epochs disables the cap
+
+- **WHEN** `epochs = 0` and `stagnation_epochs` is greater than zero
+- **THEN** the solver ignores the iteration cap and stops only on the plateau stop
 
 #### Scenario: Plateau stop
 
@@ -157,9 +175,9 @@ same problem, options, seed, and starting tour.
 ### Requirement: Options and validation
 
 The system SHALL expose `epochs` (default 2000), `stagnation_epochs` (default 0, where `0`
-disables the plateau stop), `n_nearest` (default 16), and an optional `seed` through the CLI
-and a `[vns]` TOML table, SHALL expose the numeric fields through the API, and SHALL reject an
-invalid configuration before solving.
+disables the plateau stop), `n_nearest` (default 16, used as configured without a minimum
+floor), and an optional `seed` through the CLI and a `[vns]` TOML table, SHALL expose the
+numeric fields through the API, and SHALL reject an invalid configuration before solving.
 
 #### Scenario: Defaults apply
 
@@ -180,6 +198,11 @@ invalid configuration before solving.
 
 - **WHEN** `plateau_epochs` or `platoo_epochs` appears in the `[vns]` table
 - **THEN** configuration parsing rejects the key as unknown instead of accepting it and ignoring it
+
+#### Scenario: Configured width is used as given
+
+- **WHEN** `n_nearest` is set to 10
+- **THEN** the solver builds candidates of width 10 instead of raising it to 16
 
 #### Scenario: CLI does not inherit the generic candidate width
 
@@ -246,19 +269,20 @@ SHALL use the solver's default options in this version.
 
 ### Requirement: Tour quality on TSPLIB benchmarks
 
-The system SHALL run within the `meta` 300-second budget on every Tier A instance, return a
-valid tour for every instance, and meet the accepted quality bounds: `berlin52` at most +1.00%,
-`kroA100` at most +1.11%, `a280` at most +1.19%, and `dsj1000` below 18,967,292.
+The system SHALL run within the `meta` 300-second budget on every run of every Tier A instance,
+return a valid tour for every run, and meet the accepted quality bounds on the five-run unseeded
+median: `berlin52` at most +1.00%, `kroA100` at most +1.11%, `a280` at most +1.19%, and
+`dsj1000` below 18,967,292.
 
 #### Scenario: Valid on every Tier A instance
 
-- **WHEN** the solver runs on the Tier A corpus within the meta budget
+- **WHEN** the solver runs five unseeded runs per Tier A instance within the meta budget
 - **THEN** every run returns a valid tour and no run times out
 
 #### Scenario: Numeric quality bounds
 
-- **WHEN** the Tier A benchmark completes
-- **THEN** each named instance meets its bound and no instance is worse than `2opt`
+- **WHEN** the five unseeded Tier A runs complete for an instance
+- **THEN** the median meets the instance's bound, every run is no worse than `2opt`, and no individual run exceeds the timeout
 
 #### Scenario: Large-instance spread recorded
 

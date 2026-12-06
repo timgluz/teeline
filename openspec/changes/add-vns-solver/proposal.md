@@ -22,7 +22,8 @@ The evidence and decision are in `docs/research-notes/vns.md`; the implementatio
   `two_opt` and cuts the closing edge `(tour[n-1], tour[0])`; the or-opt kernel closes the
   remaining gap by relocating segments that straddle position 0.
 - Add `VnsOptions` with `epochs` (default 2000), `stagnation_epochs` (default 0, where `0`
-  disables the plateau stop), `n_nearest` (default 16, the candidate-list minimum), and an
+  disables the plateau stop), `n_nearest` (default 16, used as configured without a minimum
+  floor), and an
   optional `seed`. Expose all four through the CLI and the `[vns]` TOML table; expose the
   numeric fields through the API. The WASM bridge uses the defaults in v1.
 - Reject `plateau_epochs` in `[vns]` instead of accepting a silent no-op, and make the CLI
