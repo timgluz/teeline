@@ -1,5 +1,6 @@
 use crate::tsp::budget::Budget;
 use crate::tsp::progress::ProgressMessage;
+use crate::tsp::rng::seeded_rng;
 use crate::tsp::route::Route;
 use crate::tsp::{SOMOptions, Solution, TspProblem};
 use rand::RngExt;
@@ -73,7 +74,7 @@ pub fn solve(
         "SOM starting"
     );
 
-    let mut rng = rand::rng();
+    let mut rng = seeded_rng(opts.seed);
 
     // SOM has no incumbent tour to watch — the map is only decoded at the end — so "progress" is the
     // quantisation error: how far the cities still sit from their best-matching neurons. That is the

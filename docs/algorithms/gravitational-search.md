@@ -1,7 +1,7 @@
 ---
 id: "gsa"
 name: "Gravitational Search Algorithm"
-version: "2.0.0"
+version: "2.1.0"
 typeBadge: "Heuristic — swarm metaheuristic"
 description: "Physics-inspired swarm metaheuristic where each agent is a candidate tour with a mass proportional to its fitness. Agents are pulled toward a mass-weighted Kbest attractor by an order crossover, explore with 2-opt reversals, and finish with a 2-opt polish."
 hasExplainer: true
@@ -60,6 +60,7 @@ procedure GravitationalSearch(cities, n_agents, epochs):
 |---------------|----------------------------------|---------|
 | `--epochs`    | Maximum iterations               | 10 000  |
 | `--n_nearest` | Number of agents (floored at 25); also the candidate width for the final 2-opt polish (floored at 16) | 25      |
+| `--seed`      | Fixed RNG seed for reproducible runs | system entropy |
 
 ## Usage
 
@@ -67,6 +68,7 @@ procedure GravitationalSearch(cities, n_agents, epochs):
 teeline solve gsa -i ./data/tsplib/berlin52.tsp
 teeline solve gravitational_search -i ./data/tsplib/berlin52.tsp --epochs=500
 teeline solve gsa -i ./data/tsplib/berlin52.tsp --n_nearest=50
+teeline solve gsa -i ./data/tsplib/berlin52.tsp --seed 7
 ```
 
 ## References
@@ -81,3 +83,4 @@ teeline solve gsa -i ./data/tsplib/berlin52.tsp --n_nearest=50
 | Version | Date | Change |
 | --- | --- | --- |
 | 2.0.0 | 22&nbsp;Nov&nbsp;2026 | Replaced the summed swap-list force with a mass-weighted order crossover toward a sampled Kbest attractor, added greedy acceptance, a 2-opt reversal, a Kbest schedule shrinking N → 1, half-NN seeding, and a final 2-opt polish. Tier A median gap: **190.52% → 3.24%**; `dsj1000`: **2503.87% → 11.98%**. |
+| 2.1.0 | 6&nbsp;Dec&nbsp;2026 | Added the shared RNG `--seed` option for reproducible runs. |

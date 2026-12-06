@@ -1,6 +1,7 @@
 ---
 id: "ga"
 name: "Genetic Algorithm"
+version: "1.0.1"
 typeBadge: "Heuristic — evolutionary metaheuristic"
 description: "Evolutionary metaheuristic that maintains a population of candidate tours. Each generation applies:"
 hasExplainer: true
@@ -8,6 +9,8 @@ hasExplainer: true
 
 # Genetic Algorithm
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `ga`, `genetic_algorithm` |
@@ -48,6 +51,7 @@ procedure GeneticAlgorithm(cities, pop_size, epochs):
 | `--epochs` | Maximum generations | 10 000 |
 | `--mutation_probability` | Probability of random swap per child | 0.001 |
 | `--n_elite` | Individuals carried unchanged to next generation | 3 |
+| `--seed` | Fixed RNG seed for reproducible runs | system entropy |
 
 ## Usage
 
@@ -56,9 +60,16 @@ teeline solve ga -i ./data/tsplib/berlin52.tsp
 teeline solve ga -i ./data/tsplib/berlin52.tsp --verbose
 teeline solve ga -i ./data/tsplib/berlin52.tsp --epochs=500 --mutation_probability=0.2
 teeline solve ga -i ./data/tsplib/berlin52.tsp --n_elite=7
+teeline solve ga -i ./data/tsplib/berlin52.tsp --seed 7
 ```
 
 ## References
 
 - *AIMA*, Section 4.1.4 — Genetic Algorithms
 - [Genetic algorithm (Wikipedia)](https://en.wikipedia.org/wiki/Genetic_algorithm)
+
+## Changelog
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 1.0.1 | 6&nbsp;Dec&nbsp;2026 | Added the shared RNG `--seed` option for reproducible runs. |

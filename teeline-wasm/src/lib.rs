@@ -18,6 +18,8 @@ struct Component;
 
 fn build_opts(solver: Solvers, o: &SolveOptions) -> Result<AppOptions, String> {
     let heuristic = HeuristicOptions {
+        // Browsers use system entropy; the CLI and API expose the seed.
+        seed: None,
         epochs: o.epochs as usize,
         // Not exposed through the WASM interface yet; 0 keeps the plateau stop off, matching the
         // option's default.

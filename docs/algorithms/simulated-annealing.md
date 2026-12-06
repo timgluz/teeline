@@ -1,6 +1,7 @@
 ---
 id: "sa"
 name: "Simulated Annealing"
+version: "1.0.1"
 typeBadge: "Heuristic — local search (stochastic)"
 description: "Probabilistic local search inspired by the annealing process in metallurgy. Each iteration proposes a random tour modification."
 hasExplainer: true
@@ -8,6 +9,8 @@ hasExplainer: true
 
 # Simulated Annealing
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `sa`, `simulated_annealing` |
@@ -49,6 +52,7 @@ temperature schedule normally finishes first, and `--epochs` is a safety bound.
 | `--min_temperature` | Stopping temperature | 0.001 |
 | `--cooling_rate` | Fractional temperature drop per step | 0.0001 |
 | `--epochs` | Maximum iterations (safety cap) | derived — see below |
+| `--seed` | Fixed RNG seed for reproducible runs | system entropy |
 
 `--epochs 0` means *no epoch cap*: the temperature schedule alone decides.
 
@@ -78,6 +82,9 @@ teeline solve classic -i ./data/tsplib/berlin52.tsp
 
 # custom temperature schedule
 teeline solve sa -i ./data/tsplib/berlin52.tsp --cooling_rate=0.003 --max_temperature=500.0
+
+# reproducible run
+teeline solve sa --seed 7 -i ./data/tsplib/berlin52.tsp
 ```
 
 ## References

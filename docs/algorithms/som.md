@@ -1,6 +1,7 @@
 ---
 id: "som"
 name: "Kohonen Self-Organizing Map"
+version: "1.0.1"
 typeBadge: "Heuristic — constructive"
 description: "Uses a 1-D ring of neurons — a neural network — that learns a topology-preserving mapping from 2-D city space onto a cyclic ordering. Each neuron holds a position in the same plane as the cities."
 hasExplainer: true
@@ -65,8 +66,9 @@ Hamiltonian tour regardless of convergence quality.
 | `learning_rate` | `--learning_rate` | 0.8 | (0, 1] | Initial learning rate η₀ |
 | `radius_fraction` | `--radius_fraction` | 0.1 | (0, 1] | Initial neighbourhood radius as fraction of neuron count |
 | `neuron_multiplier` | `--neuron_multiplier` | 8 | ≥ 1 | Neuron count = n_cities × multiplier; higher reduces dead neurons |
+| `seed` | `--seed` | system entropy | any `u64` | Fixed RNG seed for reproducible runs |
 
-All four fields are also reachable via the REST API's `configs.som` or a
+All five fields are also reachable via the REST API's `configs.som` or a
 `[som]`/`[stage.som]` TOML table (field names match the table above).
 
 ## Usage
@@ -81,6 +83,9 @@ teeline pipeline --steps=som,sa   -i ./data/tsplib/berlin52.tsp
 
 # custom training schedule
 teeline solve som --epochs=200000 --learning_rate=0.9 -i ./data/tsplib/berlin52.tsp
+
+# reproducible run
+teeline solve som --seed 7 -i ./data/tsplib/berlin52.tsp
 ```
 
 Per-stage TOML config (via `pipeline --config`):
@@ -118,3 +123,9 @@ learning_rate = 0.9
   *Biological Cybernetics* **43**(1), 59–69.
 - Angéniol, B., de la Croix Vaubois, G., & Le Texier, J.-Y. (1988) — "Self-organizing feature
   maps and the travelling salesman problem", *Neural Networks* **1**(4), 289–293.
+
+## Changelog
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 1.0.1 | 6&nbsp;Dec&nbsp;2026 | Added the shared RNG `--seed` option for reproducible runs. |

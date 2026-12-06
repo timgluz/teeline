@@ -225,3 +225,36 @@ fn cli_backend_overrides_the_config_value() {
     );
     assert!(resolve_distance_backend(Some("gpu"), DistanceBackend::Auto).is_err());
 }
+
+#[test]
+fn pipeline_config_seeds_two_stages_reproducibly() {
+    let toml = r#"
+[[stage]]
+solver = "shuffle"
+[stage.heuristic]
+seed = 11
+
+[[stage]]
+solver = "stochastic_hill"
+[stage.heuristic]
+seed = 22
+epochs = 20
+stagnation_epochs = 5
+platoo_epochs = 5
+n_nearest = 3
+"#;
+    let config = load_pipeline_config_with_backend(toml, AppOptions::default()).unwrap();
+    assert_eq!(
+        config.stages[0].1.heuristic.as_ref().unwrap().seed,
+        Some(11)
+    );
+    assert_eq!(
+        config.stages[1].1.heuristic.as_ref().unwrap().seed,
+        Some(22)
+    );
+
+    let first = run_pipeline(&berlin52_stages(config.stages.clone())).unwrap();
+    let second = run_pipeline(&berlin52_stages(config.stages)).unwrap();
+    assert_eq!(first.route(), second.route());
+    assert_eq!(first.total, second.total);
+}

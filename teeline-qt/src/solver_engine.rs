@@ -473,6 +473,7 @@ fn get_f64(v: &serde_json::Value, key: &str, default: f64) -> f64 {
 fn build_heuristic(v: &serde_json::Value) -> HeuristicOptions {
     let def = HeuristicOptions::default();
     HeuristicOptions {
+        seed: None,
         epochs: get_usize(v, "epochs", def.epochs),
         stagnation_epochs: get_usize(v, "stagnation_epochs", def.stagnation_epochs),
         platoo_epochs: get_usize(v, "platoo_epochs", def.platoo_epochs),
@@ -547,6 +548,7 @@ fn build_app_options(alias: &str, json: &str) -> AppOptions {
             AppOptions {
                 tabu: Some(TabuOptions {
                     heuristic: HeuristicOptions {
+                        seed: None,
                         epochs: get_usize(&v, "epochs", def.heuristic.epochs),
                         stagnation_epochs: get_usize(
                             &v,

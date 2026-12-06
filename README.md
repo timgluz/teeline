@@ -312,6 +312,14 @@ Pass `--no-seed` to disable auto-expansion and run the solver from input city or
 teeline solve sa --no-seed -i ./data/tsplib/berlin52.tsp
 ```
 
+`--seed` is unrelated to `--no-seed`: it fixes the RNG stream for a reproducible run, and the
+automatic `shuffle` prefix inherits the same value. It applies to stochastic solvers and is
+ignored by deterministic ones. See [Reproducible runs](docs/patterns.md#reproducible-runs).
+
+```bash
+teeline solve pso --seed 7 -i ./data/tsplib/berlin52.tsp
+```
+
 ### Named presets
 
 Three presets bundle commonly useful chains:

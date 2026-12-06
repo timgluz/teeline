@@ -1,6 +1,7 @@
 ---
 id: "lk"
 name: "Lin-Kernighan ILS"
+version: "1.0.1"
 typeBadge: "Heuristic — iterated local search"
 description: "Iterated Local Search (ILS) built around a candidate-list 2-opt move with the Lin-Kernighan gain criterion."
 hasExplainer: true
@@ -46,13 +47,18 @@ procedure LinKernighan(cities, epochs):
 | `platoo_epochs` | `--plateau_epochs` | 10 | ≥ 0 (unvalidated) | Stop after this many consecutive non-improving restarts |
 | `n_nearest` | `--n_nearest` | 5 | ≥ 1 | Candidate list size (k nearest neighbours per city) |
 | `max_depth` | `--max-depth` | 5 | ≥ 1 | LK chain-search depth; depth-1 ≈ 2-opt, depth-5 enables the full k-opt move space |
+| `seed` | `--seed` | system entropy | any `u64` | Fixed RNG seed for reproducible runs |
 
 `epochs` and `platoo_epochs` aren't rejected by validation at any value, but unlike the
 "0 = run forever" convention some other solvers use, LK's loop doesn't implement that
 convention: `epochs=0` runs zero ILS restarts (only the initial pass), and
 `platoo_epochs=0` stops after the first non-improving restart — the opposite of
-"unlimited". All four fields are also reachable via the REST API's `configs.lk` or a
+"unlimited". All five fields are also reachable via the REST API's `configs.lk` or a
 `[lk]`/`[stage.lk]` TOML table (field names match the table above).
+
+The LK API exposes both the flat `seed` and `heuristic.seed`. The flat value wins; when only
+`heuristic.seed` is set it is the fallback, and a configuration that sets both to different
+values is rejected.
 
 The CLI flag is `--plateau_epochs`. The older misspelled `--platoo_epochs` is still accepted as a
 hidden alias so existing scripts keep working, and the config key is accepted spelled either way.
@@ -71,6 +77,9 @@ teeline solve lk --no-seed -i ./data/tsplib/berlin52.tsp
 
 # wider candidate list and longer run
 teeline solve lk -i ./data/tsplib/berlin52.tsp --n_nearest=5 --epochs=50000
+
+# reproducible run
+teeline solve lk --seed 7 -i ./data/tsplib/berlin52.tsp
 ```
 
 Per-stage TOML config (via `pipeline --config`):
@@ -149,3 +158,9 @@ LK chain search (issue #184) is implemented and shipped, not a future improvemen
   (source of the gain criterion and candidate-list restriction used in the inner optimizer)
 - [4-opt — Double bridge move (Wikipedia)](https://en.wikipedia.org/wiki/4-opt#Double-bridge_move)
 - [Iterated Local Search (Wikipedia)](https://en.wikipedia.org/wiki/Iterated_local_search)
+
+## Changelog
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 1.0.1 | 6&nbsp;Dec&nbsp;2026 | Added the API `seed` alias and documented its precedence over `heuristic.seed`. |

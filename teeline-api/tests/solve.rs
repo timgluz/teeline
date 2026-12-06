@@ -139,3 +139,24 @@ async fn solve_neither_input_field_returns_400() {
         .unwrap();
     assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn solve_rejects_an_invalid_seed_and_names_the_field() {
+    let body = format!(
+        r#"{{"solver":"pso","input":{TINY_CITIES},"configs":{{"pso":{{"heuristic":{{"seed":-1}}}}}}}}"#
+    );
+    let resp = make_app()
+        .oneshot(post("/api/v1/solve", json_body(&body)))
+        .await
+        .unwrap();
+    let status = resp.status();
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(!status.is_success(), "invalid seed must fail: {status}");
+    assert!(
+        text.contains("seed"),
+        "the error should name the seed field: {text}"
+    );
+}

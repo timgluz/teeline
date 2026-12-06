@@ -7,6 +7,7 @@ use super::Position;
 use super::budget::Budget;
 use super::probability::roulette_select;
 use super::progress::ProgressMessage;
+use super::rng::seeded_rng;
 use super::route::Route;
 use super::{AcoOptions, Solution, TspProblem};
 
@@ -121,7 +122,7 @@ pub fn solve(
         return Solution::from_parts(&path, distances.as_ref());
     }
 
-    let mut rng = rand::rng();
+    let mut rng = seeded_rng(opts.heuristic.seed);
 
     let to_pos = |id: usize| -> Position {
         distances

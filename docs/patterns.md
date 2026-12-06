@@ -58,6 +58,30 @@ random or sequential tour. The CLI auto-expands:
 Use `--no-seed` to opt out. Custom chains are available through
 `teeline pipeline --steps=...`; the named presets are `fast`, `classic`, and `thorough`.
 
+## Reproducible runs
+
+`--seed` is an RNG seed, unrelated to the warm-start tour that `--no-seed` disables. It is
+honoured by every stochastic solver and ignored by deterministic ones. The same value,
+options, and starting tour return the same tour when no wall-clock deadline ends the run.
+
+- CLI: `teeline solve pso --seed 7`. The automatic `shuffle` prefix inherits the same seed.
+- TOML: `seed` in the solver's stage table, or in `[stage.heuristic]` for solvers that use
+  the shared heuristic block.
+- API: `seed` in the matching solver config, such as `configs.pso.heuristic.seed` or
+  `configs.som.seed`.
+
+`pipeline --config` rejects a global `--seed`; set a per-stage `seed` in the config instead,
+so each stage can have its own value.
+
+Tabu is the exception: a positive `max_seconds` decides how many iterations run, so a seeded
+run is only bit-identical when no run reaches the deadline. Set `max_seconds = 0` plus an
+iteration stop for deterministic replay. The API always gives Tabu a positive deadline, so
+seeded API Tabu runs return a valid tour but are not promised to match.
+
+VNS exposes only its flat `seed`. LK exposes the flat `seed` and the API `heuristic.seed`;
+the flat value wins, and a conflict is rejected. Memetic EAX and SOM keep their own seed
+fields. The Qt and WASM clients use system entropy and do not expose the option.
+
 ## Configuration and validation
 
 `AppOptions` is the pure config container. Each solver reads its own option struct,
