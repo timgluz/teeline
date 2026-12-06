@@ -30,18 +30,18 @@
 - [x] 4.3 Rerun `lk --n_nearest 10` and `gls` on kroA100, a280, and dsj1000 (5 runs each) in the same session; verify the published "tie up to n = 280, win on dsj1000" claim rests on same-machine numbers and that the dsj1000 wall time is reported.
 - [x] 4.4 Run `vns`, `gls`, `lk --n_nearest 10`, and `2opt` on `tests/fixtures/att532.tsp` (5 runs, default options, 300 s budget) and the pipeline controls `pipeline(nn, vns)`, `pipeline(sfc, vns)`, and `pipeline(insertion, vns)` on a280 and dsj1000; verify medians, spread, and wall time are recorded in the PR and appended to `docs/research-notes/vns.md`, without adding att532 to `bench/matrix/tier-a.toml`.
 - [x] 4.5 Run five `--seed 7` runs on berlin52, a280, and dsj1000; verify the tours are bit-identical and record `determinism_evidence` in the `bench/solvers.json` `notes` with the instances and run count.
-- [ ] 4.6 Publish the `vns` shard with `scripts/publish-benchmarks.sh --tier a --solver vns`; verify the live algorithm page reads the published shard.
+- [x] 4.6 Publish the `vns` shard with `scripts/publish-benchmarks.sh --tier a --solver vns`; verify the live algorithm page reads the published shard.
 
 ## 5. Documentation
 
-- [ ] 5.1 Complete `docs/algorithms/variable-neighborhood-search.md` with the honest claim from the plan (tie up to n = 280, quality win on dsj1000, no fixed percentage over the `lk` default), the options table, `--plateau_epochs` documented as ignored, usage, the C1 result as the "why escalate" explanation, benchmark notes with the dsj1000 spread, and a changelog row; verify markdownlint passes and every documented command runs as written.
+- [x] 5.1 Complete `docs/algorithms/variable-neighborhood-search.md` with the honest claim from the plan (tie up to n = 280, quality win on dsj1000, no fixed percentage over the `lk` default), the options table, `--plateau_epochs` documented as ignored, usage, the C1 result as the "why escalate" explanation, benchmark notes with the dsj1000 spread, and a changelog row; verify markdownlint passes and every documented command runs as written.
 - [x] 5.2 Add the solver row to the `README.md` algorithms table, the `docs/wasm.md` solver table, and the `docs/patterns.md` pipeline-seeding warm-started row; verify the tables render and markdownlint passes.
 
 ## 6. Integration verification
 
-- [ ] 6.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test`, the CLI BATS tests, the web tests, the WASM component tests, and `openspec validate add-vns-solver --strict`; verify all pass.
-- [ ] 6.2 Verify the published `vns` shard and algorithm page on `static.tspsolver.com` without re-running the Tier A measurement.
-- [ ] 6.3 Run `graphify update .` and verify the graph update completes without error.
+- [x] 6.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test`, the CLI BATS tests, the web tests, the WASM component tests, and `openspec validate add-vns-solver --strict`; verify all pass.
+- [x] 6.2 Verify the published `vns` shard and algorithm page on `static.tspsolver.com` without re-running the Tier A measurement.
+- [x] 6.3 Run `graphify update .` and verify the graph update completes without error.
 
 ## Workflow follow-up
 
