@@ -118,7 +118,7 @@ A solver that stops on elapsed time SHALL be bit-identical for a fixed RNG seed 
 
 ### Requirement: Pipeline RNG seed propagation
 
-The CLI's automatic `shuffle` prefix SHALL inherit the `--seed` value of any solver the CLI auto-expands with `shuffle`. TOML and API pipeline stages SHALL apply their own `seed` to their own stage. A pipeline with every stage seeded SHALL reproduce when no stage uses a positive wall-clock deadline. The `pipeline --config` path SHALL use only per-stage seeds and SHALL ignore the global `--seed`.
+The CLI's automatic `shuffle` prefix SHALL inherit the `--seed` value of any solver the CLI auto-expands with `shuffle`. TOML and API pipeline stages SHALL apply their own `seed` to their own stage. A pipeline with every stage seeded SHALL reproduce when no stage uses a positive wall-clock deadline. The `pipeline --config` path SHALL use only per-stage seeds and SHALL reject a global `--seed`.
 
 #### Scenario: CLI auto-expansion inherits the seed
 
@@ -130,10 +130,10 @@ The CLI's automatic `shuffle` prefix SHALL inherit the `--seed` value of any sol
 - **WHEN** a TOML pipeline sets different seeds on two stages
 - **THEN** each stage uses its own seed and repeated runs return the same final tour
 
-#### Scenario: Config pipeline ignores the global seed
+#### Scenario: Config pipeline rejects the global seed
 
-- **WHEN** a user runs `teeline pipeline --config x.toml --seed 7` and the config does not set per-stage seeds
-- **THEN** the stages use system entropy, and the global flag has no effect
+- **WHEN** a user runs `teeline pipeline --config x.toml --seed 7`
+- **THEN** the CLI exits with an error that names `--seed` and `--config` before running any stage
 
 #### Scenario: Deadline stage breaks the guarantee
 

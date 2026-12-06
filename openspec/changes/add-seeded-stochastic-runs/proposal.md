@@ -17,7 +17,7 @@ A shared RNG seed option fixes the root cause once and benefits every stochastic
 - **BREAKING** (library source): `HeuristicOptions` and `SOMOptions` gain a public `seed` field, so exhaustive struct literals must add it or use `..Default::default()`. The CLI now parses `--seed` for every solver, so an invalid value that deterministic solvers used to ignore now errors, and existing seeded commands pin the affected stages. The CLI, TOML, and JSON surfaces otherwise add fields only. Per project precedent, ship this as a minor release, not a major.
 - No benchmark rebaseline: the default unseeded algorithm path is unchanged, so no published row needs a rebaseline.
 - Keep Qt and WASM on system entropy for now; update their `HeuristicOptions` literals and document the gap.
-- Document the shared option, the per-solver tables, the `--seed` versus `--no-seed` distinction, the `pipeline --config` behaviour, and the one exception: Tabu with a positive `max_seconds` stops on wall-clock time, so a seed fixes its random stream but not the stopping point.
+- Document the shared option, the per-solver tables, the `--seed` versus `--no-seed` distinction, the `pipeline --config` rule, and the one exception: Tabu with a positive `max_seconds` stops on wall-clock time, so a seed fixes its random stream but not the stopping point. The CLI SHALL reject `pipeline --config` combined with a global `--seed` rather than silently ignoring it.
 
 ## Capabilities
 
