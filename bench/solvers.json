@@ -414,8 +414,12 @@
       "family": "meta",
       "deterministic": false,
       "doc": "variable-neighborhood-search",
-      "notes": "GVNS: VND over candidate-list 2-opt and or-opt, escalating reversal shakes, double-bridge at k_max. The CLI auto-expands to pipeline(nn, variable_neighborhood_search). Unseeded by default, so Tier A reports a spread; with --seed, five runs are bit-identical.",
-      "determinism_evidence": null,
+      "notes": "GVNS: VND over candidate-list 2-opt and or-opt, escalating reversal shakes, double-bridge at k_max. The CLI auto-expands to pipeline(nn, variable_neighborhood_search). Tier A: 60/60 ok, 0 timeouts, max 36.80 s; berlin52 7542 (0.00%), kroA100 21282 (0.00%), a280 2579 (0.00%), dsj1000 18792288 (+0.71%), spread 18779536-18947528. Unseeded by default, so Tier A reports a spread; with --seed, five runs are bit-identical.",
+      "determinism_evidence": {
+        "instance": "berlin52/a280/dsj1000",
+        "runs": 5,
+        "outcome": "identical"
+      },
       "default_configs": [
         "default"
       ]

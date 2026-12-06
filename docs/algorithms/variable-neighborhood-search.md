@@ -104,11 +104,25 @@ teeline pipeline --steps=sfc,vns -i ./data/tsplib/berlin52.tsp
 
 ## Benchmark notes
 
-Tier A results are published in the table above after the benchmark run. The acceptance
-target is the five-run unseeded median: berlin52 at most +1.00%, kroA100 at most +1.11%, a280
-at most +1.19%, and dsj1000 below 18,967,292 (the `lk --n_nearest 10` median). Every run must
-return a valid tour and stay inside the 300 s `meta` budget. Seeded determinism is recorded
-in `bench/solvers.json` once measured.
+Tier A, release build, five unseeded runs per instance, 300 s `meta` budget, measured through
+the CLI's `nn → vns` prefix. All 60 runs are valid, with no timeouts. berlin52 7,542 (0.00%),
+kroA100 21,282 (0.00%), a280 2,579 (0.00%), and dsj1000 18,792,288 (+0.71%). The dsj1000
+spread is 18,779,536 to 18,947,528 and its slowest run takes about 37 s, well inside the
+budget. gr120 (+0.20%) and ch150 (+0.44%) are the only instances above 0.1%, and every
+instance beats or ties the published `2opt` median.
+
+On the same machine, the five-run GVNS median is at least as good as `lk --n_nearest 10` and
+`gls` on kroA100 (21,282 vs 21,353 and 21,320), a280 (2,579 vs 2,631 and 2,627), and dsj1000
+(18,792,288 vs 18,967,292 and 19,582,412). On dsj1000 it is also 4.4× faster than the
+equal-width `lk` (37 s vs 164 s); `gls` is faster there but 4.2% worse. On att532, measured
+outside Tier A, GVNS wins at 27,867 against 27,940 for `lk --n_nearest 10`, 28,199 for `gls`,
+and 28,867 for `2opt`. The claim to quote is "matches or beats up to n = 280, quality win on
+dsj1000"; the prototype's "6% better than `lk`" figure came from the CLI's `n_nearest = 3`
+default and is not valid.
+
+Seeded runs are reproducible: five runs with `--seed 7` on berlin52, a280, and dsj1000 return
+identical tours. The default is unseeded, so the benchmarks report a spread and
+`bench/solvers.json` keeps `deterministic: false` with the seeded evidence recorded.
 
 ## References
 

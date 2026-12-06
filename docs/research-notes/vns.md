@@ -236,6 +236,67 @@ kroA100, and it is the fastest width everywhere. Width 20 is 4 cost units better
 narrower descent leaves more of the fixed shake budget for shaking, which is why the smaller
 neighbourhood wins.
 
+## Tier A (2026-12-06)
+
+`bench-matrix.sh --solver vns`, 12 instances × 5 unseeded runs, 300 s `meta` budget, default
+options, auto-expanded `nn → vns`. All 60 runs ok, no timeouts.
+
+| instance | optimum | median | gap | min | max | median wall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| burma14 | 3,323 | 3,323 | 0.00% | 3,323 | 3,323 | 0.17 s |
+| gr17 | 2,085 | 2,085 | 0.00% | 2,085 | 2,085 | 0.18 s |
+| ulysses16 | 6,859 | 6,859 | 0.00% | 6,859 | 6,859 | 0.20 s |
+| ulysses22 | 7,013 | 7,013 | 0.00% | 7,013 | 7,013 | 0.25 s |
+| att48 | 10,628 | 10,628 | 0.00% | 10,628 | 10,628 | 0.80 s |
+| berlin52 | 7,542 | 7,542 | 0.00% | 7,542 | 7,542 | 0.80 s |
+| eil76 | 538 | 538 | 0.00% | 538 | 538 | 1.27 s |
+| kroA100 | 21,282 | 21,282 | 0.00% | 21,282 | 21,282 | 1.81 s |
+| gr120 | 6,942 | 6,956 | +0.20% | 6,942 | 6,964 | 2.39 s |
+| ch150 | 6,528 | 6,557 | +0.44% | 6,528 | 6,574 | 3.11 s |
+| a280 | 2,579 | 2,579 | 0.00% | 2,579 | 2,602 | 6.18 s |
+| dsj1000 | 18,659,688 | 18,792,288 | +0.71% | 18,779,536 | 18,947,528 | 36.80 s |
+
+Every instance beats or ties the published `2opt` median. dsj1000 clears both the `lk
+--n_nearest 10` median (18,967,292) and the `gls` median (19,582,412).
+
+## Same-machine comparison (2026-12-06)
+
+Five runs per cell on the machine that produced the Tier A rows, default options, `meta`
+budget. `lk` used `--n_nearest 10` with seeds 1..5; `gls` is deterministic.
+
+| instance | vns median | `lk` k=10 median | `lk` wall | `gls` median | `gls` wall | vns wall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| kroA100 | 21,282 | 21,353 | 0.3 s | 21,320 | 0.1 s | 1.8 s |
+| a280 | 2,579 | 2,631 | 1.2 s | 2,627 | 0.9 s | 6.2 s |
+| dsj1000 | 18,792,288 | 18,967,292 | 163.7 s | 19,582,412 | 27.8 s | 36.8 s |
+
+GVNS is at least as good as both siblings on all three instances and wins outright on dsj1000,
+where it is also 4.4× faster than the equal-width `lk`. `gls` is faster on dsj1000 but 4.2%
+worse. This supports "matches or beats up to n = 280, quality win on dsj1000", which is the
+claim to publish; the prototype's "6% better than `lk`" figure is still barred because it came
+from the CLI's `n_nearest = 3`.
+
+## att532 and pipeline controls (2026-12-06)
+
+Five runs each, default options, 300 s cap. att532 is outside Tier A.
+
+| solver | att532 median | min | max | median wall |
+| --- | ---: | ---: | ---: | ---: |
+| vns | 27,867 | 27,776 | 27,881 | 14.9 s |
+| lk k=10 | 27,940 | 27,779 | 28,099 | 24.3 s |
+| gls | 28,199 | 28,199 | 28,199 | 6.8 s |
+| 2opt | 28,867 | 28,867 | 28,867 | 0.1 s |
+
+Pipeline controls (not gating; they show the solver is not tied to one seed):
+
+| pipeline | a280 median | dsj1000 median |
+| --- | ---: | ---: |
+| `nn → vns` | 2,581 | 18,770,758 |
+| `sfc → vns` | 2,601 | 18,820,336 |
+| `insertion → vns` | 2,589 | 18,924,668 |
+
+The `nn` seed is the best on both, which is why it stays the CLI auto-prefix.
+
 ## Review trail
 
 - **Scout (Gemini 4 Hydrogen).** Recommended `prototype` for `gvns-vnd-kshake`. Distinguished
