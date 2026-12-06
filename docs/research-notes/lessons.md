@@ -199,9 +199,10 @@ published rows; do not add a parallel `Solvers` variant.
 
 The `balas-simonetti-dp` probe measured the window-DP family as a polish on a `vns` tour.
 Windows 14, 16, 18 and 20 all returned 0.04%, and window 20 reorders an 18-city interior
-arbitrarily. The gain was flat in radius, so the radius was never the bottleneck and the
-band DP's extra freedom (cities at the window edge can also move) could not have changed the
-answer. The bitmask-band machinery was never written.
+arbitrarily. The gain was flat in radius, so the radius was almost certainly not the
+bottleneck: the band DP's one difference from the tiling, a larger simultaneous displacement
+with the window endpoints free, had no headroom left on a saturated tour. The bitmask-band
+machinery was never written.
 
 The flatness has a cause worth remembering: a window operator reorders positions inside a
 stretch, so on a tour that is already 2-opt and or-opt local optimal it can only trade
