@@ -215,3 +215,14 @@ real one. If the gain is flat in radius, decline the operator and record the cei
 same test predicts the useful range: if window DP adds under one percent to a `2opt` or
 `vns` tour, the operator is a pipeline taste, not a solver candidate, and comparing it with
 `nn` instead would have hidden that.
+
+## 20. A permutation relaxation must exclude the fixed point
+
+The softassign probe's first run reported an assignment "bound" of 0 with one cycle per city.
+The relaxation allowed the identity permutation, and with `d(i, i) = 0` the identity is
+optimal: cost zero, no edges, and nothing for the patcher to merge. A `1e9` diagonal penalty
+is what turns the assignment into the cycle-cover relaxation the algorithm needs.
+
+**Rule:** before measuring a relaxation of a permutation problem, enumerate the trivial
+feasible points and check the constraints exclude them. An optimum of zero, or a gap near
+100%, means the relaxation is answering a different question than the one asked.
