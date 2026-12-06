@@ -4,7 +4,7 @@ use std::str::FromStr;
 use crate::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, FPAOptions, FourierOptions, GAOptions,
     GlsOptions, HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
-    SOMOptions, SfcOptions, Solvers, TabuOptions,
+    SOMOptions, SfcOptions, Solvers, TabuOptions, VnsOptions,
 };
 
 /// Unifies CLI args and TOML tables as the same kind of options source.
@@ -14,7 +14,7 @@ pub trait AppOptionsProvider {
 }
 
 /// Applies recognised sub-tables from a `toml::Table` to the base `AppOptions`.
-/// Only `solver`, `sa`, `ga`, `cs`, `fpa`, `fourier`, `sfc`, `insertion`, `lk`, `som`, `aco`, `gls`, `tabu`, and `heuristic`
+/// Only `solver`, `sa`, `ga`, `cs`, `fpa`, `fourier`, `sfc`, `insertion`, `lk`, `som`, `aco`, `gls`, `vns`, `tabu`, and `heuristic`
 /// are valid top-level keys.
 /// Returns `Err` on unknown keys or mis-typed sub-tables.
 pub struct TomlTableProvider<'a>(pub &'a toml::Table);
@@ -78,6 +78,10 @@ impl AppOptionsProvider for TomlTableProvider<'_> {
                     let t = value.as_table().ok_or("config: `gls` must be a table")?;
                     base.gls = Some(GlsOptions::from_toml(t)?);
                 }
+                "vns" => {
+                    let t = value.as_table().ok_or("config: `vns` must be a table")?;
+                    base.vns = Some(VnsOptions::from_toml(t)?);
+                }
                 "tabu" => {
                     let t = value.as_table().ok_or("config: `tabu` must be a table")?;
                     base.tabu = Some(TabuOptions::from_toml(t)?);
@@ -90,7 +94,7 @@ impl AppOptionsProvider for TomlTableProvider<'_> {
                 }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` — valid stage fields: solver, sa, ga, cs, fpa, fourier, sfc, insertion, lk, memetic_eax, som, aco, gls, tabu, heuristic"
+                        "config: unknown field `{other}` — valid stage fields: solver, sa, ga, cs, fpa, fourier, sfc, insertion, lk, memetic_eax, som, aco, gls, vns, tabu, heuristic"
                     ));
                 }
             }
@@ -179,6 +183,7 @@ pub fn load_pipeline_config_with_backend(
             ("som", matches!(solver, Solvers::KohonenSom)),
             ("aco", matches!(solver, Solvers::AntColony)),
             ("gls", matches!(solver, Solvers::GuidedLocalSearch)),
+            ("vns", matches!(solver, Solvers::VariableNeighborhoodSearch)),
             ("tabu", matches!(solver, Solvers::TabuSearch)),
             (
                 "heuristic",
@@ -196,6 +201,7 @@ pub fn load_pipeline_config_with_backend(
                         | Solvers::KohonenSom
                         | Solvers::AntColony
                         | Solvers::GuidedLocalSearch
+                        | Solvers::VariableNeighborhoodSearch
                         | Solvers::TabuSearch
                 ),
             ),

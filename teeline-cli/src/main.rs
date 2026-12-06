@@ -38,7 +38,7 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
         use teeline::tsp::{
             AcoOptions, CSOptions, FPAOptions, FourierOptions, GAOptions, GlsOptions,
             HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
-            SfcOptions, TabuOptions,
+            SfcOptions, TabuOptions, VnsOptions,
         };
         match self.solver {
             Solvers::AntColony => {
@@ -46,6 +46,9 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
             }
             Solvers::GuidedLocalSearch => {
                 base.gls = Some(GlsOptions::from_cli(self.args)?);
+            }
+            Solvers::VariableNeighborhoodSearch => {
+                base.vns = Some(VnsOptions::from_cli(self.args)?);
             }
             Solvers::TabuSearch => {
                 base.tabu = Some(TabuOptions::from_cli(self.args)?);
@@ -107,7 +110,7 @@ fn build_cli() -> Command {
 
     let solve_cmd = Command::new("solve")
         .about(
-            "Solve a TSP instance. Warm-started solvers (2opt, 3opt, tabu, lk, gls) auto-expand to \
+            "Solve a TSP instance. Warm-started solvers (2opt, 3opt, tabu, lk, gls, vns) auto-expand to \
                 pipeline(nn, solver); stochastic solvers (sa, ga, pso, cs, fpa, stochastic_hill, aco) \
                 auto-expand to pipeline(shuffle, solver).",
         )
@@ -250,8 +253,9 @@ fn tuning_args() -> Vec<Arg> {
             .long("stagnation_epochs")
             .help(
                 "consecutive non-improving epochs before stopping early; 0 = never stop early \
-                 (honoured by: ga, pso, cs, fpa, gsa, sa, aco, som, tabu; for fourier it counts \
-                 harmonic stages, not epochs, and has no effect at or above --k-max minus one)",
+                 (honoured by: ga, pso, cs, fpa, gsa, sa, aco, som, tabu, vns; for fourier it \
+                 counts harmonic stages, not epochs, and has no effect at or above --k-max \
+                 minus one)",
             )
             .required(false),
         Arg::new("max_seconds")
@@ -265,7 +269,7 @@ fn tuning_args() -> Vec<Arg> {
         Arg::new("platoo_epochs")
             .long("plateau_epochs")
             .alias("platoo_epochs")
-            .help("steps without improvement before stopping (0 disables)")
+            .help("steps without improvement before stopping (0 disables); ignored by vns")
             .required(false),
         Arg::new("n_nearest")
             .long("n_nearest")
@@ -360,7 +364,7 @@ fn tuning_args() -> Vec<Arg> {
             .required(false),
         Arg::new("seed")
             .long("seed")
-            .help("LK / Memetic EAX: fixed RNG seed for reproducible runs (default: system entropy)")
+            .help("LK / Memetic EAX / VNS: fixed RNG seed for reproducible runs (default: system entropy)")
             .value_name("N")
             .action(ArgAction::Set)
             .required(false),
@@ -1079,6 +1083,35 @@ mod tests {
     }
 
     /// The correctly-spelled flag must work; it is the documented spelling.
+    #[test]
+    fn test_vns_cli_defaults_use_its_own_options() {
+        let args = options_cmd().get_matches_from(["test", "vns"]);
+        let opts = solver_options_from_args(&args, Solvers::VariableNeighborhoodSearch);
+        let vns = opts.vns.expect("vns options");
+        assert_eq!(vns.heuristic.epochs, 2000);
+        assert_eq!(vns.heuristic.n_nearest, 10);
+        assert_eq!(vns.seed, None);
+    }
+
+    #[test]
+    fn test_vns_cli_reads_seed_epochs_and_width() {
+        let args = options_cmd().get_matches_from([
+            "test",
+            "vns",
+            "--seed",
+            "7",
+            "--epochs",
+            "50",
+            "--n_nearest",
+            "6",
+        ]);
+        let opts = solver_options_from_args(&args, Solvers::VariableNeighborhoodSearch);
+        let vns = opts.vns.expect("vns options");
+        assert_eq!(vns.heuristic.epochs, 50);
+        assert_eq!(vns.heuristic.n_nearest, 6);
+        assert_eq!(vns.seed, Some(7));
+    }
+
     #[test]
     fn test_solver_options_plateau_epochs_parsed() {
         let args = options_cmd().get_matches_from(["test", "nn", "--plateau_epochs", "200"]);

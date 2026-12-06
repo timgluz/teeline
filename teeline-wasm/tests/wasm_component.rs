@@ -358,6 +358,11 @@ fn test_solve_guided_local_search_returns_a_valid_tour() {
 }
 
 #[test]
+fn test_solve_variable_neighborhood_search_returns_a_valid_tour() {
+    run_solver("vns")
+}
+
+#[test]
 fn test_space_filling_curve_alias() {
     run_solver("hilbert")
 }
@@ -521,7 +526,7 @@ EOF\n";
 #[test]
 fn test_list_algorithms_returns_all_solvers() {
     let algorithms = run_list_algorithms();
-    assert_eq!(algorithms.len(), 27, "expected 27 solvers");
+    assert_eq!(algorithms.len(), 28, "expected 28 solvers");
     let ids: Vec<&str> = algorithms.iter().map(|a| a.id.as_str()).collect();
     for expected_id in &[
         "aco",
@@ -546,6 +551,7 @@ fn test_list_algorithms_returns_all_solvers() {
         "som",
         "gec",
         "gls",
+        "vns",
         "sav",
         "sfc",
         "eax",

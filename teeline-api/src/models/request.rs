@@ -166,6 +166,21 @@ pub struct GlsConfig {
     pub alpha: Option<f32>,
 }
 
+/// Variable Neighborhood Search. Flat fields mirror `VnsOptions`; omitted values keep the
+/// solver defaults (2000 epochs, candidate width 10), not the generic heuristic defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct VnsConfig {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub epochs: Option<usize>,
+    /// Consecutive non-improving shakes before stopping early; 0 = only the epoch cap stops.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stagnation_epochs: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub n_nearest: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
+}
+
 /// Kohonen SOM. Mirrors `SOMOptions` (f64 fields match the lib).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct SomConfig {
@@ -275,6 +290,8 @@ pub struct SolverConfigs {
     pub aco: Option<AcoConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gls: Option<GlsConfig>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vns: Option<VnsConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub som: Option<SomConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]

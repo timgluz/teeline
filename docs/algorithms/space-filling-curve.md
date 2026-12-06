@@ -8,6 +8,8 @@ hasExplainer: true
 
 # Space-Filling Curve
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Aliases** | `space_filling_curve`, `sfc`, `hilbert` |
@@ -128,7 +130,7 @@ teeline pipeline --steps=sfc,2opt -i ./data/tsplib/berlin52.tsp
 teeline pipeline --steps=sfc,lk -i ./data/tsplib/berlin52.tsp
 ```
 
-## Benchmarks
+## Benchmark notes
 
 Measured with this repository's release binary on TSPLIB instances with
 published optima. Each figure is the median of five runs; gaps are against the

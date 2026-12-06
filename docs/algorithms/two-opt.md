@@ -9,6 +9,8 @@ hasExplainer: true
 
 # 2-opt
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `2opt`, `two_opt` |
@@ -47,7 +49,7 @@ teeline solve two_opt -i ./data/tsplib/berlin52.tsp --verbose
 teeline solve 2opt --no-seed -i ./data/tsplib/berlin52.tsp
 ```
 
-## Benchmarks
+## Benchmark notes
 
 Tier A results are published under the benchmark contract in
 [`docs/benchmarks/schema.md`](../benchmarks/schema.md). The 2026-12-05 closing-edge medians are

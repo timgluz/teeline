@@ -106,7 +106,7 @@ because the default is unseeded; the seeded evidence is recorded in `notes`.
 
 ### Minimal option surface
 
-`VnsOptions` carries `epochs` (2000), `stagnation_epochs` (0), `n_nearest` (16, applied as
+`VnsOptions` carries `epochs` (2000), `stagnation_epochs` (0), `n_nearest` (10, applied as
 given with no floor), and `seed: Option<u64>`. Validation rejects `n_nearest = 0` and a run
 with both stops at zero.
 `[vns]` rejects `plateau_epochs` and `platoo_epochs` as unknown keys rather than accepting a
@@ -149,8 +149,9 @@ The benchmark is not just a gap table. It is the agreed protocol from the plan:
   kernels exist only to serve the shake loop; tests assert incremental deltas equal recomputed
   cost, and the cyclic move-set tests pin the intended differences (first-improvement, and
   wrapping or-opt segments).
-- **`n_nearest = 16` may miss the dsj1000 target where 20 met it.** → The sweep decides; if 16
-  misses where 20 met it, the PR reports it and returns to the reviewer instead of silently
+- **A narrower width could lose quality.** → Resolved by the sweep: 10 was no worse in median
+  quality and faster than 16 and 20 on kroA100, a280, and dsj1000, so it is the default. If a
+  later benchmark contradicts it, report that and return to the reviewer rather than silently
   switching.
 - **dsj1000 may exceed the 150 s mark in Rust.** → Report the measurement and keep the
   iteration budget; do not add a wall-clock stop.

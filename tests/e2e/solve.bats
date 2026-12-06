@@ -59,6 +59,33 @@ setup() {
     echo "$output" | grep -i "max_cities"
 }
 
+@test "solve vns exits 0 (auto-expands to nn → vns)" {
+    run "$BIN" solve vns --epochs 50 -i "$GR17"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve vns --no-seed exits 0" {
+    run "$BIN" solve vns --no-seed --epochs 50 -i "$GR17"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve variable_neighborhood_search exits 0" {
+    run "$BIN" solve variable_neighborhood_search --epochs 50 -i "$GR17"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve vns --seed is reproducible" {
+    first=$(bash -c "\"$BIN\" solve vns --seed 7 --epochs 50 -i \"$BERLIN52\" 2>/dev/null")
+    second=$(bash -c "\"$BIN\" solve vns --seed 7 --epochs 50 -i \"$BERLIN52\" 2>/dev/null")
+    [ "$first" = "$second" ]
+}
+
+@test "solve vns rejects --n_nearest 0" {
+    run "$BIN" solve vns --n_nearest 0 -i "$GR17"
+    [ "$status" -ne 0 ]
+    echo "$output" | grep -i "n_nearest"
+}
+
 @test "solve classic preset exits 0" {
     run "$BIN" solve classic -i "$GR17"
     [ "$status" -eq 0 ]
