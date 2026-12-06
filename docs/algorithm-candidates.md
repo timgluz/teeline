@@ -6,7 +6,7 @@ avoid investigating the same idea twice.
 
 This is not a roadmap: `proposed` means worth a look, not scheduled work.
 
-Jump to: [proposed](#proposed) · [hold](#hold) · [declined](#declined) · [implemented](#implemented).
+Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [declined](#declined) · [implemented](#implemented).
 
 ## States
 
@@ -19,6 +19,12 @@ Jump to: [proposed](#proposed) · [hold](#hold) · [declined](#declined) · [imp
 | `implemented` | Shipped; `comments` records the merged PRs and the solver docs. |
 
 ## Candidates
+
+### Accepted
+
+| algorithm_id | algo family | state | short description | references | comments |
+| --- | --- | --- | --- | --- | --- |
+| `softassign-sinkhorn` | relaxation | accepted | Successor-form softassign: Sinkhorn-anneal the doubly stochastic permutation matrix, round it to a cycle cover, then patch the subtours. | [Gold & Rangarajan 1996](https://proceedings.neurips.cc/paper_files/paper/1995/file/b1563a78ec59337587f6ab6397699afc-Paper.pdf), [Rangarajan et al. 1996](https://doi.org/10.1162/neco.1996.8.5.1041) | Accepted 2026-12-06 after probing both formulations with a brute-force-checked Hungarian. Education-oriented, and the weakest non-`nn` solver in the catalogue: beats `nn` on 4 of 4 at gaps of 13.7% / 12.6% / 19.4% / 16.5%, in 8.5 s on dsj1000. The published position-encoded form is declined: raw tours of 22,205 / 191,387 / 2,808 / 557,633,555. Implementation plan: [plans/softassign-sinkhorn.md](research-notes/plans/softassign-sinkhorn.md). Research: [research-notes/softassign-sinkhorn.md](research-notes/softassign-sinkhorn.md). |
 
 ### Proposed
 
@@ -55,7 +61,6 @@ Jump to: [proposed](#proposed) · [hold](#hold) · [declined](#declined) · [imp
 
 | algorithm_id | algo family | state | short description | references | comments |
 | --- | --- | --- | --- | --- | --- |
-| `softassign-sinkhorn` | relaxation | declined | Relax the tour permutation matrix into the doubly stochastic Birkhoff polytope via Sinkhorn normalization and annealing, then round. | [Gold & Rangarajan 1996](https://proceedings.neurips.cc/paper_files/paper/1995/file/b1563a78ec59337587f6ab6397699afc-Paper.pdf), [Rangarajan et al. 1996](https://doi.org/10.1162/neco.1996.8.5.1041) | Declined 2026-12-06 after a probe of both formulations, with a brute-force-checked Hungarian. Successor (Birkhoff cycle-cover) form: the exact assignment optimum plus patching, and every annealed schedule, beat `popmusic` on only `dsj1000`, at 8.5 s against 0.5 s; as a 2-opt seed it wins 1 of 4 (`dsj1000` by 1.0%). Position form, which is what the cited papers benchmark: the raw tour is unusable on 3 of 4 (2.5x-22.6x `nn`), and as a 2-opt seed it wins 1 of 4 (`berlin52` by 0.8%), with one outlier (`a280` raw 2,808 vs `popmusic` 3,064). The assignment bound is 79%-94% of the optimum, weaker than the 1-tree bound already on the backlog. No relaxation-family ADR. See [research-notes/softassign-sinkhorn.md](research-notes/softassign-sinkhorn.md). |
 | `llm-end-to-end` | learned | declined | Ask an LLM to emit a tour directly. | [ViTSP](https://mlanthology.org/iclr/2026/yin2026iclr-vitsp/) | Expensive, slow, non-reproducible and poor TSP quality; ViTSP's decomposition use is the interesting version. |
 | `balas-simonetti-dp` | local/exact | declined | Sliding-window bitmask DP: finds the best tour where each city moves at most k positions. | [Balas & Simonetti 2001](https://doi.org/10.1287/ijoc.13.1.56.9748) | Declined 2026-12-06 after a schedule/radius probe on the shipped `popmusic` DP. A stride-1 slide is the better schedule (standalone 0.4%-1.8% at 7x-9x the runtime), but not at `popmusic`'s 0.5 s budget, and on a `vns` tour windows 14 to 20 add 0.03%-0.05% and windows 16, 18 and 20 reach the identical tour, so the neighborhood radius is not the bottleneck. A `popmusic` stride option was declined too: from a `2opt` seed kroA100 21,562 vs 21,834 at 6.7x the time, 2 units on a280, 0.03% on dsj1000, berlin52 unchanged. See [research-notes/balas-simonetti-dp.md](research-notes/balas-simonetti-dp.md). |
 | `concorde` | exact | declined | Branch-and-cut reference solver. | [Concorde](https://www.math.uwaterloo.ca/tsp/concorde.html) | External C code, license/distribution constraints, not pure Rust. |

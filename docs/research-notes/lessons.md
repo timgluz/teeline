@@ -226,3 +226,17 @@ is what turns the assignment into the cycle-cover relaxation the algorithm needs
 **Rule:** before measuring a relaxation of a permutation problem, enumerate the trivial
 feasible points and check the constraints exclude them. An optimum of zero, or a gap near
 100%, means the relaxation is answering a different question than the one asked.
+
+## 21. Calibrate the bar against the category the candidate would join
+
+The softassign-sinkhorn session set its bar as "beat `popmusic` on 3 of 4", a competitive
+metaheuristic standard, and the first review declined the candidate on it. The calibration was
+wrong: `fourier` ships at +13.4% over the optimum on berlin52, and `gsa` ships with the
+documented note "known to produce very large gaps". The repo already judges teaching solvers by
+whether they are valid, deterministic, inside the family's expected band and worth an
+explainer, not by whether they beat the strongest sibling.
+
+**Rule:** before writing a bar, look up the weakest shipped member of the category the
+candidate would join and use it as the floor. A new family earns an ADR, which is a process
+gate, not a competitive-quality gate. A bar copied from the strongest sibling silently
+forbids the whole teaching category.
