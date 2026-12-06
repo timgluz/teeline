@@ -194,3 +194,23 @@ algorithm was winning against a broken baseline.
 sibling's missing moves, options, and scan width. If the gap disappears when the sibling is
 fixed, the result is a bug fix, not a new algorithm. Open a bug issue and rebaseline the
 published rows; do not add a parallel `Solvers` variant.
+
+## 19. Sweep the neighborhood radius before building the operator
+
+The `balas-simonetti-dp` probe measured the window-DP family as a polish on a `vns` tour.
+Windows 14, 16, 18 and 20 all returned 0.04%, and window 20 reorders an 18-city interior
+arbitrarily. The gain was flat in radius, so the radius was never the bottleneck and the
+band DP's extra freedom (cities at the window edge can also move) could not have changed the
+answer. The bitmask-band machinery was never written.
+
+The flatness has a cause worth remembering: a window operator reorders positions inside a
+stretch, so on a tour that is already 2-opt and or-opt local optimal it can only trade
+edges that both moves already cover. `popmusic` and every schedule derived from it add about
+0.04% to a `vns` tour no matter how much time is spent.
+
+**Rule:** for a very large neighborhood operator, feed a strong solver's tour into the
+cheapest approximation of the neighborhood at two or three radii before implementing the
+real one. If the gain is flat in radius, decline the operator and record the ceiling. The
+same test predicts the useful range: if window DP adds under one percent to a `2opt` or
+`vns` tour, the operator is a pipeline taste, not a solver candidate, and comparing it with
+`nn` instead would have hidden that.
