@@ -253,8 +253,9 @@ fn tuning_args() -> Vec<Arg> {
             .long("stagnation_epochs")
             .help(
                 "consecutive non-improving epochs before stopping early; 0 = never stop early \
-                 (honoured by: ga, pso, cs, fpa, gsa, sa, aco, som, tabu; for fourier it counts \
-                 harmonic stages, not epochs, and has no effect at or above --k-max minus one)",
+                 (honoured by: ga, pso, cs, fpa, gsa, sa, aco, som, tabu, vns; for fourier it \
+                 counts harmonic stages, not epochs, and has no effect at or above --k-max \
+                 minus one)",
             )
             .required(false),
         Arg::new("max_seconds")
@@ -268,7 +269,7 @@ fn tuning_args() -> Vec<Arg> {
         Arg::new("platoo_epochs")
             .long("plateau_epochs")
             .alias("platoo_epochs")
-            .help("steps without improvement before stopping (0 disables)")
+            .help("steps without improvement before stopping (0 disables); ignored by vns")
             .required(false),
         Arg::new("n_nearest")
             .long("n_nearest")
@@ -363,7 +364,7 @@ fn tuning_args() -> Vec<Arg> {
             .required(false),
         Arg::new("seed")
             .long("seed")
-            .help("LK / Memetic EAX: fixed RNG seed for reproducible runs (default: system entropy)")
+            .help("LK / Memetic EAX / VNS: fixed RNG seed for reproducible runs (default: system entropy)")
             .value_name("N")
             .action(ArgAction::Set)
             .required(false),

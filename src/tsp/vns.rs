@@ -5,10 +5,10 @@
 //! double-bridge at `K_MAX`. A shake resets to k = 1 only when its descent strictly improves
 //! the best tour; otherwise the radius grows until it saturates.
 //!
-//! Tours are dense position sequences, the same representation `lin_kernighan` uses. Both
-//! kernels are in place: the descent is the hot loop, and rebuilding candidate lists or
-//! route positions per call (as the standalone `two_opt` and `or_opt` solvers do) would make
-//! the 2000-shake default unaffordable.
+//! Tours are dense position sequences, the same representation `lin_kernighan` uses. The
+//! 2-opt kernel works in place; or-opt applies a drain/splice relocation with an O(n) position
+//! rebuild. Both avoid rebuilding candidate lists or route positions per call, which would
+//! make the 2000-shake default unaffordable.
 
 use std::sync::mpsc;
 
@@ -64,7 +64,12 @@ pub fn solve(
     {
         Some(positions) => positions,
         // Unknown city IDs: hand the seed back unchanged, as `lin_kernighan` does.
-        None => return Solution::new(&seed_ids, problem),
+        None => {
+            if let Some(tx) = progress_tx {
+                let _ = tx.send(ProgressMessage::Done);
+            }
+            return Solution::new(&seed_ids, problem);
+        }
     };
 
     // Fewer than four cities have no 2-opt or or-opt move: every order is the same cycle.
@@ -92,6 +97,13 @@ pub fn solve(
                 error = e,
                 "VNS candidate list unavailable; returning the seed tour"
             );
+            if let Some(tx) = progress_tx {
+                let _ = tx.send(ProgressMessage::PathUpdate(
+                    Route::new(&seed_ids),
+                    dm.tour_length(&seed_ids),
+                ));
+                let _ = tx.send(ProgressMessage::Done);
+            }
             return Solution::from_parts(&seed_ids, dm);
         }
     };
@@ -175,8 +187,21 @@ fn shake(tour: &mut Vec<usize>, pos: &mut [usize], rng: &mut impl RngExt, radius
 }
 
 fn shake_reversals(tour: &mut [usize], pos: &mut [usize], rng: &mut impl RngExt, radius: usize) {
-    for (i, j) in pick_disjoint_segments(tour.len(), rng, radius) {
-        two_opt_move::reverse_segment_with_pos(tour, pos, i, j);
+    apply_segment_reversals(tour, pos, &pick_disjoint_segments(tour.len(), rng, radius));
+}
+
+/// Reverses exactly the chosen rank ranges, in order.
+///
+/// `two_opt_move::reverse_segment_with_pos` reverses the shorter side of the cycle when a
+/// range is longer than `n / 2`. That is fine for a single 2-opt move, but in a multi-segment
+/// shake it moves the ranks of the segments still to be applied, so it would not compose the
+/// disjoint reversals the radius is meant to deliver.
+fn apply_segment_reversals(tour: &mut [usize], pos: &mut [usize], segments: &[(usize, usize)]) {
+    for &(i, j) in segments {
+        tour[i..=j].reverse();
+        for rank in i..=j {
+            pos[tour[rank]] = rank;
+        }
     }
 }
 
@@ -271,9 +296,11 @@ fn or_opt_pass(
 
     while improved {
         improved = false;
-        'scan: for i in 0..n {
+        for i in 0..n {
             let prev = (i + n - 1) % n;
-            for seg_len in 1..=3 {
+            // At most one move per starting position per pass: the outer loop rescans until
+            // a clean pass, so restarting from i = 0 after every move is wasted work.
+            'lengths: for seg_len in 1..=3 {
                 if n <= seg_len + 1 {
                     continue;
                 }
@@ -295,7 +322,7 @@ fn or_opt_pass(
                         relocate_cyclic(tour, pos, i, seg_len, j, reversed);
                         improved = true;
                         any = true;
-                        break 'scan;
+                        break 'lengths;
                     }
                 }
             }
@@ -415,6 +442,9 @@ fn rebuild_pos(tour: &[usize], pos: &mut [usize]) {
 }
 
 fn is_permutation(tour: &[usize], n: usize) -> bool {
+    if tour.len() != n {
+        return false;
+    }
     let mut seen = vec![false; n];
     for &city in tour {
         if city >= n || seen[city] {
@@ -855,6 +885,31 @@ mod tests {
                 "seed {seed}: got {} want {optimal}",
                 solution.total
             );
+        }
+    }
+
+    #[test]
+    fn partial_init_tour_is_returned_unchanged() {
+        let problem = line(6);
+        let seed: Vec<usize> = vec![0, 1, 2];
+        let solution = solve(&problem, &opts(100, 1), None, Some(&seed));
+        assert_eq!(solution.route(), seed.as_slice());
+        assert_eq!(solution.total, problem.distances.tour_length(&seed));
+    }
+
+    #[test]
+    fn reversal_shake_reverses_exact_ranges() {
+        let mut tour: Vec<usize> = (0..10).collect();
+        let mut pos = make_pos(&tour, 10);
+        let segments = [(1usize, 4usize), (6, 8)];
+        apply_segment_reversals(&mut tour, &mut pos, &segments);
+
+        let mut expected: Vec<usize> = (0..10).collect();
+        expected[1..=4].reverse();
+        expected[6..=8].reverse();
+        assert_eq!(tour, expected);
+        for (rank, &city) in tour.iter().enumerate() {
+            assert_eq!(pos[city], rank);
         }
     }
 
