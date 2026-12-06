@@ -17,9 +17,9 @@ The solver lives in the root `teeline` crate and must follow the single dispatch
 `two_opt` and `or_opt` each rebuild candidates and route positions on every `solve` call.
 `two_opt` is best-improvement on its candidate path (first-improvement on the full scan), scores
 moves with the f64 `two_opt_move::delta` against `-1e-6`, and has evaluated the closing edge
-since #856. `or_opt` is best-improvement with f32 deltas behind a `-1e-3` threshold and skips
-segments that wrap position 0. The per-call rebuilds and the improvement strategy make them a
-poor fit for an inner kernel of a shake loop.
+since #856 (issue #852). `or_opt` is best-improvement with f32 deltas behind a `-1e-3` threshold
+and skips segments that wrap position 0. The per-call rebuilds and the improvement strategy make
+them a poor fit for an inner kernel of a shake loop.
 
 ## Goals / Non-Goals
 
@@ -68,8 +68,8 @@ consistent, and scores moves in f64.
 Alternatives considered:
 
 - **Call `two_opt::solve` and `or_opt::solve` per shake.** Rejected: each call rebuilds
-  candidates and positions, both are best-improvement rather than the measured
-  first-improvement descent, and `or_opt` still skips wrapping segments.
+  candidates and positions, neither matches the measured first-improvement descent, and
+  `or_opt` still skips wrapping segments.
 - **drain/splice or-opt with a full position rebuild.** Acceptable but O(n) per move; the plan
   prefers expressing each relocation as a sequence of reversals through the existing
   `reverse_segment_with_pos` primitive.
@@ -77,10 +77,10 @@ Alternatives considered:
 ### The descent treats the tour as cyclic
 
 The 2-opt move set includes the closing edge `(tour[n-1], tour[0])`, and or-opt segments may
-straddle position 0. The closing edge is not a fix: `two_opt` has covered it since #856, and the
-`vns` kernel has to match that move set rather than the prototype's. Wrapping or-opt segments
-are still skipped by the standalone `or_opt`; the `vns` kernel indexes segments modulo `n`, and
-closing that gap in `or_opt` is a follow-up outside this change.
+straddle position 0. The closing edge is not a fix: `two_opt` has covered it since issue #852
+(PR #856), and the `vns` kernel has to match that move set rather than the prototype's.
+Wrapping or-opt segments are still skipped by the standalone `or_opt`; the `vns` kernel indexes
+segments modulo `n`, and closing that gap in `or_opt` is a follow-up outside this change.
 
 ### Candidate lists built once per solve
 
@@ -109,7 +109,10 @@ because the default is unseeded; the seeded evidence is recorded in `notes`.
 `[vns]` rejects `plateau_epochs` and `platoo_epochs` as unknown keys rather than accepting a
 silent no-op, and the algorithm page documents `--plateau_epochs` as ignored. This is a
 deliberate departure from the other solver tables, which all accept both keys; a key that is
-accepted but never read is worse than a parse error.
+accepted but never read is worse than a parse error. The CLI keeps the current behaviour: the
+flag is global and shared by every solver, so rejecting it only for `vns` would special-case
+the argument parser and break command lines copied between solvers. The TOML table is
+per-solver, so an unknown key there is unambiguous.
 
 `VnsOptions::from_cli` builds from `VnsOptions::default()` field by field, following
 `GlsOptions::from_cli`. A struct-update spread over `HeuristicOptions::from_cli` is what puts

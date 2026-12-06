@@ -120,9 +120,9 @@ must not inherit them:
 
 1. **2-opt must consider the closing edge.** The prototype scanned `i < n - 1` and skipped
    `j >= n - 1`, so the edge `(tour[n-1], tour[0])` was never cut. The repo's `two_opt` had the
-   same omission until #856 fixed it on 2026-12-05, so this paragraph is a requirement on the
-   `vns` kernel, not a gap to fix. The kernel treats the tour as cyclic: every edge, including
-   the closing one, is a removal candidate.
+   same omission until #856 (issue #852) fixed it on 2026-12-05, so this paragraph is a
+   requirement on the `vns` kernel, not a gap to fix. The kernel treats the tour as cyclic:
+   every edge, including the closing one, is a removal candidate.
 2. **Or-opt must handle wrapping segments.** The prototype and the repo's `or_opt` skip
    `i + seg_len > n`. The `vns` kernel indexes segments modulo `n`, so a segment that straddles
    position 0 is a valid move.
@@ -440,9 +440,10 @@ bit-identical tours. Record it in the `bench/solvers.json` `notes` and on the al
   `two_opt::solve` polish is also unnecessary because the VND already returns a 2-opt local
   optimum, and adding it would be a knob no benchmark asked for (lesson 10).
 - **Calling `two_opt::solve` and `or_opt::solve` per shake.** They rebuild candidates and route
-  positions on every call, `or_opt` still skips wrapping segments, and both use best-improvement
-  rather than the measured first-improvement descent (`two_opt` has covered the closing edge
-  since #856). The reusable findings in the note record this explicitly.
+  positions on every call, `or_opt` still skips wrapping segments, and neither matches the
+  measured first-improvement descent (`two_opt` is best-improvement on its candidate path and
+  first-improvement on the full scan; it has covered the closing edge since #856, issue #852).
+  The reusable findings in the note record this explicitly.
 - **Iterated dynasearch, Or-3opt, and other compound-move variants.** Outside the scope of
   issue #842 and the research tree. They would be new candidates with their own research.
 - **The `improve-lk` route (or-opt inside `lk` plus a wider `n_nearest`).** Unexplored and
