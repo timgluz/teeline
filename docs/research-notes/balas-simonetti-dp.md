@@ -41,9 +41,9 @@ Written before the probe:
 | R0 | – | window-DP local search earns a solver slot or a `popmusic` option | measure quality per second against `popmusic` and `vns` | settled | declined |
 | B1 | R0 | a stride-1 slide beats the two-offset tiling at the same window size | probe both schedules on the same DP and seed | `prototype-prune` | −0.4% to −1.8% standalone at 7x to 9x the time; −0.03% from a `2opt` seed at 8x |
 | B2 | R0 | a bigger window (16, 18, 20) buys quality | probe `tiled(W)` for W in 16, 18, 20 | `prototype-prune` | not monotone: from a `2opt` seed W=18 loses to W=16 on dsj1000 and berlin52; standalone W=18 beats W=16 on dsj1000 |
-| B3 | R0 | the band DP proper pays because boundary cities can move too | measure the ceiling: if W=20 with an 18-city interior adds nothing to a `vns` tour, radius is not the bottleneck | `prototype-prune` | `vns` tour: −0.04% at W=14, 16, 18 and 20, unchanged |
+| B3 | R0 | the band DP proper pays because boundary cities can move too | measure the ceiling: if W=20 with an 18-city interior adds nothing to a `vns` tour, radius is not the bottleneck | `prototype-prune` | `vns --seed 42` tour: −0.03% at W=14, −0.05% at W=16, and the identical tour at W=16, 18 and 20 |
 | B4 | B3 | the band DP works as a standalone constructor, no seed tour | ask what the band means without a reference tour | `analytical-prune` | the restriction is positional relative to a tour; with no tour the constraint is meaningless |
-| B5 | R0 | as a polish stage, `pipeline(vns, band)` matters | feed a `vns` tour back through every window schedule | `prototype-prune` | same run as B3: 0.04%, flat from 0.3 s to 30 s |
+| B5 | R0 | as a polish stage, `pipeline(vns, band)` matters | feed a `vns` tour back through every window schedule | `prototype-prune` | same run as B3: 0.03% to 0.05%, identical tour from W=16 up, 0.3 s to 31.6 s |
 | B6 | R0 | `popmusic` should gain a stride option | compare `slide` against `tiled` at equal window size | `prototype-prune` | from a `2opt` seed: kroA100 −1.2%, a280 −0.07%, dsj1000 −0.03%, berlin52 unchanged, at 6.7x to 8x the time |
 | B7 | R0 | the band DP could serve the exact benchmark at `n <= 24` | compare with BHK, which is already exact and already capped | `analytical-prune` | a band DP is strictly weaker than BHK on the instances BHK can take, and `EXACT_MAX_CITIES` is 24 |
 | B8 | R0 | the band DP helps on EXPLICIT matrices where coordinates are missing | check whether the DP needs coordinates at all | `analytical-prune` | it needs none, and neither does `held_karp_path`; the quality ceiling does not change, so this is not a reason to accept |
@@ -54,11 +54,11 @@ without another run.
 
 ## Method
 
-- A single-file probe committed at
-  `docs/research-notes/probes/balas-simonetti-dp/probe.rs`, built with `rustc -O`, no
-  crates. It reimplements the shipped `popmusic` window splice, the `held_karp_path`
-  fixed-endpoint DP, nearest neighbour from city 0, and the
-  `1e-6 * max(|current|, 1)` acceptance epsilon, so the window schedule is the only
+- A single-file probe, `rustc -O`, no crates, archived with its run log and seed tours at
+  <https://static.tspsolver.com/evidences/balas-simonetti-dp/> (`INDEX.md` says what each
+  file is, `manifest.json` carries the hashes). It reimplements the shipped `popmusic`
+  window splice, the `held_karp_path` fixed-endpoint DP, nearest neighbour from city 0, and
+  the `1e-6 * max(|current|, 1)` acceptance epsilon, so the window schedule is the only
   variable. Its module doc lists the commands that reproduce every table below.
 - TSPLIB EUC_2D from `data/tsplib/`, distances `nint(sqrt(dx^2 + dy^2))`, the same metric as
   the published rows. An anchor check confirms it: the probe's `tiled(14)` reproduces the
@@ -69,6 +69,9 @@ without another run.
   stride-1 schedule over every start position.
 - Determinism: `tiled(14)` run twice on `berlin52`, `a280` and `dsj1000` produced identical
   tour hashes (`3fde4eaff33b76ed`, `93ce56368e29d8a9`, `83bc4a1588ea7f87`).
+- The `vns` seed tour is pinned with `--seed 42`, because unseeded `vns` is stochastic and
+  would make the ceiling row unreproducible. The generated evidence bundle records the seed
+  and the tour.
 - Known probe gap: it reads coordinate TSPLIB only, and would underflow on `n < 3`. Small-n
   guards, EXPLICIT matrices and duplicate-point inputs were not exercised. This does not
   weaken the verdict, but it is a gap, not a check that passed.
@@ -116,25 +119,27 @@ larger window moves the process to a different local optimum rather than a bette
 
 ### The ceiling, measured on a `vns` tour
 
-`teeline solve vns` on `dsj1000` gives 18851472. Feeding that tour back:
+`teeline solve vns --seed 42` on `dsj1000` gives 18765012. Feeding that tour back:
 
 | variant | time | result | vs seed |
 | --- | --- | --- | --- |
-| tiled W=14 | 0.34 s | 18843846 | −0.04% |
-| tiled W=16 | 1.52 s | 18843846 | −0.04% |
-| tiled W=18 | 6.63 s | 18843846 | −0.04% |
-| tiled W=20 | 29.83 s | 18843682 | −0.04% |
-| slide W=16 | 12.01 s | 18843682 | −0.04% |
+| tiled W=14 | 0.34 s | 18758821 | −0.03% |
+| tiled W=16 | 1.51 s | 18755148 | −0.05% |
+| tiled W=18 | 6.73 s | 18755148 | −0.05% |
+| tiled W=20 | 31.61 s | 18755148 | −0.05% |
+| slide W=16 | 12.42 s | 18755148 | −0.05% |
 
 Window 20 reorders an 18-city interior arbitrarily, about a hundred times more DP work than
-window 14 (`18 * 2^18` states per window against `12 * 2^12`). The gain stays at 0.04%.
+window 14 (`18 * 2^18` states per window against `12 * 2^12`). Windows 16, 18 and 20 and the
+slide all land on the identical tour (`tour_hash=a73384cba5f47563`), so the extra radius
+changes nothing at all. A second, separately seeded `vns` tour gave 0.02% instead of 0.05%,
+which is the same ceiling from a different starting point.
 
 The same table answers the one property the band DP has that the tiling does not. In
 `tiled(W)` the two endpoints of each window are pinned, so a city can only move when it
-sits in an interior slot. Growing the window from 14 to 20 moves those pinned cities
-further apart, which is the only way the tiling approximates "any city may move". The result
-moves by 164 units, 0.001% of the tour. Endpoint pinning is not costing anything on a strong
-tour.
+sits in an interior slot. Growing the window from 14 to 16 frees more of them and gains
+3,673 units, 0.02% of the tour. Growing it further, to 20, gains nothing. Endpoint pinning
+is not costing anything on a strong tour.
 
 ## Decision and reasons
 
@@ -145,7 +150,7 @@ tour.
    variant is 23390662, and reaching 23238988 takes 3.5 s. Quality per second is worse than
    what the repo already ships, so it cannot take this slot.
 2. **Polish on a strong tour:** a tour that is already 2-opt and or-opt local optimal gains
-   0.04%, and that number does not move when the window grows from 14 to 20. The radius is
+   0.05%, and that number does not move when the window grows from 16 to 20. The radius is
    not the binding constraint on a saturated tour, so the band DP's one difference, a larger
    simultaneous displacement rather than a new edge structure, has no room to pay.
 3. **`popmusic` option:** see the next section.
@@ -180,7 +185,7 @@ above.
   more than a wider window.
 - Window size is not monotone. From a `2opt` seed, `tiled(18)` produced worse tours than
   `tiled(16)` on `dsj1000` and `berlin52`. Any window-DP candidate must sweep `W`.
-- A windowed local search stops adding value at about 0.04% once the tour is 2-opt and
+- A windowed local search stops adding value at 0.03% to 0.05% once the tour is 2-opt and
   or-opt local optimal. An operator that only reorders positions, without changing which
   edges exist, will land in the same place.
 
@@ -196,8 +201,10 @@ Two independent reviews, both recorded before merge.
   so the ceiling is strong evidence rather than a proof. That is stated as such.
 - **`ocr` PR review:** asked for the seed and window behind every headline number to be
   visible, for the `2opt` polish table to appear in the note rather than only in the probe
-  directory, and for the reviewer verdict to be recorded here instead of pointing at
+  bundle, and for the reviewer verdict to be recorded here instead of pointing at
   `lessons.md`. All three are fixed in this revision.
 
-Probe: `docs/research-notes/probes/balas-simonetti-dp/probe.rs`. It reproduces the anchor
-rows and the determinism hashes above, so the tables can be re-checked on any machine.
+Evidence bundle: <https://static.tspsolver.com/evidences/balas-simonetti-dp/>. It carries
+the probe, `run-evidence.sh`, the raw `results.txt` with the command behind every row, the
+seed tours, and `manifest.json`. Re-running it reproduces the anchor rows and the determinism
+hashes above, so the tables can be re-checked on any machine.

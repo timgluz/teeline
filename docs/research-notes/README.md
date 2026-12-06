@@ -29,6 +29,31 @@ algorithm still gets a note, because that note is what stops us investigating it
 - `plans/<algorithm>.md` contains the implementation plan for an accepted candidate. It is
   the input to the software-development workshop, not an OpenSpec change.
 
+## Evidence bundles
+
+Probes and run artifacts do not live in the repository. They are uploaded to the public R2
+bucket under one prefix per research session:
+
+```text
+https://static.tspsolver.com/evidences/<algorithm>/
+```
+
+A bundle holds the probe source, the script that regenerates its results, the raw run log
+with the command behind every row, any seed tours, and a `manifest.json` with file hashes,
+the commit it was generated from, and the key numbers. Each bundle also has an `INDEX.md`
+that says what the files are and how to reproduce them.
+
+The note links its bundle from the Method section, so a declined decision can be re-checked
+without committing code that nothing compiles or tests. Upload with:
+
+```bash
+cf r2 buckets objects upload "evidences/<algorithm>/<key>" \
+  --bucket-name teeline --file <path> --content-type <type>
+```
+
+This replaces the older `/tmp/opencode/research/<algorithm>/` references, which only existed
+on the author's machine.
+
 ## Outputs
 
 A research session produces:
