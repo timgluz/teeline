@@ -54,10 +54,12 @@ without another run.
 
 ## Method
 
-- A throwaway single-file probe, `rustc -O`, no crates. It reimplements the shipped
-  `popmusic` window splice, the `held_karp_path` fixed-endpoint DP, nearest neighbour from
-  city 0, and the `1e-6 * max(|current|, 1)` acceptance epsilon, so the window schedule is
-  the only variable.
+- A single-file probe committed at
+  `docs/research-notes/probes/balas-simonetti-dp/probe.rs`, built with `rustc -O`, no
+  crates. It reimplements the shipped `popmusic` window splice, the `held_karp_path`
+  fixed-endpoint DP, nearest neighbour from city 0, and the
+  `1e-6 * max(|current|, 1)` acceptance epsilon, so the window schedule is the only
+  variable. Its module doc lists the commands that reproduce every table below.
 - TSPLIB EUC_2D from `data/tsplib/`, distances `nint(sqrt(dx^2 + dy^2))`, the same metric as
   the published rows. An anchor check confirms it: the probe's `tiled(14)` reproduces the
   shipped solver exactly on the three instances with a published optimum,
@@ -197,5 +199,5 @@ Two independent reviews, both recorded before merge.
   directory, and for the reviewer verdict to be recorded here instead of pointing at
   `lessons.md`. All three are fixed in this revision.
 
-Prototype: `/tmp/opencode/research/balas-simonetti/probe.rs` and `EVIDENCE.md`. Throwaway,
-not merged, because the note now carries the full tables.
+Probe: `docs/research-notes/probes/balas-simonetti-dp/probe.rs`. It reproduces the anchor
+rows and the determinism hashes above, so the tables can be re-checked on any machine.
