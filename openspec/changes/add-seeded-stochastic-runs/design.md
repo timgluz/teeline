@@ -45,14 +45,14 @@ Two build surfaces sit outside the Cargo workspace: `teeline-wasm` and `teeline-
    - Alternative considered: derive per-stage seeds from one run seed with a counter. Rejected: more machinery than the problem needs, and per-stage config already covers the advanced case.
    - Alternative considered: domain-separate the auto-inserted shuffle seed (`seed ^ const`) to avoid correlated streams. Rejected for this change: the same seed on two stages is still reproducible, and the correlation is not a correctness bug. It stays a documented risk.
 
-5. **Give VNS and LK a defined precedence rule.** They keep their solver-level `seed` fields. The solver uses `seed` first; when that is `None`, it falls back to `heuristic.seed`. If both are set to different values, `validate()` rejects the configuration and names both fields. This avoids accepting `heuristic.seed` and silently dropping it.
+5. **Give LK a defined precedence rule and keep VNS flat.** LK keeps its solver-level `seed`; the solver uses `seed` first and falls back to `heuristic.seed` where the interface exposes both. If both are set to different values, `validate()` rejects the configuration and names both fields. In the API, `LkConfig` exposes the flat `seed` and the `heuristic` block. In TOML, `[stage.heuristic]` is rejected for LK by `src/config.rs`, so the flat `[lk].seed` remains the only TOML input; the fallback is an API and library rule. VNS keeps only its flat solver-level `seed` in its public CLI, TOML, and API surfaces, so there is no shared-seed fallback or conflict to expose there.
    - Alternative considered: migrate VNS and LK to `heuristic.seed` and delete their fields. Rejected for source compatibility. A later cleanup can still do it.
-   - Alternative considered: keep the shared field ignored for VNS and LK. Rejected: it creates an accepted-but-ignored key, which this codebase deliberately rejects elsewhere.
+   - Alternative considered: add a nested `[stage.heuristic]` input for VNS and LK. Rejected: the pipeline loader deliberately rejects that table for both, and their TOML parsers use flat fields.
 
 6. **Exclude wall-clock deadlines from the bit-identical guarantee.** A seeded Tabu run fixes the tie-break and tenure stream, but `max_seconds` decides how many iterations run. The guarantee is therefore conditional: a seeded run is bit-identical when no run reaches its deadline, and `max_seconds = 0` guarantees that. Two runs that both stop on `stagnation_epochs` or `epochs` before the deadline follow the same trajectory and match. The API always caps Tabu at a positive deadline, so seeded API Tabu is not promised to match. Tests use `max_seconds = 0` plus an iteration stop.
    - Alternative considered: replace the deadline with an iteration budget. Rejected: the wall-clock budget is a deliberate product feature for unpredictable instance sizes.
 
-7. **Add the API fields where the config surfaces already exist.** `HeuristicConfig` gains `seed`, `SomConfig` gains `seed`, and `LkConfig` gains a flat `seed` alias. The LK mapping resolves the flat seed first and then `heuristic.seed`, matching the solver's precedence. A new flat `RandomShuffleConfig { seed }` exposes the seed without offering heuristic fields that shuffle ignores. `VnsConfig` and `MemeticEaxConfig` keep their existing fields. The API mapping copies `seed` through `map_heuristic_onto` and the manual VNS, SOM, LK, and shuffle mappings, and `make_app_options` must recognise both `shuffle` and `random_shuffle`.
+7. **Add the API fields where the config surfaces already exist.** `HeuristicConfig` gains `seed`, `SomConfig` gains `seed`, and `LkConfig` gains a flat `seed` alias. The LK mapping resolves the flat seed first and then `heuristic.seed`, matching the solver's precedence. A new flat `RandomShuffleConfig { seed }` exposes the seed without offering heuristic fields that shuffle ignores. `VnsConfig` and `MemeticEaxConfig` keep their existing flat fields. The API mapping copies `seed` through `map_heuristic_onto` and the manual VNS, SOM, LK, and shuffle mappings, and `make_app_options` must recognise both `shuffle` and `random_shuffle`.
    - Alternative considered: expose the seed only on the CLI and TOML. Rejected: the project's option model is symmetric across surfaces, and the API already exposes the other solver options.
    - Alternative considered: give `RandomShuffleConfig` a full `heuristic` block. Rejected: it would expose fields the solver ignores.
 
@@ -60,6 +60,8 @@ Two build surfaces sit outside the Cargo workspace: `teeline-wasm` and `teeline-
    - No benchmark rebaseline is needed because no default code path changes its algorithm.
 
 9. **Treat the release as a minor version, not a major.** Adding a public field to `HeuristicOptions` and `SOMOptions` is source-breaking for exhaustive literals, but the project's precedent treats new option fields as minor releases (for example `stagnation_epochs`). The release note should call out the source break and the CLI behaviour change (`--seed` is now parsed by every solver). Do not add a `!` commit by reflex.
+
+10. **Validate the CLI seed once, before solver-specific parsing.** The `--seed` value is global, so the non-config `solve` path parses it once and returns an error for a negative or non-integer value before dispatch. This covers deterministic branches such as GLS, SFC, and insertion that bypass `HeuristicOptions::from_cli`. A valid seed remains a no-op for deterministic solvers. This keeps the validation requirement independent of whether a solver consumes randomness.
 
 ## Risks / Trade-offs
 
@@ -78,9 +80,9 @@ Two build surfaces sit outside the Cargo workspace: `teeline-wasm` and `teeline-
 ## Migration Plan
 
 1. Add `seed` to `HeuristicOptions` and `SOMOptions`, add the shared `seeded_rng` helper, and update every struct literal in the root crate, CLI, API, Qt, and WASM. Verify the workspace, `task qt:check`, and `task build:wasm`.
-2. Wire the CLI, TOML, and API surfaces, including the VNS/LK precedence and conflict validation, the flat `RandomShuffleConfig`, and the `LkConfig.seed` alias.
+2. Wire the CLI, TOML, and API surfaces, including the LK precedence and conflict validation, solver-independent CLI seed validation, the flat `RandomShuffleConfig`, and the `LkConfig.seed` alias.
 3. Convert the solvers in increasing order of refactor size: PSO, GSA, FPA, random shuffle, ACO, SOM, stochastic hill, CS, SA, Tabu, GA.
-4. Add per-solver same-seed tests, the pipeline propagation test, and the deterministic-solver ignore test.
+4. Add per-solver same-seed tests, the pipeline propagation test, the deterministic-solver ignore test, and invalid-seed tests for the deterministic branches that bypass the heuristic parser.
 5. Update the algorithm pages, `docs/patterns.md`, `docs/wasm.md`, `README.md`, the CLI help, and the Fourier backlog note.
 6. No data migration. Rollback is a revert of the field and wiring; unseeded behaviour is unaffected because the default is `None`.
 7. This change lands as one PR. The task groups are implementation order, not separately releasable slices.

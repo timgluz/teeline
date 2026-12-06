@@ -39,6 +39,11 @@ Invalid seed values SHALL be rejected with an error that names `seed`. TOML inte
 - **WHEN** a CLI, TOML, or API config supplies a negative or non-integer seed
 - **THEN** parsing fails with an error that names `seed`
 
+#### Scenario: Deterministic solver rejects an invalid seed
+
+- **WHEN** a deterministic solver such as `gls` or `sfc` runs with `--seed nope`
+- **THEN** parsing fails with an error that names `seed`
+
 #### Scenario: Full range on CLI and API
 
 - **WHEN** a CLI or API seed is above `i64::MAX`
@@ -50,7 +55,7 @@ The system SHALL derive all randomness in an affected solver from one generator 
 
 #### Scenario: Same seed, same tour
 
-- **WHEN** an affected solver runs twice with the same seed, options, and starting tour
+- **WHEN** an affected solver runs twice with the same seed, options, and starting tour, and no run reaches a wall-clock deadline
 - **THEN** both runs return the same route and cost
 
 #### Scenario: Different seeds may differ
@@ -65,32 +70,41 @@ The system SHALL derive all randomness in an affected solver from one generator 
 
 ### Requirement: Solver coverage
 
-The system SHALL honour the RNG `seed` in every solver that consumes random numbers, including PSO, GSA, FPA, SA, GA, CS, ACO, Tabu, SOM, stochastic hill, and random shuffle. VNS and LK SHALL resolve their solver-level `seed` first and fall back to `heuristic.seed`; a configuration that sets both to different values SHALL be rejected. Memetic EAX SHALL keep its existing seed support. Deterministic solvers SHALL ignore the option without changing their result.
+The system SHALL honour the RNG `seed` in every solver that consumes random numbers, including PSO, GSA, FPA, SA, GA, CS, ACO, Tabu, SOM, stochastic hill, and random shuffle. Deterministic solvers SHALL ignore the option without changing their result.
 
 #### Scenario: Every affected solver reproduces
 
-- **WHEN** any listed stochastic solver runs twice with the same seed, options, and starting tour
+- **WHEN** any listed stochastic solver runs twice with the same seed, options, and starting tour, and no run reaches a wall-clock deadline
 - **THEN** both runs return the same route and cost
+
+#### Scenario: Deterministic solver ignores the seed
+
+- **WHEN** a deterministic solver such as `nn`, `2opt`, or `gls` runs with `--seed`
+- **THEN** its result is the same as without the seed
+
+### Requirement: Precedence for existing seeded solvers
+
+LK SHALL resolve its solver-level `seed` first and fall back to `heuristic.seed` where both are exposed; a configuration that sets both to different values SHALL be rejected. VNS SHALL use its solver-level `seed`, and its public surfaces SHALL NOT claim a shared-seed fallback. Memetic EAX SHALL keep its existing seed support.
 
 #### Scenario: Existing seeded solvers are unchanged
 
 - **WHEN** VNS, LK, or memetic EAX runs with only its existing solver-level seed
 - **THEN** its current seed behaviour and result are unchanged
 
-#### Scenario: VNS and LK use the shared seed as a fallback
+#### Scenario: LK uses the shared seed as a fallback
 
-- **WHEN** VNS or LK has no solver-level seed and `heuristic.seed` is set
+- **WHEN** LK has no solver-level seed and `heuristic.seed` is set where the interface exposes both
 - **THEN** the solver uses `heuristic.seed`
 
-#### Scenario: Conflicting VNS or LK seeds
+#### Scenario: Conflicting LK seeds
 
-- **WHEN** VNS or LK sets both its solver-level seed and `heuristic.seed` to different values
+- **WHEN** LK sets both its solver-level seed and `heuristic.seed` to different values
 - **THEN** validation fails with an error that names both fields
 
-#### Scenario: Deterministic solver ignores the seed
+#### Scenario: VNS uses only its solver-level seed
 
-- **WHEN** a deterministic solver such as `nn`, `2opt`, or `gls` runs with `--seed`
-- **THEN** its result is the same as without the seed
+- **WHEN** VNS runs with its flat `seed`
+- **THEN** the solver uses that seed, and no shared `heuristic.seed` input is claimed
 
 ### Requirement: Wall-clock stops are excluded
 
