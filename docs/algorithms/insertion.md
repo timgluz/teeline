@@ -9,6 +9,8 @@ hasExplainer: false
 
 # Insertion
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Aliases** | `insertion`, `ins` |
@@ -69,7 +71,7 @@ teeline solve insertion --strategy cheapest -i ./data/tsplib/berlin52.tsp
 teeline pipeline --steps=insertion,2opt -i ./data/tsplib/berlin52.tsp
 ```
 
-## Benchmarks
+## Benchmark notes
 
 Five release CLI runs per strategy on each fixture produced identical routes
 within each strategy. The following tour costs and gaps are measured against the
