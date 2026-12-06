@@ -14,9 +14,12 @@ The solver lives in the root `teeline` crate and must follow the single dispatch
 - `src/tsp/lin_kernighan.rs` owns `double_bridge`, `pub(crate)`, and the seeded `StdRng`
   pattern. `lk`'s results depend on its RNG call sequence.
 
-`two_opt` and `or_opt` each rebuild candidates and route positions on every `solve` call, use
-f32 deltas with a `-1e-3` threshold, and skip the closing edge and wrapping or-opt segments.
-That makes them usable as standalone solvers but not as inner kernels of a shake loop.
+`two_opt` and `or_opt` each rebuild candidates and route positions on every `solve` call.
+`two_opt` is best-improvement on its candidate path (first-improvement on the full scan), scores
+moves with the f64 `two_opt_move::delta` against `-1e-6`, and has evaluated the closing edge
+since #856. `or_opt` is best-improvement with f32 deltas behind a `-1e-3` threshold and skips
+segments that wrap position 0. The per-call rebuilds and the improvement strategy make them a
+poor fit for an inner kernel of a shake loop.
 
 ## Goals / Non-Goals
 
@@ -65,8 +68,8 @@ consistent, and scores moves in f64.
 Alternatives considered:
 
 - **Call `two_opt::solve` and `or_opt::solve` per shake.** Rejected: each call rebuilds
-  candidates and positions, their improvement strategies differ from the measured
-  first-improvement descent, and they miss the closing edge and wrapping segments.
+  candidates and positions, both are best-improvement rather than the measured
+  first-improvement descent, and `or_opt` still skips wrapping segments.
 - **drain/splice or-opt with a full position rebuild.** Acceptable but O(n) per move; the plan
   prefers expressing each relocation as a sequence of reversals through the existing
   `reverse_segment_with_pos` primitive.
@@ -74,9 +77,10 @@ Alternatives considered:
 ### The descent treats the tour as cyclic
 
 The 2-opt move set includes the closing edge `(tour[n-1], tour[0])`, and or-opt segments may
-straddle position 0. Both omissions exist in the current `two_opt` and `or_opt`; the prototype
-lost quality to them. Fixing them inside `vns` avoids changing two published solvers and their
-algorithm pages in this change. The same two gaps in the standalone solvers are follow-ups.
+straddle position 0. The closing edge is not a fix: `two_opt` has covered it since #856, and the
+`vns` kernel has to match that move set rather than the prototype's. Wrapping or-opt segments
+are still skipped by the standalone `or_opt`; the `vns` kernel indexes segments modulo `n`, and
+closing that gap in `or_opt` is a follow-up outside this change.
 
 ### Candidate lists built once per solve
 
@@ -103,7 +107,9 @@ because the default is unseeded; the seeded evidence is recorded in `notes`.
 `VnsOptions` carries `epochs` (2000), `stagnation_epochs` (0), `n_nearest` (16), and
 `seed: Option<u64>`. Validation rejects `n_nearest = 0` and a run with both stops at zero.
 `[vns]` rejects `plateau_epochs` and `platoo_epochs` as unknown keys rather than accepting a
-silent no-op, and the algorithm page documents `--plateau_epochs` as ignored.
+silent no-op, and the algorithm page documents `--plateau_epochs` as ignored. This is a
+deliberate departure from the other solver tables, which all accept both keys; a key that is
+accepted but never read is worse than a parse error.
 
 `VnsOptions::from_cli` builds from `VnsOptions::default()` field by field, following
 `GlsOptions::from_cli`. A struct-update spread over `HeuristicOptions::from_cli` is what puts
@@ -133,9 +139,10 @@ The benchmark is not just a gap table. It is the agreed protocol from the plan:
 
 ## Risks / Trade-offs
 
-- **A second 2-opt and or-opt implementation drifts from the standalone solvers.** → The kernels
-  exist only to serve the shake loop; tests assert incremental deltas equal recomputed cost,
-  and the cyclic move-set tests pin the intended difference.
+- **The kernels duplicate move logic that already exists in `two_opt` and `or_opt`.** → The
+  kernels exist only to serve the shake loop; tests assert incremental deltas equal recomputed
+  cost, and the cyclic move-set tests pin the intended differences (first-improvement, and
+  wrapping or-opt segments).
 - **`n_nearest = 16` may miss the dsj1000 target where 20 met it.** → The sweep decides; if 16
   misses where 20 met it, the PR reports it and returns to the reviewer instead of silently
   switching.

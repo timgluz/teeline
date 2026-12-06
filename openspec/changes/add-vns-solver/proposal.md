@@ -18,9 +18,9 @@ The evidence and decision are in `docs/research-notes/vns.md`; the implementatio
   that runs a VND over candidate-list 2-opt and or-opt, shakes with k = 1..3 segment reversals
   and a double-bridge at k = 4, resets k on strict improvement, and returns the best tour.
 - Write the 2-opt and or-opt kernels in place on dense positions so the shake loop does not
-  rebuild candidate lists or route positions per iteration. The kernels close two gaps in the
-  existing implementations: the 2-opt move set cuts the closing edge `(tour[n-1], tour[0])`
-  and or-opt relocates segments that straddle position 0.
+  rebuild candidate lists or route positions per iteration. The 2-opt move set matches
+  `two_opt` and cuts the closing edge `(tour[n-1], tour[0])`; the or-opt kernel closes the
+  remaining gap by relocating segments that straddle position 0.
 - Add `VnsOptions` with `epochs` (default 2000), `stagnation_epochs` (default 0, where `0`
   disables the plateau stop), `n_nearest` (default 16, the candidate-list minimum), and an
   optional `seed`. Expose all four through the CLI and the `[vns]` TOML table; expose the
