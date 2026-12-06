@@ -54,6 +54,7 @@ pub mod three_opt;
 pub mod tsplib;
 pub use tsplib::LayoutPolicy;
 pub mod two_opt;
+pub mod vns;
 
 use crate::tsp::distance_matrix::DistanceMatrix;
 use crate::tsp::kdtree::KDPoint;
@@ -109,6 +110,7 @@ pub enum Solvers {
     TabuSearch,
     ThreeOpt,
     TwoOpt,
+    VariableNeighborhoodSearch,
     Unspecified,
 }
 
@@ -170,6 +172,9 @@ impl Solvers {
             "or-opt",
             "two_opt",
             "2opt",
+            "variable_neighborhood_search",
+            "variable-neighborhood-search",
+            "vns",
             "classic",
             "fast",
             "thorough",
@@ -192,6 +197,7 @@ impl Solvers {
                 | Solvers::OrOpt
                 | Solvers::Popmusic
                 | Solvers::GuidedLocalSearch
+                | Solvers::VariableNeighborhoodSearch
         )
     }
 
@@ -542,6 +548,11 @@ impl Solvers {
                 kind: SolverKind::Heuristic,
             },
             SolverMeta {
+                name: "variable_neighborhood_search",
+                alias: Some("vns"),
+                kind: SolverKind::Heuristic,
+            },
+            SolverMeta {
                 name: "cuckoo_search",
                 alias: Some("cs"),
                 kind: SolverKind::Heuristic,
@@ -604,7 +615,7 @@ pub struct SolverInfo {
     pub exact: bool,
 }
 
-static SOLVER_LIST: [SolverInfo; 27] = [
+static SOLVER_LIST: [SolverInfo; 28] = [
     SolverInfo {
         name: "Ant Colony",
         alias: "aco",
@@ -849,6 +860,16 @@ static SOLVER_LIST: [SolverInfo; 27] = [
         exact: false,
     },
     SolverInfo {
+        name: "Variable Neighborhood Search",
+        alias: "vns",
+        category: "Metaheuristic",
+        desc: "GVNS: a candidate-list 2-opt and or-opt descent, shaken by escalating \
+               segment reversals and a double-bridge at the widest radius.",
+        complexity: "O(epochs \u{00b7} n \u{00b7} k)",
+        has_options: true,
+        exact: false,
+    },
+    SolverInfo {
         name: "Random Shuffle",
         alias: "shuffle",
         category: "Utility",
@@ -883,6 +904,9 @@ impl FromStr for Solvers {
             "gsa" | "gravitational_search" => Ok(Solvers::GravitationalSearch),
             "gec" | "greedy_edge" => Ok(Solvers::GreedyEdge),
             "gls" | "guided_local_search" | "guided-local-search" => Ok(Solvers::GuidedLocalSearch),
+            "vns" | "variable_neighborhood_search" | "variable-neighborhood-search" => {
+                Ok(Solvers::VariableNeighborhoodSearch)
+            }
             "ins" | "insertion" => Ok(Solvers::Insertion),
             "sfc" | "hilbert" | "space_filling_curve" => Ok(Solvers::SpaceFillingCurve),
             "pso" | "particle_swarm" => Ok(Solvers::ParticleSwarmOptimization),
@@ -1738,6 +1762,117 @@ impl GlsOptions {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct VnsOptions {
+    pub heuristic: HeuristicOptions,
+    /// Fixed RNG seed for reproducible runs; `None` uses system entropy.
+    pub seed: Option<u64>,
+}
+
+impl Default for VnsOptions {
+    fn default() -> Self {
+        VnsOptions {
+            // 2000 shakes is the only measured budget that wins on a280 and clears the C1
+            // ablation there; dsj1000 was still improving at 2000 and finished inside the
+            // meta budget. The plateau stop was never measured, so it stays opt-in.
+            heuristic: HeuristicOptions {
+                epochs: 2_000,
+                stagnation_epochs: 0,
+                platoo_epochs: 500,
+                n_nearest: candidate_list::MIN_CANDIDATE_K,
+                verbose: false,
+            },
+            seed: None,
+        }
+    }
+}
+
+impl VnsOptions {
+    pub fn validate(&self) -> Result<(), String> {
+        self.heuristic.validate()?;
+        if self.heuristic.epochs == 0 && self.heuristic.stagnation_epochs == 0 {
+            return Err(
+                "epochs and stagnation_epochs cannot both be 0; the run would never stop"
+                    .to_string(),
+            );
+        }
+        Ok(())
+    }
+
+    pub fn from_toml(table: &toml::Table) -> Result<Self, String> {
+        let mut vns = VnsOptions::default();
+        for (k, v) in table.iter() {
+            match k.as_str() {
+                "epochs" => {
+                    vns.heuristic.epochs = parse_nonneg_usize(v, "epochs")?;
+                }
+                "stagnation_epochs" => {
+                    vns.heuristic.stagnation_epochs = parse_nonneg_usize(v, "stagnation_epochs")?;
+                }
+                "n_nearest" => {
+                    vns.heuristic.n_nearest = parse_nonneg_usize(v, "n_nearest")?;
+                }
+                "verbose" => {
+                    vns.heuristic.verbose = v
+                        .as_bool()
+                        .ok_or_else(|| format!("config: `verbose` must be a bool, got {v}"))?;
+                }
+                "seed" => {
+                    let value = v
+                        .as_integer()
+                        .ok_or_else(|| format!("config: `seed` must be an integer, got {v}"))?;
+                    vns.seed = Some(u64::try_from(value).map_err(|_| {
+                        format!("config: `seed` must be non-negative, got {value}")
+                    })?);
+                }
+                // Deliberately rejected, unlike the other solver tables: `vns` never reads a
+                // plateau/restart threshold, and a key that is accepted but ignored is worse
+                // than a parse error.
+                other => {
+                    return Err(format!(
+                        "config: unknown field `{other}` in [vns] — valid: epochs, stagnation_epochs, n_nearest, verbose, seed"
+                    ));
+                }
+            }
+        }
+        vns.validate()?;
+        Ok(vns)
+    }
+
+    pub fn from_cli(args: &clap::ArgMatches) -> Result<Self, String> {
+        // Field by field from `VnsOptions::default()`: `HeuristicOptions::from_cli` seeds
+        // the generic 10k epoch and 3-neighbour defaults, which are wrong for VNS.
+        let mut vns = VnsOptions::default();
+        if let Some(v) = args.get_one::<String>("epochs") {
+            vns.heuristic.epochs = v
+                .parse()
+                .map_err(|_| format!("--epochs: invalid integer `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("stagnation_epochs") {
+            vns.heuristic.stagnation_epochs = v
+                .parse()
+                .map_err(|_| format!("--stagnation_epochs: invalid integer `{v}`"))?;
+        }
+        // `--plateau_epochs` is deliberately ignored: the VNS loop has no plateau restart.
+        if let Some(v) = args.get_one::<String>("n_nearest") {
+            vns.heuristic.n_nearest = v
+                .parse()
+                .map_err(|_| format!("--n-nearest: invalid integer `{v}`"))?;
+        }
+        if args.get_flag("verbose") {
+            vns.heuristic.verbose = true;
+        }
+        if let Some(v) = args.get_one::<String>("seed") {
+            vns.seed = Some(
+                v.parse::<u64>()
+                    .map_err(|_| format!("--seed: invalid integer `{v}`"))?,
+            );
+        }
+        vns.validate()?;
+        Ok(vns)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct TabuOptions {
     pub heuristic: HeuristicOptions,
     /// Wall-clock safety stop in seconds. `0` disables the deadline.
@@ -2261,6 +2396,7 @@ pub struct AppOptions {
     pub som: Option<SOMOptions>,
     pub aco: Option<AcoOptions>,
     pub gls: Option<GlsOptions>,
+    pub vns: Option<VnsOptions>,
     pub tabu: Option<TabuOptions>,
     pub heuristic: Option<HeuristicOptions>,
 }
@@ -2418,6 +2554,11 @@ pub fn solve_with_context(
         Solvers::GuidedLocalSearch => {
             let gls = opts.gls.as_ref().cloned().unwrap_or_default();
             guided_local_search::solve(problem, &gls, tx, init_tour)
+        }
+        Solvers::VariableNeighborhoodSearch => {
+            let vns = opts.vns.as_ref().cloned().unwrap_or_default();
+            vns.validate()?;
+            vns::solve(problem, &vns, tx, init_tour)
         }
         Solvers::Insertion => {
             let insertion = opts.insertion.as_ref().cloned().unwrap_or_default();
@@ -2754,6 +2895,7 @@ mod tests {
             som: None,
             aco: None,
             gls: None,
+            vns: None,
             tabu: None,
             heuristic: None,
         };

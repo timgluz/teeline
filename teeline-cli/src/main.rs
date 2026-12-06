@@ -38,7 +38,7 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
         use teeline::tsp::{
             AcoOptions, CSOptions, FPAOptions, FourierOptions, GAOptions, GlsOptions,
             HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
-            SfcOptions, TabuOptions,
+            SfcOptions, TabuOptions, VnsOptions,
         };
         match self.solver {
             Solvers::AntColony => {
@@ -46,6 +46,9 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
             }
             Solvers::GuidedLocalSearch => {
                 base.gls = Some(GlsOptions::from_cli(self.args)?);
+            }
+            Solvers::VariableNeighborhoodSearch => {
+                base.vns = Some(VnsOptions::from_cli(self.args)?);
             }
             Solvers::TabuSearch => {
                 base.tabu = Some(TabuOptions::from_cli(self.args)?);
@@ -107,7 +110,7 @@ fn build_cli() -> Command {
 
     let solve_cmd = Command::new("solve")
         .about(
-            "Solve a TSP instance. Warm-started solvers (2opt, 3opt, tabu, lk, gls) auto-expand to \
+            "Solve a TSP instance. Warm-started solvers (2opt, 3opt, tabu, lk, gls, vns) auto-expand to \
                 pipeline(nn, solver); stochastic solvers (sa, ga, pso, cs, fpa, stochastic_hill, aco) \
                 auto-expand to pipeline(shuffle, solver).",
         )

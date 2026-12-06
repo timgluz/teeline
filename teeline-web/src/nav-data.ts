@@ -115,6 +115,11 @@ export const SOLVER_META: Record<string, SolverMeta> = {
     name: 'Guided Local Search',
     complexity: 'O(n³ + epochs · n²)',
   },
+  vns: {
+    id: 'vns',
+    name: 'Variable Neighborhood Search',
+    complexity: 'O(epochs · n · k)',
+  },
   savings: {
     id: 'savings',
     name: 'Savings',
@@ -163,6 +168,7 @@ export const SOLVER_GROUPS: SolverGroup[] = [
       'eax',
       'popmusic',
       'gls',
+      'vns',
     ],
   },
 ]

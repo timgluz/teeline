@@ -408,6 +408,19 @@
       ]
     },
     {
+      "id": "vns",
+      "cli": "variable_neighborhood_search",
+      "name": "Variable Neighborhood Search",
+      "family": "meta",
+      "deterministic": false,
+      "doc": "variable-neighborhood-search",
+      "notes": "GVNS: VND over candidate-list 2-opt and or-opt, escalating reversal shakes, double-bridge at k_max. The CLI auto-expands to pipeline(nn, variable_neighborhood_search). Unseeded by default, so Tier A reports a spread; with --seed, five runs are bit-identical.",
+      "determinism_evidence": null,
+      "default_configs": [
+        "default"
+      ]
+    },
+    {
       "id": "shuffle",
       "cli": "random_shuffle",
       "name": "Random Shuffle",

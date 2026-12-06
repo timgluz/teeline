@@ -10,7 +10,8 @@ use teeline::tsp::comparison;
 use teeline::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, DistanceType, EaxStrategy, FPAOptions,
     FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
-    MemeticEaxOptions, SAOptions, SfcOptions, Solvers, TabuOptions, TspProblem, kdtree::KDPoint,
+    MemeticEaxOptions, SAOptions, SfcOptions, Solvers, TabuOptions, TspProblem, VnsOptions,
+    kdtree::KDPoint,
 };
 
 struct Component;
@@ -137,6 +138,11 @@ fn build_opts(solver: Solvers, o: &SolveOptions) -> Result<AppOptions, String> {
             gls: Some(GlsOptions::default()),
             ..AppOptions::default()
         },
+        Solvers::VariableNeighborhoodSearch => AppOptions {
+            // Like GLS: the browser gets the measured defaults and no solver-specific knobs.
+            vns: Some(VnsOptions::default()),
+            ..AppOptions::default()
+        },
         Solvers::TabuSearch => {
             let mut tabu = TabuOptions::default();
             tabu.heuristic.epochs = o.epochs as usize;
@@ -199,6 +205,7 @@ fn recommendation_for(info: &teeline::tsp::SolverInfo) -> String {
         "aco"             => "Pheromone-trail metaheuristic; tune beta (heuristic weight) and evaporation-rate. Slow per epoch — lower epochs on large datasets",
         "popmusic"        => "Exact window re-optimization; best piped: pipeline(nn,popmusic) or pipeline(sfc,popmusic)",
         "gls"             => "Deterministic penalty-guided metaheuristic; strong and reproducible, best with an NN start",
+        "vns"             => "GVNS: escalating-shake 2-opt and or-opt descent; strong on large instances, best with an NN start",
         _                 => info.category,
     }
     .to_string()
@@ -374,6 +381,8 @@ fn params_for_solver(solver: Solvers) -> Vec<ParamSpec> {
         ],
         // WASM v1 exposes no GLS-specific parameters; the browser uses the solver defaults.
         Solvers::GuidedLocalSearch => vec![],
+        // VNS v1 exposes nothing either: the browser uses the measured defaults.
+        Solvers::VariableNeighborhoodSearch => vec![],
         _ => vec![],
     }
 }

@@ -259,6 +259,7 @@ done
 | Simulated Annealing | `sa` | heuristic — local search | [→](docs/algorithms/simulated-annealing.md) |
 | Tabu Search | `tabu_search`, `tabu` | heuristic — local search | [→](docs/algorithms/tabu-search.md) |
 | Guided Local Search | `guided_local_search`, `gls`, `guided-local-search` | heuristic — local search | [→](docs/algorithms/guided-local-search.md) |
+| Variable Neighborhood Search | `variable_neighborhood_search`, `vns`, `variable-neighborhood-search` | heuristic — local search | [→](docs/algorithms/variable-neighborhood-search.md) |
 | Genetic Algorithm | `ga` | heuristic — evolutionary | [→](docs/algorithms/genetic-algorithm.md) |
 | Memetic EAX | `memetic_eax`, `memetic`, `eax` | heuristic — evolutionary | [→](docs/algorithms/memetic-eax.md) |
 | Particle Swarm | `pso` | heuristic — swarm | [→](docs/algorithms/particle-swarm.md) |

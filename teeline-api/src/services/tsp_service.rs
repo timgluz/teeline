@@ -8,7 +8,7 @@ use teeline::tsp::{
     AcoOptions, AppOptions, AspectScaling, CSOptions, DistanceBackend, DistanceType, FPAOptions,
     FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
     LKOptions, MemeticEaxOptions, SAOptions, SOMOptions, SfcCurveType, SfcOptions, Solvers,
-    TabuOptions, TieBreaker, TspProblem, find_solver, solve_problem,
+    TabuOptions, TieBreaker, TspProblem, VnsOptions, find_solver, solve_problem,
 };
 
 use super::TspSolverService;
@@ -225,6 +225,25 @@ fn make_app_options(
         g.validate()?;
     }
 
+    // VNS's defaults are 2000 epochs and n_nearest 16, so map omitted fields onto
+    // VnsOptions::default() rather than the global heuristic defaults.
+    let vns = cfg.vns.as_ref().map(|c| {
+        let d = VnsOptions::default();
+        VnsOptions {
+            heuristic: HeuristicOptions {
+                epochs: c.epochs.unwrap_or(d.heuristic.epochs),
+                stagnation_epochs: c.stagnation_epochs.unwrap_or(d.heuristic.stagnation_epochs),
+                platoo_epochs: d.heuristic.platoo_epochs,
+                n_nearest: c.n_nearest.unwrap_or(d.heuristic.n_nearest),
+                verbose: false,
+            },
+            seed: c.seed,
+        }
+    });
+    if let Some(ref v) = vns {
+        v.validate()?;
+    }
+
     let lk = cfg.lk.as_ref().map(|c| {
         let d = LKOptions::default();
         LKOptions {
@@ -373,6 +392,7 @@ fn make_app_options(
         som,
         aco,
         gls,
+        vns,
         tabu,
         heuristic,
     })
@@ -879,6 +899,32 @@ EOF
         assert_eq!(gls.heuristic.stagnation_epochs, 200);
         assert!((gls.alpha - 0.4).abs() < 1e-6);
         assert_eq!(gls.max_cities, GlsOptions::default().max_cities);
+    }
+
+    // VnsOptions::default() overrides epochs to 2000 and n_nearest to 16 (vs the global
+    // 10_000/3). The vns mapping must preserve those overrides when fields are omitted.
+    #[test]
+    fn test_make_app_options_vns_preserves_default_overrides_when_omitted() {
+        use crate::models::request::VnsConfig;
+
+        let configs = SolverConfigs {
+            vns: Some(VnsConfig {
+                n_nearest: Some(10),
+                seed: Some(7),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        let opts = make_app_options("vns", Some(&configs)).unwrap();
+        let vns = opts.vns.expect("vns config should map through");
+        assert_eq!(
+            vns.heuristic.epochs, 2000,
+            "omitting epochs must fall back to VNS's 2000 default, not the global 10_000"
+        );
+        assert_eq!(vns.heuristic.stagnation_epochs, 0);
+        assert_eq!(vns.heuristic.n_nearest, 10);
+        assert_eq!(vns.seed, Some(7));
     }
 
     // LKOptions::default() overrides n_nearest to 5 (vs the global HeuristicOptions
