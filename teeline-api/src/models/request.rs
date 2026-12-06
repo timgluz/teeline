@@ -4,6 +4,11 @@ use utoipa::ToSchema;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct HeuristicConfig {
+    /// Optional RNG seed for reproducible runs. `None` draws from system entropy.
+    /// Honoured by every solver that reads a heuristic block; deterministic solvers
+    /// accept and ignore it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub epochs: Option<usize>,
     /// Stop after this many consecutive epochs without improvement; `0` means never stop early (the
@@ -58,6 +63,13 @@ pub struct StochasticHillConfig {
     pub heuristic: Option<HeuristicConfig>,
 }
 
+/// Random-shuffle constructor. It only consumes a seed, so it has no heuristic block.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct RandomShuffleConfig {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct PsoConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -77,6 +89,10 @@ pub struct LkConfig {
     pub heuristic: Option<HeuristicConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_depth: Option<usize>,
+    /// Optional RNG seed. Takes precedence over `heuristic.seed`; a different value
+    /// in both fields is rejected.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
 }
 
 /// Memetic EAX. Mirrors `MemeticEaxOptions`.
@@ -184,6 +200,9 @@ pub struct VnsConfig {
 /// Kohonen SOM. Mirrors `SOMOptions` (f64 fields match the lib).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct SomConfig {
+    /// Optional RNG seed for reproducible runs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub epochs: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -270,6 +289,8 @@ pub struct SolverConfigs {
     pub tabu: Option<TabuConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stochastic_hill: Option<StochasticHillConfig>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub random_shuffle: Option<RandomShuffleConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pso: Option<PsoConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -420,6 +441,7 @@ mod tests {
         let configs = SolverConfigs {
             sa: Some(SaConfig {
                 heuristic: Some(HeuristicConfig {
+                    seed: Some(7),
                     epochs: Some(5000),
                     stagnation_epochs: None,
                     platoo_epochs: None,
@@ -435,6 +457,64 @@ mod tests {
         let back: SolverConfigs = serde_json::from_str(&json).unwrap();
         assert_eq!(back.sa.as_ref().unwrap().cooling_rate, Some(0.0005));
         assert_eq!(back.sa.as_ref().unwrap().min_temperature, None);
+        assert_eq!(
+            back.sa.as_ref().unwrap().heuristic.as_ref().unwrap().seed,
+            Some(7)
+        );
+    }
+
+    #[test]
+    fn solver_configs_seed_surfaces_round_trip() {
+        let configs = SolverConfigs {
+            pso: Some(PsoConfig {
+                heuristic: Some(HeuristicConfig {
+                    seed: Some(1),
+                    ..Default::default()
+                }),
+            }),
+            tabu: Some(TabuConfig {
+                heuristic: Some(HeuristicConfig {
+                    seed: Some(2),
+                    ..Default::default()
+                }),
+                max_seconds: Some(10.0),
+            }),
+            som: Some(SomConfig {
+                seed: Some(3),
+                ..Default::default()
+            }),
+            lk: Some(LkConfig {
+                seed: Some(4),
+                ..Default::default()
+            }),
+            vns: Some(VnsConfig {
+                seed: Some(5),
+                ..Default::default()
+            }),
+            random_shuffle: Some(RandomShuffleConfig { seed: Some(6) }),
+            ..SolverConfigs::default()
+        };
+        let json = serde_json::to_string(&configs).unwrap();
+        let back: SolverConfigs = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.pso.unwrap().heuristic.unwrap().seed, Some(1));
+        assert_eq!(back.tabu.unwrap().heuristic.unwrap().seed, Some(2));
+        assert_eq!(back.som.unwrap().seed, Some(3));
+        assert_eq!(back.lk.unwrap().seed, Some(4));
+        assert_eq!(back.vns.unwrap().seed, Some(5));
+        assert_eq!(back.random_shuffle.unwrap().seed, Some(6));
+    }
+
+    #[test]
+    fn solver_configs_reject_negative_or_non_integer_seed() {
+        for json in [
+            r#"{"pso":{"heuristic":{"seed":-1}}}"#,
+            r#"{"pso":{"heuristic":{"seed":"nope"}}}"#,
+        ] {
+            assert!(
+                serde_json::from_str::<SolverConfigs>(json).is_err(),
+                "invalid seed must fail deserialization"
+            );
+        }
     }
 
     #[test]
@@ -526,6 +606,7 @@ mod tests {
             configs: Some(SolverConfigs {
                 sa: Some(SaConfig {
                     heuristic: Some(HeuristicConfig {
+                        seed: None,
                         epochs: Some(1000),
                         stagnation_epochs: None,
                         platoo_epochs: None,
@@ -560,6 +641,7 @@ mod tests {
             configs: Some(SolverConfigs {
                 aco: Some(AcoConfig {
                     heuristic: Some(HeuristicConfig {
+                        seed: None,
                         epochs: Some(300),
                         stagnation_epochs: None,
                         platoo_epochs: None,

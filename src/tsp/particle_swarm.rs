@@ -5,6 +5,7 @@ use std::sync::mpsc;
 use super::budget::Budget;
 use super::nearest_neighbor::seed_population;
 use super::progress::ProgressMessage;
+use super::rng::seeded_rng;
 use super::route::{Route, move_toward, random_reversal};
 use super::{HeuristicOptions, Solution, TspProblem};
 
@@ -35,7 +36,7 @@ pub fn solve(
     let n_cities = cities.len();
     let n_particles = opts.n_nearest.max(DEFAULT_N_PARTICLES);
 
-    let mut rng = rand::rng();
+    let mut rng = seeded_rng(opts.seed);
     let mut tours = seed_population(distances.as_ref(), cities, n_particles, init_tour, &mut rng);
 
     let mut pbest: Vec<Vec<usize>> = tours.clone();

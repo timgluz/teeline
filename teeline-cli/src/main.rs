@@ -91,7 +91,21 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
     }
 }
 
+fn validate_seed_arg(args: &ArgMatches) -> Result<(), String> {
+    if let Some(v) = args.get_one::<String>("seed") {
+        v.parse::<u64>()
+            .map_err(|_| format!("--seed: invalid integer `{v}`"))?;
+    }
+    Ok(())
+}
+
 fn solver_options_from_args(args: &ArgMatches, solver: Solvers) -> AppOptions {
+    // The seed flag is global, so validate it once even for solvers whose parser
+    // bypasses `HeuristicOptions::from_cli` (GLS, SFC, insertion, and their peers).
+    if let Err(e) = validate_seed_arg(args) {
+        eprintln!("error: {e}");
+        std::process::exit(1);
+    }
     match CliArgsProvider::new(args, solver).provide(AppOptions::default()) {
         Ok(opts) => opts,
         Err(e) => {
@@ -364,7 +378,11 @@ fn tuning_args() -> Vec<Arg> {
             .required(false),
         Arg::new("seed")
             .long("seed")
-            .help("LK / Memetic EAX / VNS: fixed RNG seed for reproducible runs (default: system entropy)")
+            .help(
+                "Shared RNG seed for reproducible runs; honoured by stochastic solvers and \
+                 ignored by deterministic ones. Unrelated to --no-seed, which disables the \
+                 warm-start prefix.",
+            )
             .value_name("N")
             .action(ArgAction::Set)
             .required(false),
@@ -546,6 +564,13 @@ fn run_pipeline_cmd(args: &ArgMatches) {
     let steps_vec: Option<Vec<String>> = args
         .get_many::<String>("steps")
         .map(|m| m.cloned().collect());
+
+    if config_path.is_some() && args.get_one::<String>("seed").is_some() {
+        eprintln!(
+            "error: --seed cannot be combined with --config; set `seed` in each stage table instead"
+        );
+        std::process::exit(1);
+    }
 
     match select_pipeline_source(config_path.as_deref(), steps_vec.as_deref()) {
         Err(e) => {
@@ -1110,6 +1135,58 @@ mod tests {
         assert_eq!(vns.heuristic.epochs, 50);
         assert_eq!(vns.heuristic.n_nearest, 6);
         assert_eq!(vns.seed, Some(7));
+    }
+
+    #[test]
+    fn test_solver_options_pso_seed_parsed() {
+        let args = options_cmd().get_matches_from(["test", "pso", "--seed", "7"]);
+        let opts = solver_options_from_args(&args, Solvers::ParticleSwarmOptimization);
+        assert_eq!(opts.heuristic.unwrap().seed, Some(7));
+    }
+
+    #[test]
+    fn test_solver_options_aco_seed_parsed() {
+        let args = options_cmd().get_matches_from(["test", "aco", "--seed", "7"]);
+        let opts = solver_options_from_args(&args, Solvers::AntColony);
+        assert_eq!(opts.aco.unwrap().heuristic.seed, Some(7));
+    }
+
+    #[test]
+    fn test_solver_options_tabu_seed_parsed() {
+        let args = options_cmd().get_matches_from(["test", "tabu", "--seed", "7"]);
+        let opts = solver_options_from_args(&args, Solvers::TabuSearch);
+        assert_eq!(opts.tabu.unwrap().heuristic.seed, Some(7));
+    }
+
+    #[test]
+    fn test_solver_options_som_seed_parsed() {
+        let args = options_cmd().get_matches_from(["test", "som", "--seed", "7"]);
+        let opts = solver_options_from_args(&args, Solvers::KohonenSom);
+        assert_eq!(opts.som.unwrap().seed, Some(7));
+    }
+
+    #[test]
+    fn test_solver_options_lk_seed_sets_both_fields() {
+        let args = options_cmd().get_matches_from(["test", "lk", "--seed", "7"]);
+        let opts = solver_options_from_args(&args, Solvers::LinKernighan);
+        let lk = opts.lk.unwrap();
+        assert_eq!(lk.seed, Some(7));
+        assert_eq!(lk.heuristic.seed, Some(7));
+        assert!(lk.validate().is_ok());
+    }
+
+    #[test]
+    fn test_validate_seed_arg_rejects_invalid_integer() {
+        let args = options_cmd().get_matches_from(["test", "gls", "--seed", "nope"]);
+        let err = validate_seed_arg(&args).unwrap_err();
+        assert!(err.contains("--seed"), "error should name the flag: {err}");
+    }
+
+    #[test]
+    fn test_validate_seed_arg_accepts_full_u64() {
+        let args =
+            options_cmd().get_matches_from(["test", "sfc", "--seed", "18446744073709551615"]);
+        assert!(validate_seed_arg(&args).is_ok());
     }
 
     #[test]

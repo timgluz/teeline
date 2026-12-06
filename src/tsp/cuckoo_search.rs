@@ -5,6 +5,7 @@ use rand::RngExt;
 use super::budget::Budget;
 use super::probability::levy_step;
 use super::progress::ProgressMessage;
+use super::rng::seeded_rng;
 use super::route::Route;
 use super::{CSOptions, Solution, TspProblem};
 
@@ -36,7 +37,7 @@ pub fn solve(
     let pa = (opts.mutation_probability as f64).clamp(0.01, 0.99);
     let n_cities = cities.len();
 
-    let mut rng = rand::rng();
+    let mut rng = seeded_rng(opts.heuristic.seed);
     let city_ids: Vec<usize> = cities.iter().map(|c| c.id).collect();
 
     let mut nests: Vec<Vec<usize>> = (0..n_nests)

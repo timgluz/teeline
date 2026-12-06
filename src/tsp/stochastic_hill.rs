@@ -1,6 +1,7 @@
 use std::sync::mpsc;
 
 use super::progress::ProgressMessage;
+use super::rng::seeded_rng;
 use super::route::Route;
 use super::{HeuristicOptions, Solution, TspProblem};
 
@@ -18,11 +19,12 @@ pub fn solve(
         "hill climbing starting"
     );
 
+    let mut rng = seeded_rng(opts.seed);
     let mut current_route = match init_tour {
         Some(t) => Route::new(t),
         None => {
             let mut r = Route::from_cities(cities);
-            r.shuffle();
+            r.shuffle_with(&mut rng);
             r
         }
     };
@@ -37,7 +39,7 @@ pub fn solve(
     let mut n_stale = 0;
     let mut found_improvement = false;
     loop {
-        let candidate = current_route.random_successor();
+        let candidate = current_route.random_successor_with(&mut rng);
         let candidate_distance = distances.tour_length(candidate.route());
 
         if candidate_distance < best_distance {
@@ -69,7 +71,7 @@ pub fn solve(
                 "hill: plateau, restarting"
             );
 
-            current_route.shuffle();
+            current_route.shuffle_with(&mut rng);
             n_stale = 0;
 
             if let Some(tx) = progress_tx {

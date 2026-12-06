@@ -23,6 +23,7 @@ solver.
 | 9 | [Missing optimal tours](#9-missing-optimal-tours) | data | medium | open |
 | 10 | [Progress listener seam](#10-progress-listener-seam) | solver | low | open |
 | 11 | [Passkeys blog — technical recipe](#11-passkeys-blog--technical-recipe) | blog | medium | waiting |
+| 12 | [Fourier warm-start classification](#12-fourier-warm-start-classification) | docs | low | open |
 
 ## 1. Pipeline solver
 
@@ -148,3 +149,12 @@ technical recipe is deliberately waiting on feedback.
 **Next step:** when feedback arrives, write post #2 covering the WebAuthn registration and
 login ceremonies, the D1 schema, challenge TTL/single-use storage, the session cookie,
 SimpleWebAuthn edge-bundling constraints and the D1-vs-Durable-Objects rationale.
+
+## 12. Fourier warm-start classification
+
+Fourier uses no RNG and ignores its starting tour, but it is classified as stochastic and
+auto-expands with a `shuffle` prefix. The prefix is now seedable, so a seeded Fourier run is
+reproducible even though the Fourier stage discards the shuffled tour.
+
+**Next step:** decide whether to drop the shuffle prefix for Fourier, mark it constructive, or
+document the discarded warm start.

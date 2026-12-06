@@ -41,6 +41,7 @@ pub use position::Position;
 pub mod probability;
 pub mod progress;
 pub mod random_shuffle;
+pub(crate) mod rng;
 pub mod route;
 pub mod savings;
 pub use memetic_eax::{EaxStrategy, MemeticEaxOptions};
@@ -931,6 +932,11 @@ impl FromStr for Solvers {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct HeuristicOptions {
+    /// Fixed RNG seed for reproducible runs; `None` draws from system entropy.
+    ///
+    /// Honoured by the solvers that read a heuristic block. LK also accepts
+    /// `LKOptions::seed`, which takes precedence over this field.
+    pub seed: Option<u64>,
     pub epochs: usize,
     /// Stop after this many consecutive epochs without improvement; `0` disables the check.
     ///
@@ -947,6 +953,7 @@ pub struct HeuristicOptions {
 impl Default for HeuristicOptions {
     fn default() -> Self {
         HeuristicOptions {
+            seed: None,
             epochs: 10_000,
             // Disabled by default: the plateau stop changes results, so it is opt-in until the
             // benchmark harness asks for it.
@@ -988,9 +995,12 @@ impl HeuristicOptions {
                         .as_bool()
                         .ok_or_else(|| format!("config: `verbose` must be a bool, got {v}"))?;
                 }
+                "seed" => {
+                    h.seed = Some(parse_seed(v)?);
+                }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` in [heuristic] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose"
+                        "config: unknown field `{other}` in [heuristic] — valid: seed, epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose"
                     ));
                 }
             }
@@ -1023,6 +1033,12 @@ impl HeuristicOptions {
         }
         if args.get_flag("verbose") {
             h.verbose = true;
+        }
+        if let Ok(Some(v)) = args.try_get_one::<String>("seed") {
+            h.seed = Some(
+                v.parse()
+                    .map_err(|_| format!("--seed: invalid integer `{v}`"))?,
+            );
         }
         h.validate()?;
         Ok(h)
@@ -1142,9 +1158,12 @@ impl SAOptions {
                 "min_temperature" => {
                     sa.min_temperature = parse_f32(v, "sa.min_temperature")?;
                 }
+                "seed" => {
+                    sa.heuristic.seed = Some(parse_seed(v)?);
+                }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` in [sa] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, cooling_rate, max_temperature, min_temperature"
+                        "config: unknown field `{other}` in [sa] — valid: seed, epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, cooling_rate, max_temperature, min_temperature"
                     ));
                 }
             }
@@ -1253,9 +1272,12 @@ impl GAOptions {
                         format!("config: `ga.n_elite` must be an integer, got {v}")
                     })? as usize;
                 }
+                "seed" => {
+                    ga.heuristic.seed = Some(parse_seed(v)?);
+                }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` in [ga] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, mutation_probability, n_elite"
+                        "config: unknown field `{other}` in [ga] — valid: seed, epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, mutation_probability, n_elite"
                     ));
                 }
             }
@@ -1346,9 +1368,12 @@ impl CSOptions {
                 "mutation_probability" => {
                     cs.mutation_probability = parse_f32(v, "cs.mutation_probability")?;
                 }
+                "seed" => {
+                    cs.heuristic.seed = Some(parse_seed(v)?);
+                }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` in [cs] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, mutation_probability"
+                        "config: unknown field `{other}` in [cs] — valid: seed, epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, mutation_probability"
                     ));
                 }
             }
@@ -1434,9 +1459,12 @@ impl FPAOptions {
                 "mutation_probability" => {
                     fpa.mutation_probability = parse_f32(v, "fpa.mutation_probability")?;
                 }
+                "seed" => {
+                    fpa.heuristic.seed = Some(parse_seed(v)?);
+                }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` in [fpa] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, mutation_probability"
+                        "config: unknown field `{other}` in [fpa] — valid: seed, epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, mutation_probability"
                     ));
                 }
             }
@@ -1479,6 +1507,7 @@ impl Default for AcoOptions {
             // AcoOptions::default() construction (see LKOptions::default() for the same
             // override pattern).
             heuristic: HeuristicOptions {
+                seed: None,
                 epochs: 150,
                 stagnation_epochs: 0,
                 platoo_epochs: 20,
@@ -1567,9 +1596,12 @@ impl AcoOptions {
                 "num_ants" => {
                     aco.num_ants = parse_nonneg_usize(v, "aco.num_ants")?;
                 }
+                "seed" => {
+                    aco.heuristic.seed = Some(parse_seed(v)?);
+                }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` in [aco] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, alpha, beta, evaporation_rate, num_ants"
+                        "config: unknown field `{other}` in [aco] — valid: seed, epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, alpha, beta, evaporation_rate, num_ants"
                     ));
                 }
             }
@@ -1611,6 +1643,12 @@ impl AcoOptions {
         if args.get_flag("verbose") {
             aco.heuristic.verbose = true;
         }
+        if let Ok(Some(v)) = args.try_get_one::<String>("seed") {
+            aco.heuristic.seed = Some(
+                v.parse()
+                    .map_err(|_| format!("--seed: invalid integer `{v}`"))?,
+            );
+        }
         if let Some(v) = args.get_one::<String>("alpha") {
             aco.alpha = v
                 .parse()
@@ -1650,6 +1688,7 @@ impl Default for GlsOptions {
             // large for the 300 s meta budget. The prototype's 1000/200 pair is the
             // measured default.
             heuristic: HeuristicOptions {
+                seed: None,
                 epochs: 1_000,
                 stagnation_epochs: 200,
                 platoo_epochs: 500,
@@ -1775,6 +1814,7 @@ impl Default for VnsOptions {
             // ablation there; dsj1000 was still improving at 2000 and finished inside the
             // meta budget. The plateau stop was never measured, so it stays opt-in.
             heuristic: HeuristicOptions {
+                seed: None,
                 epochs: 2_000,
                 stagnation_epochs: 0,
                 platoo_epochs: 500,
@@ -1864,7 +1904,7 @@ impl VnsOptions {
         if args.get_flag("verbose") {
             vns.heuristic.verbose = true;
         }
-        if let Some(v) = args.get_one::<String>("seed") {
+        if let Ok(Some(v)) = args.try_get_one::<String>("seed") {
             vns.seed = Some(
                 v.parse::<u64>()
                     .map_err(|_| format!("--seed: invalid integer `{v}`"))?,
@@ -1889,6 +1929,7 @@ impl Default for TabuOptions {
             // The plateau is the primary stop; the deadline is the guard below the 300 s
             // benchmark budget.
             heuristic: HeuristicOptions {
+                seed: None,
                 epochs: 0,
                 stagnation_epochs: 50_000,
                 platoo_epochs: 500,
@@ -1951,9 +1992,12 @@ impl TabuOptions {
                 "max_seconds" => {
                     tabu.max_seconds = parse_f64(v, "max_seconds")?;
                 }
+                "seed" => {
+                    tabu.heuristic.seed = Some(parse_seed(v)?);
+                }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` in [tabu] — valid: epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, max_seconds"
+                        "config: unknown field `{other}` in [tabu] — valid: seed, epochs, stagnation_epochs, plateau_epochs, n_nearest, verbose, max_seconds"
                     ));
                 }
             }
@@ -1989,6 +2033,12 @@ impl TabuOptions {
         if args.get_flag("verbose") {
             tabu.heuristic.verbose = true;
         }
+        if let Ok(Some(v)) = args.try_get_one::<String>("seed") {
+            tabu.heuristic.seed = Some(
+                v.parse()
+                    .map_err(|_| format!("--seed: invalid integer `{v}`"))?,
+            );
+        }
         if let Some(v) = args.get_one::<String>("max_seconds") {
             tabu.max_seconds = v
                 .parse()
@@ -2011,6 +2061,7 @@ impl Default for LKOptions {
     fn default() -> Self {
         LKOptions {
             heuristic: HeuristicOptions {
+                seed: None,
                 epochs: 100,
                 stagnation_epochs: 0,
                 platoo_epochs: 10,
@@ -2026,6 +2077,13 @@ impl Default for LKOptions {
 impl LKOptions {
     pub fn validate(&self) -> Result<(), String> {
         self.heuristic.validate()?;
+        if let (Some(solver_seed), Some(shared_seed)) = (self.seed, self.heuristic.seed)
+            && solver_seed != shared_seed
+        {
+            return Err(format!(
+                "LK seed conflict: `lk.seed` ({solver_seed}) and `heuristic.seed` ({shared_seed}) differ"
+            ));
+        }
         if self.max_depth == 0 {
             return Err("max_depth must be >= 1".to_string());
         }
@@ -2096,7 +2154,7 @@ impl LKOptions {
                 .parse::<usize>()
                 .map_err(|_| format!("--max-depth: invalid integer `{v}`"))?;
         }
-        if let Some(v) = args.get_one::<String>("seed") {
+        if let Ok(Some(v)) = args.try_get_one::<String>("seed") {
             lk.seed = Some(
                 v.parse::<u64>()
                     .map_err(|_| format!("--seed: invalid integer `{v}`"))?,
@@ -2254,6 +2312,8 @@ impl FourierOptions {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SOMOptions {
+    /// Fixed RNG seed for reproducible runs; `None` draws from system entropy.
+    pub seed: Option<u64>,
     pub epochs: usize,            // training iterations, default 100_000
     pub learning_rate: f64,       // η₀ — initial learning rate, default 0.8
     pub radius_fraction: f64,     // σ₀ = radius_fraction × N neurons, default 0.1
@@ -2267,6 +2327,7 @@ pub struct SOMOptions {
 impl Default for SOMOptions {
     fn default() -> Self {
         SOMOptions {
+            seed: None,
             epochs: 100_000,
             learning_rate: 0.8,
             radius_fraction: 0.1,
@@ -2336,9 +2397,12 @@ impl SOMOptions {
                 "stagnation_epochs" => {
                     s.stagnation_epochs = parse_nonneg_usize(v, "stagnation_epochs")?;
                 }
+                "seed" => {
+                    s.seed = Some(parse_seed(v)?);
+                }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` in [som] — valid: epochs, learning_rate, radius_fraction, neuron_multiplier, stagnation_epochs"
+                        "config: unknown field `{other}` in [som] — valid: seed, epochs, learning_rate, radius_fraction, neuron_multiplier, stagnation_epochs"
                     ));
                 }
             }
@@ -2373,6 +2437,12 @@ impl SOMOptions {
             s.stagnation_epochs = v
                 .parse()
                 .map_err(|_| format!("--stagnation_epochs: invalid integer `{v}`"))?;
+        }
+        if let Ok(Some(v)) = args.try_get_one::<String>("seed") {
+            s.seed = Some(
+                v.parse()
+                    .map_err(|_| format!("--seed: invalid integer `{v}`"))?,
+            );
         }
         s.validate()?;
         Ok(s)
@@ -2430,6 +2500,15 @@ pub(crate) fn parse_nonneg_usize(v: &toml::Value, name: &str) -> Result<usize, S
         .as_integer()
         .ok_or_else(|| format!("config: `{name}` must be an integer, got {v}"))?;
     usize::try_from(n).map_err(|_| format!("config: `{name}` must be >= 0, got {n}"))
+}
+
+/// TOML integers are signed, so a seed above `i64::MAX` cannot be expressed in TOML.
+/// The CLI and API still accept the full `u64` range.
+pub(crate) fn parse_seed(v: &toml::Value) -> Result<u64, String> {
+    let n = v
+        .as_integer()
+        .ok_or_else(|| format!("config: `seed` must be an integer, got {v}"))?;
+    u64::try_from(n).map_err(|_| format!("config: `seed` must be non-negative, got {n}"))
 }
 
 /// Validates that `tour` is a permutation of the city IDs in `cities`.
@@ -2829,6 +2908,7 @@ mod tests {
     #[test]
     fn test_heuristic_options_has_expected_fields() {
         let h = HeuristicOptions {
+            seed: None,
             epochs: 100,
             stagnation_epochs: 500,
             platoo_epochs: 10,
@@ -2916,8 +2996,80 @@ mod tests {
     }
 
     #[test]
+    fn test_heuristic_options_from_toml_seed() {
+        let t: toml::Table = "seed=7\nepochs=10".parse().unwrap();
+        let h = HeuristicOptions::from_toml(&t).unwrap();
+        assert_eq!(h.seed, Some(7));
+        assert_eq!(h.epochs, 10);
+    }
+
+    #[test]
+    fn test_heuristic_options_from_toml_rejects_negative_seed() {
+        let t: toml::Table = "seed=-1".parse().unwrap();
+        let err = HeuristicOptions::from_toml(&t).unwrap_err();
+        assert!(err.contains("seed"), "error should name seed: {err}");
+    }
+
+    #[test]
+    fn test_heuristic_options_from_toml_rejects_non_integer_seed() {
+        let t: toml::Table = "seed=\"nope\"".parse().unwrap();
+        let err = HeuristicOptions::from_toml(&t).unwrap_err();
+        assert!(err.contains("seed"), "error should name seed: {err}");
+    }
+
+    #[test]
+    fn test_sa_options_from_toml_seed() {
+        let t: toml::Table = "seed=7".parse().unwrap();
+        let sa = SAOptions::from_toml(&t).unwrap();
+        assert_eq!(sa.heuristic.seed, Some(7));
+    }
+
+    #[test]
+    fn test_tabu_options_from_toml_seed() {
+        let t: toml::Table = "seed=7".parse().unwrap();
+        let tabu = TabuOptions::from_toml(&t).unwrap();
+        assert_eq!(tabu.heuristic.seed, Some(7));
+    }
+
+    #[test]
+    fn test_som_options_from_toml_seed() {
+        let t: toml::Table = "seed=7".parse().unwrap();
+        let som = SOMOptions::from_toml(&t).unwrap();
+        assert_eq!(som.seed, Some(7));
+    }
+
+    #[test]
+    fn test_lk_options_reject_conflicting_seeds() {
+        let lk = LKOptions {
+            heuristic: HeuristicOptions {
+                seed: Some(1),
+                ..HeuristicOptions::default()
+            },
+            seed: Some(2),
+            ..LKOptions::default()
+        };
+        let err = lk.validate().unwrap_err();
+        assert!(err.contains("seed"), "error should name seed: {err}");
+        assert!(
+            err.contains("1") && err.contains("2"),
+            "error should name both values: {err}"
+        );
+
+        let same = LKOptions {
+            heuristic: HeuristicOptions {
+                seed: Some(7),
+                ..HeuristicOptions::default()
+            },
+            seed: Some(7),
+            ..LKOptions::default()
+        };
+        assert!(same.validate().is_ok());
+    }
+
+    #[test]
     fn test_heuristic_validate_rejects_n_nearest_zero() {
         let h = HeuristicOptions {
+            seed: None,
             epochs: 100,
             stagnation_epochs: 500,
             platoo_epochs: 50,
@@ -2935,6 +3087,7 @@ mod tests {
     fn test_heuristic_validate_accepts_epochs_zero_and_platoo_zero() {
         // epochs=0 is "run forever"; platoo_epochs=0 disables plateau restarts — both valid.
         let h = HeuristicOptions {
+            seed: None,
             epochs: 0,
             stagnation_epochs: 0,
             platoo_epochs: 0,

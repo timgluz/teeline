@@ -8,9 +8,10 @@ use std::sync::mpsc;
 
 use super::budget::Budget;
 use super::kdtree::KDPoint;
-use super::probability::probability;
+use super::probability::bernoulli;
 use super::progress::ProgressMessage;
-use super::route::{Route, random_position_pair};
+use super::rng::seeded_rng;
+use super::route::{Route, random_position_pair_with};
 use super::{GAOptions, Solution, TspProblem};
 
 type FitnessFn = Rc<dyn Fn(&[usize]) -> f32>;
@@ -26,9 +27,12 @@ pub fn solve(
     let evaluator = build_evaluator(distances);
 
     let population_size = cities.len();
+    let mut rng = seeded_rng(opts.heuristic.seed);
     let population = match init_tour {
-        Some(t) => TspPopulation::from_cities_seeded(cities, population_size, &evaluator, t),
-        None => TspPopulation::from_cities(cities, population_size, &evaluator),
+        Some(t) => {
+            TspPopulation::from_cities_seeded_with(cities, population_size, &evaluator, t, &mut rng)
+        }
+        None => TspPopulation::from_cities_with(cities, population_size, &evaluator, &mut rng),
     };
     let best_candidate = solve_ga(
         &population,
@@ -36,6 +40,7 @@ pub fn solve(
         distances.as_ref(),
         opts,
         progress_tx,
+        &mut rng,
     );
 
     let best_route = Route::new(best_candidate.genotype());
@@ -55,6 +60,7 @@ fn solve_ga(
     distances: &dyn DistanceSource,
     ga: &GAOptions,
     progress_tx: Option<&mpsc::Sender<ProgressMessage>>,
+    rng: &mut impl RngExt,
 ) -> TspGenotype {
     let population_size = population.len();
     let mutation_prob = ga.mutation_probability;
@@ -87,15 +93,15 @@ fn solve_ga(
         }
 
         for _ in elite_size..(population_size / 2) {
-            let parent1 = current_population.random_selection();
-            let parent2 = current_population.random_selection();
+            let parent1 = current_population.random_selection(rng);
+            let parent2 = current_population.random_selection(rng);
 
-            let (mut child1, mut child2) = ordered_crossover(parent1, parent2, &fitness_fn);
-            if probability(mutation_prob) {
-                child1.mutate()
+            let (mut child1, mut child2) = ordered_crossover(parent1, parent2, &fitness_fn, rng);
+            if bernoulli(rng, f64::from(mutation_prob)) {
+                child1.mutate_with(rng)
             };
-            if probability(mutation_prob) {
-                child2.mutate()
+            if bernoulli(rng, f64::from(mutation_prob)) {
+                child2.mutate_with(rng)
             };
 
             new_population.add(child1);
@@ -153,8 +159,9 @@ fn ordered_crossover(
     parent1: &TspGenotype,
     parent2: &TspGenotype,
     fitness_fn: &FitnessFn,
+    rng: &mut impl RngExt,
 ) -> (TspGenotype, TspGenotype) {
-    let (from, to) = random_position_pair(parent1.len());
+    let (from, to) = random_position_pair_with(parent1.len(), rng);
     let (gene1, gene2) = ordered_crossover_genes(parent1.genotype(), parent2.genotype(), from, to);
 
     let child1 = TspGenotype::new(fitness_fn(&gene1[..]), &gene1);
@@ -217,12 +224,22 @@ impl TspPopulation {
     }
 
     pub fn from_cities(cities: &[KDPoint], n: usize, fitness_fn: &FitnessFn) -> TspPopulation {
+        let mut rng = rand::rng();
+        Self::from_cities_with(cities, n, fitness_fn, &mut rng)
+    }
+
+    pub fn from_cities_with(
+        cities: &[KDPoint],
+        n: usize,
+        fitness_fn: &FitnessFn,
+        rng: &mut impl RngExt,
+    ) -> TspPopulation {
         let mut population = TspPopulation::with_capacity(n);
         let base = Route::from_cities(cities);
 
         for _ in 0..n {
             let mut r = base.clone();
-            r.shuffle();
+            r.shuffle_with(rng);
             let fitness = fitness_fn(r.route());
             population.add(TspGenotype::new(fitness, r.route()));
         }
@@ -236,6 +253,17 @@ impl TspPopulation {
         fitness_fn: &FitnessFn,
         seed: &[usize],
     ) -> TspPopulation {
+        let mut rng = rand::rng();
+        Self::from_cities_seeded_with(cities, n, fitness_fn, seed, &mut rng)
+    }
+
+    pub fn from_cities_seeded_with(
+        cities: &[KDPoint],
+        n: usize,
+        fitness_fn: &FitnessFn,
+        seed: &[usize],
+        rng: &mut impl RngExt,
+    ) -> TspPopulation {
         let mut population = TspPopulation::with_capacity(n);
         let n_seeded = (n / 5).max(1);
 
@@ -243,9 +271,9 @@ impl TspPopulation {
 
         for _ in 1..n_seeded {
             let mut mutant = TspGenotype::new(0.0, seed);
-            let n_mutations = rand::rng().random_range(2..=4);
+            let n_mutations = rng.random_range(2..=4);
             for _ in 0..n_mutations {
-                mutant.mutate();
+                mutant.mutate_with(rng);
             }
             let fitness = fitness_fn(mutant.genotype());
             mutant.set_fitness(fitness);
@@ -255,7 +283,7 @@ impl TspPopulation {
         let base = Route::from_cities(cities);
         for _ in n_seeded..n {
             let mut r = base.clone();
-            r.shuffle();
+            r.shuffle_with(rng);
             population.add(TspGenotype::new(fitness_fn(r.route()), r.route()));
         }
 
@@ -296,9 +324,8 @@ impl TspPopulation {
             .sort_by(|x, y| y.fitness.partial_cmp(&x.fitness).unwrap_or(Ordering::Equal));
     }
 
-    fn random_selection(&self) -> &TspGenotype {
+    fn random_selection(&self, rng: &mut impl RngExt) -> &TspGenotype {
         let total = self.total_fitness();
-        let mut rng = rand::rng();
 
         let r = rng.random_range(0.0..total);
         let mut up_to = 0.0;
@@ -351,7 +378,12 @@ impl TspGenotype {
     }
 
     pub fn mutate(&mut self) {
-        let (mut from, mut to) = random_position_pair(self.genotype.len());
+        let mut rng = rand::rng();
+        self.mutate_with(&mut rng);
+    }
+
+    pub fn mutate_with(&mut self, rng: &mut impl RngExt) {
+        let (mut from, mut to) = random_position_pair_with(self.genotype.len(), rng);
 
         while from < to {
             self.genotype.swap(from, to);
@@ -426,6 +458,39 @@ mod tests {
             solution.total,
             recomputed
         );
+    }
+
+    #[test]
+    fn seeded_population_and_mutation_replay() {
+        use rand::SeedableRng;
+
+        let cities = tsp5_cities();
+        let evaluator = make_evaluator(distance_matrix::from_cities(&cities));
+        let seed: Vec<usize> = cities.iter().map(|c| c.id).collect();
+        let mut first_rng = rand::rngs::StdRng::seed_from_u64(7);
+        let mut second_rng = rand::rngs::StdRng::seed_from_u64(7);
+
+        // A population of 10 reaches the mutant branch (10 / 5 = 2 seeded
+        // individuals); the solver's own population is the city count, but this
+        // test is about the seeded construction replay.
+        let first =
+            TspPopulation::from_cities_seeded_with(&cities, 10, &evaluator, &seed, &mut first_rng);
+        let second =
+            TspPopulation::from_cities_seeded_with(&cities, 10, &evaluator, &seed, &mut second_rng);
+        let genotypes = |population: &TspPopulation| {
+            population
+                .individuals()
+                .iter()
+                .map(|individual| individual.genotype().to_vec())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(genotypes(&first), genotypes(&second));
+
+        let mut first_mutant = TspGenotype::new(0.0, &seed);
+        let mut second_mutant = TspGenotype::new(0.0, &seed);
+        first_mutant.mutate_with(&mut first_rng);
+        second_mutant.mutate_with(&mut second_rng);
+        assert_eq!(first_mutant.genotype(), second_mutant.genotype());
     }
 
     fn make_evaluator(dm: distance_matrix::DistanceMatrix) -> FitnessFn {

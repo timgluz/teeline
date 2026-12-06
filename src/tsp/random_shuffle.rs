@@ -3,6 +3,7 @@ use std::sync::mpsc;
 use rand::RngExt;
 
 use super::progress::ProgressMessage;
+use super::rng::seeded_rng;
 use super::{HeuristicOptions, Solution, TspProblem};
 
 /// Returns a uniformly random permutation of the city IDs.
@@ -11,13 +12,13 @@ use super::{HeuristicOptions, Solution, TspProblem};
 /// for those algorithms because the temperature schedule is calibrated for cold starts.
 pub fn solve(
     problem: &TspProblem,
-    _opts: &HeuristicOptions,
+    opts: &HeuristicOptions,
     _progress_tx: Option<&mpsc::Sender<ProgressMessage>>,
     _init_tour: Option<&[usize]>,
 ) -> Solution {
     let cities = &problem.cities;
     let distances = &problem.distances;
-    let mut rng = rand::rng();
+    let mut rng = seeded_rng(opts.seed);
     let mut path: Vec<usize> = cities.iter().map(|c| c.id).collect();
     shuffle_slice(&mut path, &mut rng);
     Solution::from_parts(&path, distances.as_ref())

@@ -163,3 +163,45 @@ setup() {
     [ "$status" -eq 0 ]
     echo "$output" | head -1 | grep -E '^[0-9]+\.[0-9]+ [01]$'
 }
+
+# ---------------------------------------------------------------------------
+# Shared RNG seed
+# ---------------------------------------------------------------------------
+
+@test "solve pso --seed is reproducible" {
+    first=$(bash -c "\"$BIN\" solve pso --seed 7 --epochs 20 -i \"$BERLIN52\" 2>/dev/null")
+    second=$(bash -c "\"$BIN\" solve pso --seed 7 --epochs 20 -i \"$BERLIN52\" 2>/dev/null")
+    [ "$first" = "$second" ]
+}
+
+@test "solve nn --seed is a valid no-op" {
+    without=$(bash -c "\"$BIN\" solve nn -i \"$GR17\" 2>/dev/null")
+    with=$(bash -c "\"$BIN\" solve nn --seed 7 -i \"$GR17\" 2>/dev/null")
+    [ "$without" = "$with" ]
+}
+
+@test "solve gls rejects an invalid seed" {
+    run "$BIN" solve gls --seed nope -i "$GR17"
+    [ "$status" -ne 0 ]
+    echo "$output" | grep -i "seed"
+}
+
+@test "solve sfc rejects an invalid seed" {
+    run "$BIN" solve sfc --seed nope -i "$GR17"
+    [ "$status" -ne 0 ]
+    echo "$output" | grep -i "seed"
+}
+
+@test "solve insertion rejects an invalid seed" {
+    run "$BIN" solve insertion --seed nope -i "$GR17"
+    [ "$status" -ne 0 ]
+    echo "$output" | grep -i "seed"
+}
+
+@test "solve sa and ga --seed are reproducible through the shuffle prefix" {
+    for solver in sa ga; do
+        first=$(bash -c "\"$BIN\" solve $solver --seed 7 --epochs 20 -i \"$BERLIN52\" 2>/dev/null")
+        second=$(bash -c "\"$BIN\" solve $solver --seed 7 --epochs 20 -i \"$BERLIN52\" 2>/dev/null")
+        [ "$first" = "$second" ] || return 1
+    done
+}

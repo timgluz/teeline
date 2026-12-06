@@ -1,6 +1,7 @@
 ---
 id: "cs"
 name: "Cuckoo Search"
+version: "1.0.1"
 typeBadge: "Heuristic — nature-inspired metaheuristic"
 description: "Nature-inspired metaheuristic that models brood parasitism in cuckoos. Maintains a population of nests (candidate tours). Each epoch:"
 hasExplainer: true
@@ -8,6 +9,8 @@ hasExplainer: true
 
 # Cuckoo Search
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `cs`, `cuckoo_search` |
@@ -58,6 +61,7 @@ procedure CuckooSearch(cities, n_nests, pa, epochs):
 | `--epochs` | Maximum iterations | 10 000 |
 | `--n_nearest` | Number of nests (floored at 25) | 25 |
 | `--mutation_probability` | Per-nest abandonment probability `pa` | 0.001 |
+| `--seed` | Fixed RNG seed for reproducible runs | system entropy |
 
 ## Usage
 
@@ -65,9 +69,16 @@ procedure CuckooSearch(cities, n_nests, pa, epochs):
 teeline solve cs -i ./data/tsplib/berlin52.tsp
 teeline solve cuckoo_search -i ./data/tsplib/berlin52.tsp --epochs=500
 teeline solve cs -i ./data/tsplib/berlin52.tsp --n_nearest=40 --mutation_probability=0.25
+teeline solve cs -i ./data/tsplib/berlin52.tsp --seed 7
 ```
 
 ## References
 
 - Yang, X.-S. & Deb, S. (2009) — "Cuckoo Search via Lévy Flights", *Proc. World Congress on Nature & Biologically Inspired Computing (NaBIC 2009)*, IEEE, pp. 210–214
 - [Cuckoo search (Wikipedia)](https://en.wikipedia.org/wiki/Cuckoo_search)
+
+## Changelog
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 1.0.1 | 6&nbsp;Dec&nbsp;2026 | Added the shared RNG `--seed` option for reproducible runs. |

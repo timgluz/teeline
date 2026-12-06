@@ -1,7 +1,7 @@
 ---
 id: "fpa"
 name: "Flower Pollination Algorithm"
-version: "2.0.0"
+version: "2.1.0"
 typeBadge: "Heuristic — nature-inspired metaheuristic"
 description: "Nature-inspired metaheuristic modelling pollination: flowers exchange order-crossover segments (global Lévy-scaled toward the best, local ε-scaled toward a neighbour), explore with 2-opt reversals, and finish with a 2-opt polish."
 hasExplainer: true
@@ -69,6 +69,7 @@ procedure FlowerPollination(cities, n_flowers, p, epochs):
 | `--epochs` | Maximum iterations | 10 000 |
 | `--n_nearest` | Number of flowers (floored at 25); also the candidate width for the final 2-opt polish (floored at 16) | 25 |
 | `--mutation_probability` | Switch probability (global vs local pollination) | 0.8 |
+| `--seed` | Fixed RNG seed for reproducible runs | system entropy |
 
 ## Usage
 
@@ -76,6 +77,7 @@ procedure FlowerPollination(cities, n_flowers, p, epochs):
 teeline solve fpa -i ./data/tsplib/berlin52.tsp
 teeline solve flower_pollination -i ./data/tsplib/berlin52.tsp --epochs=500
 teeline solve fpa -i ./data/tsplib/berlin52.tsp --n_nearest=50 --mutation_probability=0.8
+teeline solve fpa -i ./data/tsplib/berlin52.tsp --seed 7
 ```
 
 ## References
@@ -90,3 +92,4 @@ teeline solve fpa -i ./data/tsplib/berlin52.tsp --n_nearest=50 --mutation_probab
 | Version | Date | Change |
 | --- | --- | --- |
 | 2.0.0 | 22&nbsp;Nov&nbsp;2026 | Replaced the swap-prefix moves with a Lévy-scaled order crossover toward gbest, an ε-scaled crossover toward a neighbour plus a 2-opt reversal, half-NN seeding, and a final 2-opt polish. Tier A median gap: **253.94% → 5.31%**; `dsj1000`: **2654.97% → 9.25%**. |
+| 2.1.0 | 6&nbsp;Dec&nbsp;2026 | Added the shared RNG `--seed` option for reproducible runs. |

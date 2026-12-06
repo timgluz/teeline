@@ -91,3 +91,9 @@ setup() {
     run "$BIN" pipeline "--config=${FIXTURE_DIR}/pipeline_unknown_key.toml" -i "$GR17"
     [ "$status" -ne 0 ]
 }
+
+@test "pipeline --config rejects a global --seed" {
+    run "$BIN" pipeline --config "$REPO_ROOT/tests/fixtures/pipeline_nn_2opt.toml" --seed 7 -i "$GR17"
+    [ "$status" -ne 0 ]
+    echo "$output" | grep -e "--seed" -e "--config"
+}

@@ -532,6 +532,7 @@ mod tests {
     fn opts(epochs: usize, seed: u64) -> VnsOptions {
         VnsOptions {
             heuristic: HeuristicOptions {
+                seed: None,
                 epochs,
                 stagnation_epochs: 0,
                 platoo_epochs: 500,
