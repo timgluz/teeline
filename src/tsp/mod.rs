@@ -1778,7 +1778,10 @@ impl Default for VnsOptions {
                 epochs: 2_000,
                 stagnation_epochs: 0,
                 platoo_epochs: 500,
-                n_nearest: candidate_list::MIN_CANDIDATE_K,
+                // Measured on 2026-12-06: 10 beat 16 and 20 in median quality and was faster
+                // on kroA100, a280, and dsj1000, because the narrower descent leaves more of
+                // the fixed shake budget for shaking.
+                n_nearest: 10,
                 verbose: false,
             },
             seed: None,

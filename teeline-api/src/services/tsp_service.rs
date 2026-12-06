@@ -909,7 +909,6 @@ EOF
 
         let configs = SolverConfigs {
             vns: Some(VnsConfig {
-                n_nearest: Some(10),
                 seed: Some(7),
                 ..Default::default()
             }),

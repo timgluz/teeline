@@ -73,7 +73,7 @@ larger-input paths. Memory is O(n · k) for the candidate list plus O(n) working
 | --- | --- | --- |
 | `epochs` | `2000` | Shake budget. `0` disables the epoch cap and requires `stagnation_epochs > 0`. |
 | `stagnation_epochs` | `0` | Stop after this many consecutive non-improving shakes. `0` disables the stop. |
-| `n_nearest` | `16` | Candidate-list width. Used as given; `10` stays `10`, so the width sweep measures distinct configurations. |
+| `n_nearest` | `10` | Candidate-list width. Used as given; `6` stays `6`, so a width sweep measures distinct configurations. The default was chosen by the 10/16/20 sweep. |
 | `seed` | unset | Fixed RNG seed. Unseeded runs draw from system entropy. |
 | `plateau_epochs` | ignored | Rejected in `[vns]` and documented as ignored on the CLI; the solver has no plateau restart. |
 
@@ -93,7 +93,7 @@ teeline solve variable_neighborhood_search -i ./data/tsplib/berlin52.tsp
 teeline solve vns --seed 7 -i ./data/tsplib/berlin52.tsp
 
 # narrower candidate lists and a longer budget
-teeline solve vns --n_nearest 10 --epochs 4000 -i ./data/tsplib/dsj1000.tsp
+teeline solve vns --n_nearest 8 --epochs 4000 -i ./data/tsplib/dsj1000.tsp
 
 # skip the automatic nearest-neighbour prefix
 teeline solve vns --no-seed -i ./data/tsplib/berlin52.tsp

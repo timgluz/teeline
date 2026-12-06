@@ -175,14 +175,14 @@ same problem, options, seed, and starting tour.
 ### Requirement: Options and validation
 
 The system SHALL expose `epochs` (default 2000), `stagnation_epochs` (default 0, where `0`
-disables the plateau stop), `n_nearest` (default 16, used as configured without a minimum
+disables the plateau stop), `n_nearest` (default 10, used as configured without a minimum
 floor), and an optional `seed` through the CLI and a `[vns]` TOML table, SHALL expose the
 numeric fields through the API, and SHALL reject an invalid configuration before solving.
 
 #### Scenario: Defaults apply
 
 - **WHEN** the solver runs without explicit options
-- **THEN** `epochs = 2000`, `stagnation_epochs = 0`, and `n_nearest = 16`
+- **THEN** `epochs = 2000`, `stagnation_epochs = 0`, and `n_nearest = 10`
 
 #### Scenario: Zero candidate width rejected
 
@@ -201,18 +201,18 @@ numeric fields through the API, and SHALL reject an invalid configuration before
 
 #### Scenario: Configured width is used as given
 
-- **WHEN** `n_nearest` is set to 10
-- **THEN** the solver builds candidates of width 10 instead of raising it to 16
+- **WHEN** `n_nearest` is set to 6
+- **THEN** the solver builds candidates of width 6 instead of raising it to 10
 
 #### Scenario: CLI does not inherit the generic candidate width
 
 - **WHEN** the user runs the solver from the CLI without `--n_nearest`
-- **THEN** the candidate width is 16, not the generic heuristic default of 3
+- **THEN** the candidate width is 10, not the generic heuristic default of 3
 
 #### Scenario: API defaults preserved
 
 - **WHEN** an API request selects the solver and omits its numeric fields
-- **THEN** the service applies `epochs = 2000` and `n_nearest = 16`
+- **THEN** the service applies `epochs = 2000` and `n_nearest = 10`
 
 ### Requirement: Solver registration and aliases
 

@@ -167,7 +167,7 @@ pub struct GlsConfig {
 }
 
 /// Variable Neighborhood Search. Flat fields mirror `VnsOptions`; omitted values keep the
-/// solver defaults (2000 epochs, candidate width 16), not the generic heuristic defaults.
+/// solver defaults (2000 epochs, candidate width 10), not the generic heuristic defaults.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct VnsConfig {
     #[serde(skip_serializing_if = "Option::is_none")]

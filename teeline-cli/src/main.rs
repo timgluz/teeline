@@ -1084,6 +1084,35 @@ mod tests {
 
     /// The correctly-spelled flag must work; it is the documented spelling.
     #[test]
+    fn test_vns_cli_defaults_use_its_own_options() {
+        let args = options_cmd().get_matches_from(["test", "vns"]);
+        let opts = solver_options_from_args(&args, Solvers::VariableNeighborhoodSearch);
+        let vns = opts.vns.expect("vns options");
+        assert_eq!(vns.heuristic.epochs, 2000);
+        assert_eq!(vns.heuristic.n_nearest, 10);
+        assert_eq!(vns.seed, None);
+    }
+
+    #[test]
+    fn test_vns_cli_reads_seed_epochs_and_width() {
+        let args = options_cmd().get_matches_from([
+            "test",
+            "vns",
+            "--seed",
+            "7",
+            "--epochs",
+            "50",
+            "--n_nearest",
+            "6",
+        ]);
+        let opts = solver_options_from_args(&args, Solvers::VariableNeighborhoodSearch);
+        let vns = opts.vns.expect("vns options");
+        assert_eq!(vns.heuristic.epochs, 50);
+        assert_eq!(vns.heuristic.n_nearest, 6);
+        assert_eq!(vns.seed, Some(7));
+    }
+
+    #[test]
     fn test_solver_options_plateau_epochs_parsed() {
         let args = options_cmd().get_matches_from(["test", "nn", "--plateau_epochs", "200"]);
         let opts = solver_options_from_args(&args, Solvers::NearestNeighbor);
