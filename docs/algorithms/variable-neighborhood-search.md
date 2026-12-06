@@ -114,7 +114,7 @@ in `bench/solvers.json` once measured.
 
 - Mladenović, N. & Hansen, P. (1997) — "Variable neighborhood search", *Computers & Operations Research*, 24(11), 1097–1100. <https://doi.org/10.1016/S0305-0548(97)00031-2>
 - Hansen, P. & Mladenović, N. (2001) — "Variable neighborhood search: Principles and applications", *European Journal of Operational Research*, 130(3), 449–467. <https://doi.org/10.1016/S0377-2217(00)00100-4>
-- Hansen, P., Mladenović, N., Brimberg, J. & Pérez, J. A. M. (2019) — "Variable Neighborhood Search", in *Handbook of Metaheuristics*, ch. 3. <https://doi.org/10.1007/978-3-319-91086-4_3>
+- Hansen, P., Mladenović, N., Brimberg, J. & Moreno Pérez, J. A. (2019) — "Variable Neighborhood Search", in *Handbook of Metaheuristics*, ch. 3, 57–97. <https://doi.org/10.1007/978-3-319-91086-4_3>
 
 ## Changelog
 
