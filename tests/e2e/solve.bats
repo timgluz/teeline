@@ -197,3 +197,11 @@ setup() {
     [ "$status" -ne 0 ]
     echo "$output" | grep -i "seed"
 }
+
+@test "solve sa and ga --seed are reproducible through the shuffle prefix" {
+    for solver in sa ga; do
+        first=$(bash -c "\"$BIN\" solve $solver --seed 7 --epochs 20 -i \"$BERLIN52\" 2>/dev/null")
+        second=$(bash -c "\"$BIN\" solve $solver --seed 7 --epochs 20 -i \"$BERLIN52\" 2>/dev/null")
+        [ "$first" = "$second" ] || return 1
+    done
+}

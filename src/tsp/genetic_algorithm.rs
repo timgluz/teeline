@@ -470,24 +470,21 @@ mod tests {
         let mut first_rng = rand::rngs::StdRng::seed_from_u64(7);
         let mut second_rng = rand::rngs::StdRng::seed_from_u64(7);
 
-        let first = TspPopulation::from_cities_seeded_with(
-            &cities,
-            cities.len(),
-            &evaluator,
-            &seed,
-            &mut first_rng,
-        );
-        let second = TspPopulation::from_cities_seeded_with(
-            &cities,
-            cities.len(),
-            &evaluator,
-            &seed,
-            &mut second_rng,
-        );
-        assert_eq!(
-            first.individuals()[0].genotype(),
-            second.individuals()[0].genotype()
-        );
+        // A population of 10 reaches the mutant branch (10 / 5 = 2 seeded
+        // individuals); the solver's own population is the city count, but this
+        // test is about the seeded construction replay.
+        let first =
+            TspPopulation::from_cities_seeded_with(&cities, 10, &evaluator, &seed, &mut first_rng);
+        let second =
+            TspPopulation::from_cities_seeded_with(&cities, 10, &evaluator, &seed, &mut second_rng);
+        let genotypes = |population: &TspPopulation| {
+            population
+                .individuals()
+                .iter()
+                .map(|individual| individual.genotype().to_vec())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(genotypes(&first), genotypes(&second));
 
         let mut first_mutant = TspGenotype::new(0.0, &seed);
         let mut second_mutant = TspGenotype::new(0.0, &seed);
