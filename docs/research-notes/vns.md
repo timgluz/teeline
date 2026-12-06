@@ -212,6 +212,30 @@ from `HeuristicOptions::default()`); fix `lk`'s `--plateau_epochs 0` behavior; r
 - **The active ingredient needs an ablation.** A metaheuristic loop that contains an existing
   operator must show that the new layer, not the operator, produces the gain.
 
+## Implementation sweep (2026-12-06)
+
+Five seeded runs (seeds 1..5) on the release build, default budget (`epochs = 2000`), through
+the CLI's `nn → vns` auto-prefix. Costs are medians; wall time is the median of the same five
+runs. This is the width sweep the plan required before freezing `n_nearest`.
+
+| instance | `n_nearest` | median cost | min | max | median wall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| kroA100 | 10 | 21,282 | 21,282 | 21,282 | 1.9 s |
+| kroA100 | 16 | 21,282 | 21,282 | 21,282 | 3.2 s |
+| kroA100 | 20 | 21,282 | 21,282 | 21,282 | 4.0 s |
+| a280 | 10 | 2,583 | 2,579 | 2,620 | 6.2 s |
+| a280 | 16 | 2,590 | 2,579 | 2,602 | 10.8 s |
+| a280 | 20 | 2,579 | 2,579 | 2,579 | 12.9 s |
+| dsj1000 | 10 | 18,773,212 | 18,709,398 | 18,834,064 | 39.0 s |
+| dsj1000 | 16 | 18,822,472 | 18,749,290 | 18,924,474 | 62.1 s |
+| dsj1000 | 20 | 18,807,800 | 18,767,994 | 18,880,416 | 76.6 s |
+
+**Decision:** `n_nearest = 10` is the default. It beats 16 on a280 and dsj1000 and ties it on
+kroA100, and it is the fastest width everywhere. Width 20 is 4 cost units better on a280
+(0.15%, inside the seed spread of the wider settings) but worse on dsj1000 and 40% slower. The
+narrower descent leaves more of the fixed shake budget for shaking, which is why the smaller
+neighbourhood wins.
+
 ## Review trail
 
 - **Scout (Gemini 4 Hydrogen).** Recommended `prototype` for `gvns-vnd-kshake`. Distinguished
@@ -235,6 +259,6 @@ from `HeuristicOptions::default()`); fix `lk`'s `--plateau_epochs 0` behavior; r
   24(11):1097-1100, 1997. [DOI](https://doi.org/10.1016/S0305-0548(97)00031-2)
 - Hansen & Mladenović, *Variable neighborhood search: Principles and applications*, European
   Journal of Operational Research 130(3):449-467, 2001.
-  [DOI](https://doi.org/10.1016/S0377-2217(00)00272-1)
+  [DOI](https://doi.org/10.1016/S0377-2217(00)00100-4)
 - Hansen, Mladenović, Brimberg & Moreno Pérez, *Variable Neighborhood Search*, in Handbook of
   Metaheuristics, 2019.

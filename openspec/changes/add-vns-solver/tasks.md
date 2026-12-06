@@ -25,7 +25,7 @@
 
 ## 4. Benchmark and evidence
 
-- [ ] 4.1 Run the `n_nearest` sweep (10, 16, 20) with seeds 1 to 5 on kroA100, a280, and dsj1000 at the default budget; verify the table is recorded and the default is 16 unless 10 is no worse in median quality and faster, in which case change it and re-run affected cells.
+- [x] 4.1 Run the `n_nearest` sweep (10, 16, 20) with seeds 1 to 5 on kroA100, a280, and dsj1000 at the default budget; verify the table is recorded and the default is 16 unless 10 is no worse in median quality and faster, in which case change it and re-run affected cells.
 - [ ] 4.2 Use the `benchmark-solver` skill to run the Tier A `meta` cells from a clean committed tree, recording the new-solver mixed-tree exception in the PR; verify berlin52 at most +1.00%, kroA100 at most +1.11%, a280 at most +1.19%, dsj1000 below 18,967,292, every instance no worse than `2opt`, and no timeouts.
 - [ ] 4.3 Rerun `lk --n_nearest 10` and `gls` on kroA100, a280, and dsj1000 (5 runs each) in the same session; verify the published "tie up to n = 280, win on dsj1000" claim rests on same-machine numbers and that the dsj1000 wall time is reported.
 - [ ] 4.4 Run `vns`, `gls`, `lk --n_nearest 10`, and `2opt` on `tests/fixtures/att532.tsp` (5 runs, default options, 300 s budget) and the pipeline controls `pipeline(nn, vns)`, `pipeline(sfc, vns)`, and `pipeline(insertion, vns)` on a280 and dsj1000; verify medians, spread, and wall time are recorded in the PR and appended to `docs/research-notes/vns.md`, without adding att532 to `bench/matrix/tier-a.toml`.
