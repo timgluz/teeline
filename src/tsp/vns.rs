@@ -5,10 +5,10 @@
 //! double-bridge at `K_MAX`. A shake resets to k = 1 only when its descent strictly improves
 //! the best tour; otherwise the radius grows until it saturates.
 //!
-//! Tours are dense position sequences, the same representation `lin_kernighan` uses. The
-//! 2-opt kernel works in place; or-opt applies a drain/splice relocation with an O(n) position
-//! rebuild. Both avoid rebuilding candidate lists or route positions per call, which would
-//! make the 2000-shake default unaffordable.
+//! Tours are dense position sequences, the same representation `lin_kernighan` uses. Both
+//! kernels work in place and allocate no tour buffer: 2-opt reverses a range, and or-opt
+//! rotates the affected range and reverses the segment when needed, updating `pos` only
+//! inside that range. Candidate lists are built once per solve.
 
 use std::sync::mpsc;
 
@@ -198,10 +198,30 @@ fn shake_reversals(tour: &mut [usize], pos: &mut [usize], rng: &mut impl RngExt,
 /// disjoint reversals the radius is meant to deliver.
 fn apply_segment_reversals(tour: &mut [usize], pos: &mut [usize], segments: &[(usize, usize)]) {
     for &(i, j) in segments {
-        tour[i..=j].reverse();
-        for rank in i..=j {
-            pos[tour[rank]] = rank;
-        }
+        reverse_exact(tour, pos, i, j);
+    }
+}
+
+/// Reverses `tour[from..=to]` and updates `pos` for that range only.
+fn reverse_exact(tour: &mut [usize], pos: &mut [usize], from: usize, to: usize) {
+    if from >= to {
+        return;
+    }
+    tour[from..=to].reverse();
+    for rank in from..=to {
+        pos[tour[rank]] = rank;
+    }
+}
+
+/// Rotates `tour[from..=to]` left by `left` and updates `pos` for that range only.
+fn rotate_exact(tour: &mut [usize], pos: &mut [usize], from: usize, to: usize, left: usize) {
+    let len = to + 1 - from;
+    if from >= to || left == 0 || left >= len {
+        return;
+    }
+    tour[from..=to].rotate_left(left);
+    for rank in from..=to {
+        pos[tour[rank]] = rank;
     }
 }
 
@@ -230,12 +250,7 @@ fn pick_disjoint_segments(n: usize, rng: &mut impl RngExt, radius: usize) -> Vec
 }
 
 /// Alternates the two neighborhoods to convergence until neither improves.
-fn vnd(
-    tour: &mut Vec<usize>,
-    pos: &mut [usize],
-    dm: &dyn DistanceSource,
-    candidates: &CandidateList,
-) {
+fn vnd(tour: &mut [usize], pos: &mut [usize], dm: &dyn DistanceSource, candidates: &CandidateList) {
     loop {
         let two_opt = two_opt_pass(tour, pos, dm, candidates);
         let or_opt = or_opt_pass(tour, pos, dm, candidates);
@@ -284,7 +299,7 @@ fn two_opt_pass(
 
 /// First-improvement or-opt over the candidate lists, segments of 1..3 cities, modulo `n`.
 fn or_opt_pass(
-    tour: &mut Vec<usize>,
+    tour: &mut [usize],
     pos: &mut [usize],
     dm: &dyn DistanceSource,
     candidates: &CandidateList,
@@ -367,9 +382,13 @@ fn relocation_delta(
     }
 }
 
-/// Removes `tour[i..i + seg_len]` (cyclic) and reinserts it after position `j`.
+/// Moves `tour[i..i + seg_len]` (cyclic) after position `j`, in place.
+///
+/// The relocation is expressed as one rotation of the affected range plus, for a reversed
+/// move, one exact reversal. A wrapping segment is first normalised by rotating the whole
+/// tour so it starts at the segment; that returns a rotation of the same cycle.
 fn relocate_cyclic(
-    tour: &mut Vec<usize>,
+    tour: &mut [usize],
     pos: &mut [usize],
     i: usize,
     seg_len: usize,
@@ -377,27 +396,42 @@ fn relocate_cyclic(
     reversed: bool,
 ) {
     let n = tour.len();
-    let mut segment: Vec<usize> = (0..seg_len).map(|t| tour[(i + t) % n]).collect();
-    if reversed {
-        segment.reverse();
-    }
-    let anchor = tour[j];
+    debug_assert!((1..=3).contains(&seg_len));
+    debug_assert!((j + n - i) % n >= seg_len, "insertion inside the segment");
+    debug_assert!(
+        j != (i + n - 1) % n,
+        "insertion after the segment's predecessor"
+    );
 
-    let mut rest = Vec::with_capacity(n);
-    for (rank, &city) in tour.iter().enumerate() {
-        if (rank + n - i) % n >= seg_len {
-            rest.push(city);
+    if i + seg_len <= n {
+        if j >= i + seg_len {
+            // [S B] -> [B S]
+            rotate_exact(tour, pos, i, j, seg_len);
+            let seg_start = j + 1 - seg_len;
+            if reversed {
+                reverse_exact(tour, pos, seg_start, j);
+            }
+        } else {
+            // [B S] -> [S B]
+            let middle = i - j - 1;
+            if middle > 0 {
+                rotate_exact(tour, pos, j + 1, i + seg_len - 1, middle);
+            }
+            let seg_start = j + 1;
+            if reversed {
+                reverse_exact(tour, pos, seg_start, seg_start + seg_len - 1);
+            }
+        }
+    } else {
+        // A wrapping segment: start the tour at the segment, then apply the linear case.
+        rotate_exact(tour, pos, 0, n - 1, i);
+        let anchor = (j + n - i) % n;
+        rotate_exact(tour, pos, 0, anchor, seg_len);
+        let seg_start = anchor + 1 - seg_len;
+        if reversed {
+            reverse_exact(tour, pos, seg_start, anchor);
         }
     }
-    let at = rest
-        .iter()
-        .position(|&city| city == anchor)
-        .expect("anchor is outside the segment")
-        + 1;
-    rest.splice(at..at, segment);
-
-    *tour = rest;
-    rebuild_pos(tour, pos);
 }
 
 /// Candidate route positions adjacent to either endpoint, sorted and deduplicated.
@@ -910,6 +944,95 @@ mod tests {
         assert_eq!(tour, expected);
         for (rank, &city) in tour.iter().enumerate() {
             assert_eq!(pos[city], rank);
+        }
+    }
+
+    #[test]
+    fn relocate_cyclic_matches_a_reference_permutation() {
+        use std::collections::BTreeSet;
+
+        fn edges(tour: &[usize]) -> BTreeSet<(usize, usize)> {
+            let n = tour.len();
+            (0..n)
+                .map(|i| {
+                    let (a, b) = (tour[i], tour[(i + 1) % n]);
+                    if a < b { (a, b) } else { (b, a) }
+                })
+                .collect()
+        }
+
+        fn reference(
+            tour: &[usize],
+            i: usize,
+            seg_len: usize,
+            j: usize,
+            reversed: bool,
+        ) -> Vec<usize> {
+            let n = tour.len();
+            let mut segment: Vec<usize> = (0..seg_len).map(|t| tour[(i + t) % n]).collect();
+            if reversed {
+                segment.reverse();
+            }
+            let anchor = tour[j];
+            let mut rest: Vec<usize> = tour
+                .iter()
+                .enumerate()
+                .filter(|(rank, _)| (*rank + n - i) % n >= seg_len)
+                .map(|(_, &city)| city)
+                .collect();
+            let at = rest.iter().position(|&city| city == anchor).unwrap() + 1;
+            rest.splice(at..at, segment);
+            rest
+        }
+
+        let problem = problem_from(&[
+            [0.0, 0.0],
+            [4.0, 0.0],
+            [4.0, 4.0],
+            [0.0, 4.0],
+            [2.0, 1.0],
+            [1.0, 3.0],
+            [3.0, 2.5],
+        ]);
+        let dm = problem.distances.as_ref();
+        let tour: Vec<usize> = vec![0, 2, 4, 6, 1, 3, 5];
+
+        for i in 0..7 {
+            let prev = (i + 6) % 7;
+            for seg_len in 1..=3 {
+                if 7 <= seg_len + 1 {
+                    continue;
+                }
+                for j in 0..7 {
+                    if j == prev || (j + 7 - i) % 7 < seg_len {
+                        continue;
+                    }
+                    for reversed in [false, true] {
+                        let mut moved = tour.clone();
+                        let mut pos = make_pos(&tour, 7);
+                        relocate_cyclic(&mut moved, &mut pos, i, seg_len, j, reversed);
+                        let expected = reference(&tour, i, seg_len, j, reversed);
+                        assert_eq!(
+                            edges(&moved),
+                            edges(&expected),
+                            "i={i} len={seg_len} j={j} reversed={reversed}"
+                        );
+                        assert!(is_permutation(&moved, 7));
+                        for (rank, &city) in moved.iter().enumerate() {
+                            assert_eq!(
+                                pos[city], rank,
+                                "i={i} len={seg_len} j={j} reversed={reversed} tour={moved:?}"
+                            );
+                        }
+                        let after = tour_cost(&moved, dm);
+                        let expected_cost = tour_cost(&expected, dm);
+                        assert!(
+                            (after - expected_cost).abs() < 1e-6,
+                            "i={i} len={seg_len} j={j} reversed={reversed}: cost mismatch"
+                        );
+                    }
+                }
+            }
         }
     }
 
