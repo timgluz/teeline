@@ -18,9 +18,9 @@
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.6",
-    "@bytecodealliance/preview2-shim": "^0.31.1",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
+    "@bytecodealliance/preview2-shim": "^0.32.0",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@sentry/browser": "^11.20.0",
@@ -34,15 +34,15 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@cloudflare/workers-types": "5.20261127.1",
+    "@cloudflare/workers-types": "5.20261202.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
     "better-sqlite3": "13.2.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
-    "wrangler": "4.168.0"
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "esbuild": "0.28.1",
