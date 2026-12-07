@@ -39,7 +39,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
     "better-sqlite3": "13.2.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
     "wrangler": "4.168.0"
