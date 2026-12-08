@@ -18,16 +18,16 @@
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",
-    "@astrojs/rss": "^4.0.19",
+    "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
     "@bytecodealliance/preview2-shim": "^0.32.0",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
-    "@sentry/browser": "^11.20.0",
-    "@sentry/vite-plugin": "^11.19.0",
+    "@sentry/browser": "^11.23.0",
+    "@sentry/vite-plugin": "^11.23.0",
     "@simplewebauthn/browser": "13.3.0",
     "@simplewebauthn/server": "14.1.0",
-    "astro": "^7.4.13",
+    "astro": "^7.4.14",
     "preact": "^10.29.8",
     "tailwindcss": "^4.3.4",
     "teeline-wasm": "file:../teeline-wasm/js-bindings"
@@ -39,10 +39,10 @@
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
     "better-sqlite3": "13.2.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
-    "wrangler": "4.168.0"
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "esbuild": "0.28.1",
