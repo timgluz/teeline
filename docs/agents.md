@@ -62,7 +62,9 @@ workshop (`openspec-propose`).
 
 The education reviewer is advisory. It does not vote in the three-person majority; its
 explainer and novelty verdicts are recorded in the note, and a `derivative` or `no-explainer`
-finding must be addressed in the decision and can send a disagreement to the adjudicator.
+finding must be addressed in the decision and can send a disagreement to the adjudicator. Its
+explainer concepts are inputs to `explainer-brainstormer`; the brainstormer still owns the
+final concept menu and the plan PR.
 
 The shared workflow is
 [`.agents/skills/algorithm-research/SKILL.md`](../.agents/skills/algorithm-research/SKILL.md).
