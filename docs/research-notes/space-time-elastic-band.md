@@ -255,8 +255,8 @@ The cross-algorithm version of the first two findings is lesson 25 in [lessons.m
   `from 2opt` probe row and a missing raw log, both fixed in the evidence bundle. Core code
   checks (move delta, relocation index, distance semantics, cost reproduction) passed.
 - **Consensus.** 3/3 decline. No adjudicator.
-- **Issue.** PENDING.
-- **Record PR.** PENDING.
+- **Issue.** Closed as declined with the evidence comment.
+- **Record PR.** [#891](https://github.com/timgluz/teeline/pull/891).
 
 ## References
 
