@@ -3,8 +3,8 @@
 use std::path::Path;
 
 use teeline::tsp::{
-    AppOptions, DistanceBackend, DistanceType, SoftassignOptions, Solvers, TspProblem,
-    kdtree::KDPoint, softassign::SOFTASSIGN_MAX_CITIES, solve_problem, tsplib,
+    AppOptions, DistanceBackend, DistanceType, HeuristicOptions, SoftassignOptions, Solvers,
+    TspProblem, kdtree::KDPoint, softassign::SOFTASSIGN_MAX_CITIES, solve_problem, tsplib,
 };
 
 const BERLIN52: &str = "tests/fixtures/berlin52.tsp";
@@ -45,6 +45,75 @@ fn returns_a_valid_tour_on_berlin52() {
     let solution = solve(&problem);
     assert_valid(&solution, &problem);
     assert!(solution.total > 0.0);
+}
+
+#[test]
+fn berlin52_matches_the_measured_baseline() {
+    // The solver is deterministic, so this is a regression lock: a change to the schedule,
+    // rounding, or tie order that moves the result must be deliberate.
+    let problem = load_problem(BERLIN52);
+    let solution = solve(&problem);
+    assert_eq!(solution.total, 8775.0);
+}
+
+#[test]
+fn five_runs_on_a280_are_identical() {
+    let problem = load_problem(A280);
+    let first = solve(&problem);
+    for _ in 0..4 {
+        let next = solve(&problem);
+        assert_eq!(first.route(), next.route());
+        assert_eq!(first.total, next.total);
+    }
+}
+
+#[test]
+fn seed_option_is_ignored() {
+    let problem = load_problem(BERLIN52);
+    let with_seed = |seed: u64| AppOptions {
+        heuristic: Some(HeuristicOptions {
+            seed: Some(seed),
+            ..HeuristicOptions::default()
+        }),
+        ..AppOptions::default()
+    };
+
+    let first = solve_problem(Solvers::Softassign, &problem, &with_seed(1)).unwrap();
+    let second = solve_problem(Solvers::Softassign, &problem, &with_seed(2)).unwrap();
+    assert_eq!(first.route(), second.route());
+    assert_eq!(first.total, second.total);
+}
+
+#[test]
+fn isolated_far_point_produces_a_valid_tour() {
+    // The 1e10 scale is well past the probe's fixed 1e9 diagonal penalty, so this exercises
+    // the scale-free self-loop exclusion end to end.
+    let cities = vec![
+        KDPoint::new_with_id(1, &[0.0, 0.0]),
+        KDPoint::new_with_id(2, &[1.0, 0.0]),
+        KDPoint::new_with_id(3, &[0.0, 1.0]),
+        KDPoint::new_with_id(4, &[1.0, 1.0]),
+        KDPoint::new_with_id(5, &[1.0e10, 1.0e10]),
+    ];
+    let problem =
+        TspProblem::from_points(cities, DistanceType::Euc2D, DistanceBackend::Auto).unwrap();
+    let solution = solve(&problem);
+    assert_valid(&solution, &problem);
+    assert!(solution.total.is_finite());
+}
+
+#[test]
+fn non_contiguous_ids_are_preserved() {
+    let cities = vec![
+        KDPoint::new_with_id(40, &[0.0, 0.0]),
+        KDPoint::new_with_id(30, &[1.0, 0.0]),
+        KDPoint::new_with_id(20, &[2.0, 0.0]),
+        KDPoint::new_with_id(10, &[3.0, 0.0]),
+    ];
+    let problem =
+        TspProblem::from_points(cities, DistanceType::Euc2D, DistanceBackend::Auto).unwrap();
+    let solution = solve(&problem);
+    assert_valid(&solution, &problem);
 }
 
 #[test]

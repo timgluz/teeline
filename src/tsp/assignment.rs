@@ -49,10 +49,10 @@ pub(crate) fn min_cost_assignment(cost: &[f64], n: usize) -> Vec<usize> {
                 }
             }
 
-            // A finite cost matrix always has a reachable augmenting path. If it did not,
-            // the caller passed a NaN or infinite cost; fail loudly rather than emit a
-            // partial matching.
-            debug_assert!(delta.is_finite(), "cost matrix must be finite");
+            // A finite cost matrix always has a reachable augmenting path. A NaN or infinite
+            // cost would leave `j0 = 0` and loop forever, so fail loudly rather than emit a
+            // partial matching or hang.
+            assert!(delta.is_finite(), "cost matrix must be finite");
             for j in 0..=n {
                 if used[j] {
                     u[p[j]] += delta;
@@ -176,6 +176,14 @@ mod tests {
         let got = min_cost_assignment(&cost, 2);
         assert_eq!(cost_of(&cost, 2, &got), 4.0);
         assert_eq!(got, vec![1, 0]);
+    }
+
+    #[test]
+    fn zero_cost_matrix_returns_the_identity_cover() {
+        // Softassign relies on this: without a self-loop exclusion, the identity permutation
+        // is the cheapest cover and the patcher has nothing to merge.
+        let cost = vec![0.0; 9];
+        assert_eq!(min_cost_assignment(&cost, 3), vec![0, 1, 2]);
     }
 
     #[test]

@@ -60,7 +60,8 @@ identity permutation at cost zero and the patcher has nothing to merge. A fixed 
 rejected because it can become cheaper than a real edge when the coordinate scale is large;
 excluding the diagonal is scale-independent and reproduces the measured tours. `f32` matches the
 distance source
-and keeps the 4096-city cap at 64 MiB. A sparse or coordinate-only path would not support
+and keeps the matrix at 64 MiB at the 4096-city cap; rounding adds a 128 MiB buffer, so peak
+memory is about 192 MiB before the problem's distance source. A sparse or coordinate-only path would not support
 `EXPLICIT` input and is not needed for a relaxation whose schedule is `O(tau_steps * sweeps * n^2)`.
 
 ### Log-space Sinkhorn with geometric cooling
@@ -84,7 +85,7 @@ The Hungarian lives in `src/tsp/assignment.rs` as `pub(crate)`. A future consume
 
 ### Greedy patching with a disclosed limitation
 
-Patching repeatedly applies the cheapest 2-opt exchange that merges two subtours. The scan order
+Patching repeatedly applies the cheapest successor-swap exchange that merges two subtours. The scan order
 is cycles in the order their lowest city appears, then the pair of cycles, then each city in
 successor order, so the first strict minimum wins on ties. That matches the measured prototype.
 The patcher only tries reconnections a successor array can express, so it cannot reverse a
@@ -95,7 +96,8 @@ the exact assignment cover.
 ### Determinism without a seed
 
 The scan order is fixed, patching ties resolve in the cycle order described above, and no random
-number generator is used.
+number generator is used. The result is bit-identical on a given platform and build; `exp`, `ln`,
+and `powf` are libm calls, so native and WASM last-ulp differences are possible.
 `softassign` ignores `HeuristicOptions::seed` and takes no solver seed. `bench/solvers.json` marks
 it deterministic with measured evidence (five identical runs on `a280`) rather than an inferred
 claim.
@@ -152,9 +154,12 @@ WIT interface is unchanged, so the change is additive for hosts.
 
 ### Progress updates batched by ten merges
 
-The initial tour is sent as one `PathUpdate`, merge updates are batched so at most one is sent per
-ten merges, and a single `Done` ends the run. On `dsj1000` this caps the channel at roughly 47
-messages instead of 460, which keeps the Qt and API consumers responsive without hiding progress.
+The input order is sent immediately, the rounded cover follows, merge updates are batched so at
+most one is sent per ten merges, the final tour is always sent, and a single `Done` ends the run.
+On `dsj1000` this caps the channel at roughly 50 messages instead of 460, which keeps the Qt and
+API consumers responsive without hiding progress. Intermediate snapshots concatenate the current
+cycles, so their reported cost includes the joins between cycles; the final snapshot is the
+patched tour.
 
 ## Risks / Trade-offs
 

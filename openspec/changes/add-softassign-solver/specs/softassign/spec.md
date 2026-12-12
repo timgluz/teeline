@@ -56,7 +56,7 @@ problem, and SHALL NOT use a greedy rounding rule that can leave a row with no f
 ### Requirement: Subtour patching
 
 The system SHALL merge the rounded cycle cover's subtours by repeatedly applying the cheapest
-2-opt reconnection, SHALL stop when a single cycle remains, and SHALL break ties in a fixed
+successor-swap reconnection, SHALL stop when a single cycle remains, and SHALL break ties in a fixed
 cycle-and-city scan order that starts from the cycle containing the lowest city id.
 
 #### Scenario: A multi-cycle cover becomes one tour
@@ -76,17 +76,18 @@ cycle-and-city scan order that starts from the cycle containing the lowest city 
 
 ### Requirement: Deterministic output
 
-The system SHALL produce the same tour for the same problem and options on every run, SHALL use
-no random number generator, and SHALL ignore any seed value supplied by a caller.
+The system SHALL produce the same tour for the same problem and options on every run on the same
+platform and build, SHALL use no random number generator, and SHALL ignore any seed value
+supplied by a caller.
 
 #### Scenario: Repeated runs match
 
-- **WHEN** the solver runs twice on the same problem and options
+- **WHEN** the solver runs twice on the same problem, options, platform, and build
 - **THEN** both runs return the same route and cost
 
 #### Scenario: Five runs match on a280
 
-- **WHEN** the solver runs five times on `a280`
+- **WHEN** the solver runs five times on `a280` on the same platform and build
 - **THEN** all five tours are bit-identical
 
 #### Scenario: A supplied seed changes nothing
@@ -152,18 +153,24 @@ the CLI SHALL NOT auto-prefix a standalone run with `nn` or `shuffle`.
 
 ### Requirement: Progress reporting
 
-The system SHALL emit the initial tour as a progress update, SHALL batch subtour-merge updates so
-at most one update is sent per ten merges, and SHALL finish with one completion message.
+The system SHALL emit the input-order tour immediately, SHALL emit the rounded cover, SHALL batch
+subtour-merge updates so at most one update is sent per ten merges, SHALL emit the final patched
+tour, and SHALL finish with one completion message.
 
 #### Scenario: Large instance does not flood the channel
 
 - **WHEN** patching performs 460 merges on `dsj1000`
-- **THEN** the channel receives the initial tour, at most 46 merge updates, and one completion message
+- **THEN** the channel receives the input tour, the rounded cover, at most 46 merge updates, the final tour, and one completion message
 
 #### Scenario: Small instance completes
 
 - **WHEN** the solver runs on an instance that needs no merges
-- **THEN** it sends the initial tour and one completion message
+- **THEN** it sends the input tour, the rounded cover, the final tour, and one completion message
+
+#### Scenario: Tiny instance completes
+
+- **WHEN** the problem has three or fewer cities
+- **THEN** it sends the input tour and one completion message
 
 ### Requirement: Solver registration and aliases
 

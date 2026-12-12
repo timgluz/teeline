@@ -2,8 +2,9 @@
 //!
 //! Relaxes the permutation matrix over the Birkhoff polytope with annealed Sinkhorn
 //! normalization, rounds the result to a cycle cover with an exact assignment, and merges the
-//! subtours with greedy 2-opt exchanges. The mechanism is deterministic: fixed scan order, no
-//! RNG, and ties resolve on the lowest city id.
+//! subtours with greedy successor-swap exchanges. The mechanism is deterministic: fixed scan
+//! order and no RNG. Rounding ties resolve by column position; patching ties resolve in cycle
+//! order starting from the lowest city id.
 
 use std::sync::mpsc;
 
@@ -13,13 +14,16 @@ use super::route::Route;
 use super::{DistanceSource, Position, SoftassignOptions, Solution, TspProblem};
 
 /// Dense `n × n` `f32` matrix: 4 bytes per entry, so 4096 cities is 64 MiB for the matrix
-/// alone. Rounding and patching hold additional `f64` matrices on top of it.
+/// alone. Rounding reuses one 128 MiB `f64` buffer; peak is about 192 MiB before the problem's
+/// distance source.
 pub const SOFTASSIGN_MAX_CITIES: usize = 4096;
 
 /// One progress update per this many merges keeps the channel from carrying one message per
 /// merge on `dsj1000`, where the rounded cover can have hundreds of cycles.
 const MERGE_BATCH: usize = 10;
 
+/// Runs the solver directly. Prefer `solve_with_context`, which enforces the city cap before
+/// this function allocates the dense matrix.
 pub fn solve(
     problem: &TspProblem,
     opts: &SoftassignOptions,
@@ -41,19 +45,21 @@ pub fn solve(
 
     // Every cycle of three or fewer cities is the same tour, and there is no subtour to patch.
     if n <= 3 {
-        send_initial(progress_tx, dm, &input_ids);
+        send_snapshot(progress_tx, dm, &input_ids);
         if let Some(tx) = progress_tx {
             let _ = tx.send(ProgressMessage::Done);
         }
         return Solution::from_parts(&input_ids, dm);
     }
 
+    // The relaxation takes seconds on large instances, so show the input order immediately.
+    send_snapshot(progress_tx, dm, &input_ids);
+
     let matrix = build_cost_matrix(dm, n);
     let cmax = max_off_diagonal(&matrix, n);
-    if cmax <= f64::EPSILON {
+    if cmax <= 0.0 || !cmax.is_finite() {
         // All off-diagonal distances are zero (duplicate points); the input order is already
         // a valid, zero-cost tour.
-        send_initial(progress_tx, dm, &input_ids);
         if let Some(tx) = progress_tx {
             let _ = tx.send(ProgressMessage::Done);
         }
@@ -62,13 +68,18 @@ pub fn solve(
 
     let tau_max = cmax / 2.0;
     let tau_min = cmax / 10_000.0;
-    let scores = sinkhorn_scores(&matrix, n, tau_max, tau_min, opts);
-    let succ = round_scores(&scores, n);
+    let mut scores = sinkhorn_scores(&matrix, n, tau_max, tau_min, opts);
+    let succ = round_scores(&mut scores, n);
+    // The scores are no longer needed; freeing them before patching keeps the peak memory
+    // bounded at n = 4096.
+    drop(scores);
     debug_assert!(is_permutation(&succ));
 
-    let (route, merges) = patch_cover(succ, &matrix, dm, progress_tx);
+    let (route, merges) = patch_cover(succ, &matrix, dm, &input_ids, progress_tx);
     tracing::info!(merges, "softassign patched");
 
+    // The last batched snapshot can still be a multi-cycle cover, so always end with the tour.
+    send_snapshot(progress_tx, dm, &route);
     if let Some(tx) = progress_tx {
         let _ = tx.send(ProgressMessage::Done);
     }
@@ -76,12 +87,7 @@ pub fn solve(
 }
 
 fn input_order_ids(dm: &dyn DistanceSource, n: usize) -> Vec<usize> {
-    (0..n)
-        .map(|i| {
-            dm.pos2city_id(Position::new(i))
-                .expect("position within num_cities must map to a city id")
-        })
-        .collect()
+    (0..n).map(|pos| city_id(dm, pos)).collect()
 }
 
 fn build_cost_matrix(dm: &dyn DistanceSource, n: usize) -> Vec<f32> {
@@ -93,7 +99,7 @@ fn build_cost_matrix(dm: &dyn DistanceSource, n: usize) -> Vec<f32> {
             }
             matrix[i * n + j] = dm
                 .distance_by_pos(Position::new(i), Position::new(j))
-                .unwrap_or(f32::MAX);
+                .expect("DistanceSource must return a distance for valid positions");
         }
     }
     matrix
@@ -207,16 +213,19 @@ fn logsumexp_col(u: &[f64], matrix: &[f32], n: usize, j: usize, tau: f64) -> f64
     max + sum.ln()
 }
 
-fn round_scores(scores: &[f64], n: usize) -> Vec<usize> {
-    let mut cost = Vec::with_capacity(n * n);
-    cost.extend(scores.iter().map(|s| -s));
+fn round_scores(scores: &mut [f64], n: usize) -> Vec<usize> {
+    // Negate in place: the scores buffer becomes the assignment cost buffer, so the two f64
+    // matrices do not coexist at the 4096-city cap.
+    for score in scores.iter_mut() {
+        *score = -*score;
+    }
     // A row whose off-diagonal scores all underflow leaves every cost at zero, and the
     // assignment would then be free to pick the identity. The relaxation's diagonal is not a
     // real edge, so forbid it explicitly rather than relying on the score being positive.
     for i in 0..n {
-        cost[i * n + i] = 1e9;
+        scores[i * n + i] = 1e9;
     }
-    assignment::min_cost_assignment(&cost, n)
+    assignment::min_cost_assignment(scores, n)
 }
 
 struct Merge {
@@ -229,23 +238,28 @@ fn patch_cover(
     mut succ: Vec<usize>,
     matrix: &[f32],
     dm: &dyn DistanceSource,
+    city_ids: &[usize],
     progress_tx: Option<&mpsc::Sender<ProgressMessage>>,
 ) -> (Vec<usize>, usize) {
     let n = succ.len();
     let mut merges = 0usize;
-    let city_ids: Vec<usize> = (0..n).map(|pos| city_id(dm, pos)).collect();
 
-    send_snapshot(progress_tx, dm, &cover_to_ids(&succ, &city_ids, n));
+    send_snapshot(progress_tx, dm, &cover_to_ids(&succ, city_ids, n));
 
-    while let Some(merge) = cheapest_merge(&succ, matrix, &city_ids, n) {
+    while let Some(merge) = cheapest_merge(&succ, matrix, city_ids, n) {
         succ.swap(merge.a, merge.b);
         merges += 1;
         if merges.is_multiple_of(MERGE_BATCH) {
-            send_snapshot(progress_tx, dm, &cover_to_ids(&succ, &city_ids, n));
+            send_snapshot(progress_tx, dm, &cover_to_ids(&succ, city_ids, n));
         }
     }
+    debug_assert_eq!(
+        cycles_of(&succ, city_ids, n).len(),
+        1,
+        "patching must end with one cycle"
+    );
 
-    (cover_to_ids(&succ, &city_ids, n), merges)
+    (cover_to_ids(&succ, city_ids, n), merges)
 }
 
 fn cheapest_merge(succ: &[usize], matrix: &[f32], city_ids: &[usize], n: usize) -> Option<Merge> {
@@ -336,14 +350,6 @@ fn city_id(dm: &dyn DistanceSource, pos: usize) -> usize {
         .expect("position within num_cities must map to a city id")
 }
 
-fn send_initial(
-    progress_tx: Option<&mpsc::Sender<ProgressMessage>>,
-    dm: &dyn DistanceSource,
-    route: &[usize],
-) {
-    send_snapshot(progress_tx, dm, route);
-}
-
 fn send_snapshot(
     progress_tx: Option<&mpsc::Sender<ProgressMessage>>,
     dm: &dyn DistanceSource,
@@ -394,9 +400,11 @@ mod tests {
     }
 
     fn uniform_matrix(n: usize) -> Vec<f32> {
+        // Patching never reads the diagonal: a permutation cover has no fixed points and the
+        // pair (a, succ[a]) is always off-diagonal. Keep it at the production value anyway.
         let mut matrix = vec![1.0f32; n * n];
         for i in 0..n {
-            matrix[i * n + i] = 1e9;
+            matrix[i * n + i] = 0.0;
         }
         matrix
     }
@@ -501,25 +509,17 @@ mod tests {
     }
 
     #[test]
-    fn a_zero_cost_matrix_returns_the_identity_cover() {
-        // Without a self-loop penalty the identity permutation is the cheapest cover. This is
-        // exactly why the solver puts a relative penalty on the diagonal.
-        let cost = vec![0.0; 9];
-        assert_eq!(assignment::min_cost_assignment(&cost, 3), vec![0, 1, 2]);
-    }
-
-    #[test]
     fn rounding_forbids_self_loops_when_scores_are_all_zero() {
-        let scores = vec![0.0; 9];
-        let succ = round_scores(&scores, 3);
+        let mut scores = vec![0.0; 9];
+        let succ = round_scores(&mut scores, 3);
         assert!(is_permutation(&succ));
         assert!(succ.iter().enumerate().all(|(i, &j)| i != j));
     }
 
     #[test]
     fn rounding_returns_permutation_when_a_row_is_zero() {
-        let scores = vec![1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
-        let succ = round_scores(&scores, 3);
+        let mut scores = vec![1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        let succ = round_scores(&mut scores, 3);
         assert!(is_permutation(&succ));
         assert_eq!(succ.len(), 3);
     }
@@ -529,9 +529,10 @@ mod tests {
         let n = 4;
         let problem = problem_from(&[[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0]]);
         let dm = problem.distances.as_ref();
+        let city_ids: Vec<usize> = (0..n).map(|pos| city_id(dm, pos)).collect();
         let matrix = uniform_matrix(n);
         let succ = vec![1, 0, 3, 2];
-        let (route, merges) = patch_cover(succ, &matrix, dm, None);
+        let (route, merges) = patch_cover(succ, &matrix, dm, &city_ids, None);
         assert_eq!(merges, 1);
         assert_eq!(route.len(), n);
         assert!(is_permutation(
@@ -590,9 +591,10 @@ mod tests {
         let n = 22;
         let problem = ring(n);
         let dm = problem.distances.as_ref();
+        let city_ids: Vec<usize> = (0..n).map(|pos| city_id(dm, pos)).collect();
         let matrix = uniform_matrix(n);
         let succ: Vec<usize> = (0..n).collect();
-        let (route, merges) = patch_cover(succ, &matrix, dm, None);
+        let (route, merges) = patch_cover(succ, &matrix, dm, &city_ids, None);
         assert_eq!(merges, n - 1);
         assert_eq!(route.len(), n);
         let succ_ids: Vec<usize> = route
@@ -603,14 +605,32 @@ mod tests {
     }
 
     #[test]
+    fn patching_loop_always_reaches_one_cycle() {
+        let n = 22;
+        let problem = ring(n);
+        let dm = problem.distances.as_ref();
+        let city_ids: Vec<usize> = (0..n).map(|pos| city_id(dm, pos)).collect();
+        let matrix = uniform_matrix(n);
+        let mut succ: Vec<usize> = (0..n).collect();
+        let mut merges = 0usize;
+        while let Some(merge) = cheapest_merge(&succ, &matrix, &city_ids, n) {
+            succ.swap(merge.a, merge.b);
+            merges += 1;
+        }
+        assert_eq!(merges, n - 1);
+        assert_eq!(cycles_of(&succ, &city_ids, n).len(), 1);
+    }
+
+    #[test]
     fn progress_batches_merges_by_ten() {
         let n = 22;
         let problem = ring(n);
         let dm = problem.distances.as_ref();
+        let city_ids: Vec<usize> = (0..n).map(|pos| city_id(dm, pos)).collect();
         let matrix = uniform_matrix(n);
         let succ: Vec<usize> = (0..n).collect();
         let (tx, rx) = mpsc::channel();
-        let _ = patch_cover(succ, &matrix, dm, Some(&tx));
+        let _ = patch_cover(succ, &matrix, dm, &city_ids, Some(&tx));
         drop(tx);
 
         let messages: Vec<ProgressMessage> = rx.iter().collect();
@@ -619,6 +639,37 @@ mod tests {
         assert!(matches!(messages[0], ProgressMessage::PathUpdate(_, _)));
         assert!(matches!(messages[1], ProgressMessage::PathUpdate(_, _)));
         assert!(matches!(messages[2], ProgressMessage::PathUpdate(_, _)));
+    }
+
+    #[test]
+    fn solve_sends_input_cover_and_final_tour() {
+        let problem = ring(6);
+        let (tx, rx) = mpsc::channel();
+        let solution = solve(&problem, &SoftassignOptions::default(), Some(&tx), None);
+        drop(tx);
+
+        let messages: Vec<ProgressMessage> = rx.iter().collect();
+        // Input snapshot, rounded-cover snapshot, final tour, Done. Six cities cannot reach
+        // the ten-merge batch threshold.
+        assert_eq!(messages.len(), 4);
+        assert!(matches!(messages[0], ProgressMessage::PathUpdate(_, _)));
+        assert!(matches!(messages[1], ProgressMessage::PathUpdate(_, _)));
+        assert!(matches!(messages[2], ProgressMessage::PathUpdate(_, _)));
+        assert!(matches!(messages[3], ProgressMessage::Done));
+
+        let mut expected: Vec<usize> = problem.cities.iter().map(|c| c.id).collect();
+        expected.sort_unstable();
+        for message in &messages {
+            if let ProgressMessage::PathUpdate(route, cost) = message {
+                let mut ids = route.route().to_vec();
+                ids.sort_unstable();
+                assert_eq!(ids, expected, "every snapshot must be a permutation");
+                assert!(*cost >= 0.0);
+            }
+        }
+        if let ProgressMessage::PathUpdate(route, _) = &messages[2] {
+            assert_eq!(route.route(), solution.route());
+        }
     }
 
     #[test]
@@ -651,7 +702,7 @@ mod tests {
     }
 
     #[test]
-    fn seed_is_ignored_and_runs_are_identical() {
+    fn runs_are_identical() {
         let problem = ring(8);
         let a = solve(&problem, &SoftassignOptions::default(), None, None);
         let b = solve(&problem, &SoftassignOptions::default(), None, None);

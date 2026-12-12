@@ -44,9 +44,10 @@ The solver is the successor-form softassign, in six stages:
    `sinkhorn_sweeps` row and column normalizations per temperature.
 4. **Rounding.** Solve the assignment problem on `-M` with the in-repo Hungarian. This is
    exact, unlike greedy rounding, which can leave a row with no free column.
-5. **Patching.** Apply the cheapest 2-opt exchange that merges two subtours, repeatedly, until
-   one cycle remains. Ties break on the lowest city id.
-6. **Report.** Send `PathUpdate` after the initial tour and after each merge, then `Done`.
+5. **Patching.** Apply the cheapest successor-swap exchange that merges two subtours, repeatedly,
+   until one cycle remains. Ties resolve in cycle order starting from the lowest city id.
+6. **Report.** Send `PathUpdate` for the input order, batch merge snapshots, send the final tour,
+   then `Done`.
 
 **Complexity.** `O(tau_steps * sweeps * n^2)` for Sinkhorn, `O(n^3)` for the rounding,
 `O(merges * n^2)` for the patching. On `dsj1000` that measured 8.5 s.
@@ -70,7 +71,10 @@ it. `(16,20)` was the best of five measured schedules on three of four instances
 > The berlin52 gap above was also corrected from 13.7% to 16.3% (8,775 against 7,542); the
 > decision and the 5%-35% band are unchanged. The implementation excludes self-loops from the
 > Sinkhorn normalization instead of carrying the probe's fixed `1e9` penalty, which can become
-> cheaper than a real edge on very large coordinates. The measured tours are unchanged.
+> cheaper than a real edge on very large coordinates. The measured tours are unchanged for the
+> three instances where the probe's penalty underflowed. dsj1000 is 21,596,056, 0.65% better than
+> the probe's 21,737,516; that difference is consistent with the repo's `f32` distances versus
+> the probe's `f64` on a near-tied cover, not with the self-loop change.
 
 **Capacity.** The dense matrix is `n^2` `f32`, so the solver refuses more than
 `SOFTASSIGN_MAX_CITIES = 4096` cities (64 MB) with the same kind of message the exact solvers

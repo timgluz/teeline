@@ -18,7 +18,7 @@ plan is `docs/research-notes/plans/softassign-sinkhorn.md`.
   `src/tsp/softassign.rs`: build a dense `f32` cost matrix with self-loops excluded from the
   normalization,
   anneal Sinkhorn potentials in log space, round the relaxation with an exact Hungarian
-  assignment, and patch the resulting cycle cover into one tour with greedy 2-opt merges.
+  assignment, and patch the resulting cycle cover into one tour with greedy successor swaps.
 - Add a shared `pub(crate)` Hungarian implementation in `src/tsp/assignment.rs`.
 - Add `SoftassignOptions` with `tau_steps` (default 20) and `sinkhorn_sweeps` (default 16),
   exposed through the CLI, a `[softassign]` TOML table, and the API config. Reject zero values.
