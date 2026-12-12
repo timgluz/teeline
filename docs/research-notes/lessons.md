@@ -309,3 +309,29 @@ each seed got one fifth of the candidate's wall time and still won.
 of distinct states or improvements, not the loop counter. Match a null control's budget per
 seed or trajectory, not across the whole batch, and state whether a number is a median or a
 single run.
+
+## 27. A killed job is not a timeout
+
+The first `IDA*` prototype reported shipped `branch_bound` as slower than 240 s on `gr24` and
+`ulysses22`, and the whole `h_path` follow-up rested on that number. No such run existed: the
+background job was killed during `ulysses22` before `gr24` ever started, and the missing row
+was reported as a skip. The killed job left no log, so that sequence rests on the review
+trail. The rerun solved `gr24` in 571 ms and removed the only argument for the upgrade.
+
+**Rule:** a timeout needs its own recorded run: the command, the wall clock, and the exit
+status. A missing row is "not run", never a lower bound on another instance's runtime. Before
+you report a sibling as slow, check that the sibling's run exists in the log.
+
+## 28. A tighter bound is not a faster search
+
+The hardened path bound cut nodes by 2.3x to 3.3x, yet lost 2.7x to 9.9x in wall time on
+every instance it finished. Exact-`f` child ordering needs a bound for every child, so the
+prototype paid for a Prim per child, while the shipped bound computed one MST per node and
+shared it across that node's children. The node count fell while the cost per node rose, and
+the solver got slower. No profile was taken; the cost explanation is an inference from the
+code.
+
+**Rule:** compare a bound change at equal per-node cost and on the published instances, and
+report node counts and wall time together. When a tighter bound also changes the child
+ordering, it changes the implementation cost; a node win is an upgrade only when the wall
+time wins.
