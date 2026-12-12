@@ -97,10 +97,15 @@ teeline pipeline --steps=nn,softassign -i ./data/tsplib/a280.tsp
 
 ## Benchmark notes
 
-Tier A, release build, five runs per instance, 300 s `relaxation` budget. Pending measurement in
-this change. The prototype measured 8,775 / 23,953 / 3,080 / 21,737,516 on berlin52, kroA100,
-a280, and dsj1000, which is 16.3% / 12.6% / 19.4% / 16.5% over the published optima. Every gap is
-inside the family's 5% to 35% band, and all four beat `nn`.
+Tier A, release build, five runs per instance, 300 s `relaxation` budget. All 60 runs are valid,
+with no timeouts; the slowest run is `dsj1000` at 8.74 s. berlin52 8,775 (16.3%), kroA100 23,953
+(12.6%), a280 3,080 (19.4%), and dsj1000 21,596,056 (15.7%). The five runs are bit-identical on
+every instance because the solver uses no RNG.
+
+The measured costs match the accepted prototype on berlin52, kroA100, and a280, and `dsj1000` is
+0.7% better. Every core gap is inside the family's 5% to 35% band, and all four beat `nn` (8,980 /
+27,807 / 3,157 / 24,630,960). The full Tier A corpus is valid as well, from `burma14` at +1.8% to
+`a280` at +19.4%.
 
 ## References
 
