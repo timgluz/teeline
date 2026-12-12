@@ -65,7 +65,12 @@ the goal.
 
 Standalone runs do not auto-expand with `nn` or `shuffle`: the solver builds its own tour from
 the distance matrix. A pipeline stage before it has no effect. The dense matrix costs `n²` `f32`
-values, so the solver rejects more than 4096 cities (64 MiB) before allocating it.
+values, so the solver rejects more than 4096 cities before allocating it.
+
+The 4096-city cap is a memory guard, not a time guarantee. At the cap the `f32` matrix alone is
+64 MiB, and the rounding and patching stages hold additional `f64` matrices, so peak memory is
+several multiples of that. The `O(n³)` rounding and `O(merges · n²)` patching were measured only
+up to 1,000 cities; a run near the cap can be much slower than the 8.74 s `dsj1000` result.
 
 ## Options
 

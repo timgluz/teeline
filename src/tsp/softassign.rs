@@ -12,7 +12,8 @@ use super::progress::ProgressMessage;
 use super::route::Route;
 use super::{DistanceSource, Position, SoftassignOptions, Solution, TspProblem};
 
-/// Dense `n × n` `f32` matrix is 16 bytes per city squared; 4096 cities is 64 MiB.
+/// Dense `n × n` `f32` matrix: 4 bytes per entry, so 4096 cities is 64 MiB for the matrix
+/// alone. Rounding and patching hold additional `f64` matrices on top of it.
 pub const SOFTASSIGN_MAX_CITIES: usize = 4096;
 
 /// Keeps the assignment from returning the identity permutation, which would be an optimal

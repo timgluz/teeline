@@ -2676,8 +2676,9 @@ pub(crate) fn preflight_solver_size(
         && problem.cities.len() > softassign::SOFTASSIGN_MAX_CITIES
     {
         return Err(format!(
-            "softassign is limited to {} cities (got {}); its dense cost matrix needs \
-             64 MiB at that size, so use a smaller instance or a sparse solver",
+            "softassign is limited to {} cities (got {}); its dense cost matrix alone needs \
+             64 MiB at that size and the relaxation holds additional f64 matrices, so use a \
+             smaller instance or a sparse solver",
             softassign::SOFTASSIGN_MAX_CITIES,
             problem.cities.len()
         ));

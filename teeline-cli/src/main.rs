@@ -295,12 +295,12 @@ fn tuning_args() -> Vec<Arg> {
         Arg::new("tau_steps")
             .long("tau_steps")
             .value_name("N")
-            .help("softassign: geometric cooling steps (default 16)")
+            .help("softassign: geometric cooling steps (default 20)")
             .required(false),
         Arg::new("sinkhorn_sweeps")
             .long("sinkhorn_sweeps")
             .value_name("N")
-            .help("softassign: row and column normalizations per temperature (default 20)")
+            .help("softassign: row and column normalizations per temperature (default 16)")
             .required(false),
         Arg::new("pop_size")
             .long("pop-size")
