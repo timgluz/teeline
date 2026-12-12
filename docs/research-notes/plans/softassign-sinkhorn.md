@@ -24,7 +24,7 @@ force on 32 random matrices. Successor form at the default schedule `(16,20)`:
 
 | instance | `nn` | softassign | gap vs optimum | probe time |
 | --- | ---: | ---: | ---: | ---: |
-| berlin52 | 8,980 | 8,775 | 13.7% | 0.02 s |
+| berlin52 | 8,980 | 8,775 | 16.3% | 0.02 s |
 | kroA100 | 27,807 | 23,953 | 12.6% | 0.05 s |
 | a280 | 3,157 | 3,080 | 19.4% | 0.37 s |
 | dsj1000 | 24,630,960 | 21,737,516 | 16.5% | 8.5 s |
@@ -62,6 +62,12 @@ solver takes no `--seed` and ignores `HeuristicOptions::seed`.
 
 Both are exposed because the schedule is the algorithm's only knob and the explainer animates
 it. `(16,20)` was the best of five measured schedules on three of four instances.
+
+> **Implementation note (2026-12-12):** the research note writes the schedule as
+> `(sweeps, tau_steps) = (16, 20)`. The option table above transposed the labels. The implemented
+> defaults are `tau_steps = 20` and `sinkhorn_sweeps = 16`, which reproduce the measured probe.
+> The berlin52 gap above was also corrected from 13.7% to 16.3% (8,775 against 7,542); the
+> decision and the 5%-35% band are unchanged.
 
 **Capacity.** The dense matrix is `n^2` `f32`, so the solver refuses more than
 `SOFTASSIGN_MAX_CITIES = 4096` cities (64 MB) with the same kind of message the exact solvers

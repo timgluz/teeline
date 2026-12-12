@@ -7,8 +7,9 @@ use teeline::tsp::tsplib;
 use teeline::tsp::{
     AcoOptions, AppOptions, AspectScaling, CSOptions, DistanceBackend, DistanceType, FPAOptions,
     FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
-    LKOptions, MemeticEaxOptions, SAOptions, SOMOptions, SfcCurveType, SfcOptions, Solvers,
-    TabuOptions, TieBreaker, TspProblem, VnsOptions, find_solver, solve_problem,
+    LKOptions, MemeticEaxOptions, SAOptions, SOMOptions, SfcCurveType, SfcOptions,
+    SoftassignOptions, Solvers, TabuOptions, TieBreaker, TspProblem, VnsOptions, find_solver,
+    solve_problem,
 };
 
 use super::TspSolverService;
@@ -254,6 +255,19 @@ fn make_app_options(
         v.validate()?;
     }
 
+    // Softassign's schedule defaults are its own (16 steps, 20 sweeps), so map omitted
+    // fields onto `SoftassignOptions::default()`.
+    let softassign = cfg.softassign.as_ref().map(|c| {
+        let d = SoftassignOptions::default();
+        SoftassignOptions {
+            tau_steps: c.tau_steps.unwrap_or(d.tau_steps),
+            sinkhorn_sweeps: c.sinkhorn_sweeps.unwrap_or(d.sinkhorn_sweeps),
+        }
+    });
+    if let Some(ref s) = softassign {
+        s.validate()?;
+    }
+
     let lk = cfg.lk.as_ref().map(|c| {
         let d = LKOptions::default();
         LKOptions {
@@ -404,6 +418,7 @@ fn make_app_options(
         aco,
         gls,
         vns,
+        softassign,
         tabu,
         heuristic,
     })
@@ -935,6 +950,55 @@ EOF
         assert_eq!(vns.heuristic.stagnation_epochs, 0);
         assert_eq!(vns.heuristic.n_nearest, 10);
         assert_eq!(vns.seed, Some(7));
+    }
+
+    #[test]
+    fn test_make_app_options_softassign_preserves_defaults_when_omitted() {
+        use crate::models::request::SoftassignConfig;
+
+        let configs = SolverConfigs {
+            softassign: Some(SoftassignConfig::default()),
+            ..Default::default()
+        };
+        let opts = make_app_options("softassign", Some(&configs)).unwrap();
+        let softassign = opts
+            .softassign
+            .expect("softassign config should map through");
+        assert_eq!(softassign.tau_steps, 20);
+        assert_eq!(softassign.sinkhorn_sweeps, 16);
+    }
+
+    #[test]
+    fn test_make_app_options_softassign_honours_explicit_schedule() {
+        use crate::models::request::SoftassignConfig;
+
+        let configs = SolverConfigs {
+            softassign: Some(SoftassignConfig {
+                tau_steps: Some(4),
+                sinkhorn_sweeps: Some(5),
+            }),
+            ..Default::default()
+        };
+        let opts = make_app_options("softassign", Some(&configs)).unwrap();
+        let softassign = opts
+            .softassign
+            .expect("softassign config should map through");
+        assert_eq!(softassign.tau_steps, 4);
+        assert_eq!(softassign.sinkhorn_sweeps, 5);
+    }
+
+    #[test]
+    fn test_make_app_options_softassign_rejects_zero_schedule() {
+        use crate::models::request::SoftassignConfig;
+
+        let configs = SolverConfigs {
+            softassign: Some(SoftassignConfig {
+                tau_steps: Some(0),
+                sinkhorn_sweeps: None,
+            }),
+            ..Default::default()
+        };
+        assert!(make_app_options("softassign", Some(&configs)).is_err());
     }
 
     // LKOptions::default() overrides n_nearest to 5 (vs the global HeuristicOptions

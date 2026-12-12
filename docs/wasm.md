@@ -46,6 +46,7 @@ world solver {
 | `tabu_search`, `tabu` | Tabu Search |
 | `guided_local_search`, `gls` | Guided Local Search (default options in v1) |
 | `variable_neighborhood_search`, `vns` | Variable Neighborhood Search (default options in v1) |
+| `softassign`, `sinkhorn`, `soft-assign` | Softassign relaxation (default options in v1) |
 | `ga`, `genetic_algorithm` | Genetic Algorithm |
 | `pso`, `particle_swarm` | Particle Swarm Optimisation |
 | `gsa`, `gravitational_search` | Gravitational Search |

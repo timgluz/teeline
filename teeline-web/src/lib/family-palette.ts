@@ -13,6 +13,7 @@ export const FAMILY_COLORS: Record<SolverFamily, string> = {
   exact: '#F87171',
   constructive: '#22D3A5',
   local: '#6366F1',
+  relaxation: '#A78BFA',
   meta: '#F5A524',
   utility: '#8A8A92',
 }
@@ -21,6 +22,7 @@ export const FAMILY_LABELS: Record<SolverFamily, string> = {
   exact: 'Exact',
   constructive: 'Constructive',
   local: 'Local search',
+  relaxation: 'Relaxation',
   meta: 'Metaheuristic',
   utility: 'Baseline',
 }

@@ -64,6 +64,7 @@ impl Modify for SecurityAddon {
         request::AcoConfig,
         request::GlsConfig,
         request::VnsConfig,
+        request::SoftassignConfig,
         request::SomConfig,
         request::FourierConfig,
         request::SfcConfig,

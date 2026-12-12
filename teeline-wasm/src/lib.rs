@@ -10,8 +10,8 @@ use teeline::tsp::comparison;
 use teeline::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, DistanceType, EaxStrategy, FPAOptions,
     FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
-    MemeticEaxOptions, SAOptions, SfcOptions, Solvers, TabuOptions, TspProblem, VnsOptions,
-    kdtree::KDPoint,
+    MemeticEaxOptions, SAOptions, SfcOptions, SoftassignOptions, Solvers, TabuOptions, TspProblem,
+    VnsOptions, kdtree::KDPoint,
 };
 
 struct Component;
@@ -145,6 +145,11 @@ fn build_opts(solver: Solvers, o: &SolveOptions) -> Result<AppOptions, String> {
             vns: Some(VnsOptions::default()),
             ..AppOptions::default()
         },
+        Solvers::Softassign => AppOptions {
+            // WASM v1 uses the measured two-knob schedule defaults.
+            softassign: Some(SoftassignOptions::default()),
+            ..AppOptions::default()
+        },
         Solvers::TabuSearch => {
             let mut tabu = TabuOptions::default();
             tabu.heuristic.epochs = o.epochs as usize;
@@ -208,6 +213,7 @@ fn recommendation_for(info: &teeline::tsp::SolverInfo) -> String {
         "popmusic"        => "Exact window re-optimization; best piped: pipeline(nn,popmusic) or pipeline(sfc,popmusic)",
         "gls"             => "Deterministic penalty-guided metaheuristic; strong and reproducible, best with an NN start",
         "vns"             => "GVNS: escalating-shake 2-opt and or-opt descent; strong on large instances, best with an NN start",
+        "softassign"      => "Sinkhorn relaxation rounded to a cycle cover and patched; education-oriented, best as a pipeline seed",
         _                 => info.category,
     }
     .to_string()
@@ -225,6 +231,7 @@ fn kind_for(solver: Solvers) -> String {
         | Solvers::GreedyEdge
         | Solvers::SpaceFillingCurve => "constructive",
         Solvers::TwoOpt | Solvers::ThreeOpt => "local-search",
+        Solvers::Softassign => "relaxation",
         Solvers::RandomShuffle => "utility",
         _ => "metaheuristic",
     }
@@ -385,6 +392,8 @@ fn params_for_solver(solver: Solvers) -> Vec<ParamSpec> {
         Solvers::GuidedLocalSearch => vec![],
         // VNS v1 exposes nothing either: the browser uses the measured defaults.
         Solvers::VariableNeighborhoodSearch => vec![],
+        // Softassign v1 uses the measured schedule defaults; the WIT options are fixed.
+        Solvers::Softassign => vec![],
         _ => vec![],
     }
 }

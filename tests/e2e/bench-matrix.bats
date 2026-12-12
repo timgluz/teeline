@@ -31,6 +31,7 @@ constructive = 30
 exact = 5
 local = 30
 meta = 1
+relaxation = 30
 utility = 30
 
 # Every family is named, even the ones this tier measures nowhere: silence about a family is
@@ -41,6 +42,7 @@ constructive = ["small"]
 exact = ["small"]
 local = []
 meta = ["big"]
+relaxation = []
 utility = []
 
 [instances]
@@ -172,6 +174,7 @@ constructive = 5
 exact = 5
 local = 5
 meta = 5
+relaxation = 5
 utility = 5
 
 [coverage]
@@ -179,6 +182,7 @@ constructive = []
 exact = ["small"]
 local = []
 meta = []
+relaxation = []
 utility = []
 
 [instances]
@@ -245,12 +249,14 @@ constructive = 5
 exact = 5
 local = 5
 meta = 5
+relaxation = 5
 utility = 5
 [coverage]
 constructive = ["small"]
 exact = []
 local = []
 meta = []
+relaxation = []
 utility = []
 [instances]
 no_such_instance = "small"

@@ -88,7 +88,7 @@ solvers that set the precedent.
 | --- | --- | --- | --- | --- |
 | `nn` | 19.1% | 30.7% | 22.4% | 32.0% |
 | `fourier` | 13.4% | - | - | - |
-| **softassign successor** | **13.7%** | **12.6%** | **19.4%** | **16.5%** |
+| **softassign successor** | **16.3%** | **12.6%** | **19.4%** | **16.5%** |
 | `popmusic` | 7.4% | 10.4% | 18.8% | 25.3% |
 | `pso` | 6.4% | 9.2% | 12.8% | 8.6% |
 | `fpa` | 4.5% | 5.2% | 11.2% | 8.8% |
@@ -99,6 +99,10 @@ solvers that set the precedent.
 The successor form beats `nn` on all four and sits inside the 5%-35% band. It is the weakest
 non-`nn` solver on every instance. That is the cost of the family, it is stated in the ADR,
 and the catalogue row carries the same disclaimer.
+
+Correction (2026-12-12): the berlin52 cell was first written as 13.7%. The measured cost is
+8,775 against the 7,542 optimum, which is 16.3%. The decision, the band, and the weakest-solver
+claim are unchanged; the implementation plan and the catalogue row carry the corrected figure.
 
 ### Bounds and baselines
 

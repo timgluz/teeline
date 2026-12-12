@@ -1,0 +1,114 @@
+---
+id: "softassign"
+name: "Softassign"
+version: "1.0.0"
+typeBadge: "Heuristic - relaxation"
+description: "Anneals a Sinkhorn relaxation of the permutation matrix, rounds it to a cycle cover with an exact assignment, and patches the subtours into one tour."
+---
+
+# Softassign
+
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
+| | |
+| --- | --- |
+| **Aliases** | `softassign`, `sinkhorn`, `soft-assign` |
+| **Type** | Heuristic - relaxation |
+| **Complexity** | O(tau_steps · sweeps · n²) + O(n³) |
+| **Warm start** | Constructive: ignores a pipeline warm start |
+| **Benchmarks** | [published results ↓](#benchmarks) |
+
+## Description
+
+Softassign is the first member of the `relaxation` family. It replaces the discrete tour with a
+doubly stochastic matrix, optimizes that relaxation, and then repairs the result into a tour.
+
+```text
+procedure Softassign(cities, tau_steps, sweeps):
+    C ← dense distances, with 1e9 on the diagonal
+    cmax ← largest off-diagonal cost
+    u, v ← 0
+    for tau in geometric(cmax/2, cmax/10000, tau_steps):
+        repeat sweeps:
+            u[i] ← -tau · logsumexp_j((v[j] - C[i,j]) / tau)
+            v[j] ← -tau · logsumexp_i((u[i] - C[i,j]) / tau)
+    M[i,j] ← exp((u[i] + v[j] - C[i,j]) / tau_final)
+    succ ← Hungarian(-M)
+    while succ has more than one cycle:
+        swap the successors of the cheapest pair from different cycles
+    return the single cycle
+```
+
+The diagonal penalty is what makes the assignment problem non-trivial. Without it the cheapest
+cycle cover is the identity permutation at cost zero, and the patcher has nothing to merge. The
+penalty is one reason a permutation relaxation is not a drop-in replacement for a tour-based
+solver. Rounding also forbids the diagonal explicitly, so a row whose scores all underflow cannot
+fall back to a self-loop.
+
+Rounding uses an exact assignment rather than a greedy rule. Greedy rounding can leave a row with
+no free column and return an invalid permutation; the exact assignment costs `O(n³)` once and
+always returns a permutation. The patcher then applies the cheapest 2-opt exchange that merges
+two subtours, repeating until one cycle remains. It only tries the reconnection a successor array
+can express, so it cannot reverse a segment. That makes it weaker than a full patcher and makes
+the patched tour order-dependent; both facts are part of the algorithm's honest description.
+
+The solver is deterministic. The scan order is fixed, patching ties resolve in cycle order
+starting from the cycle containing the lowest city id, and no random number generator is used, so
+there is no seed to set. The reported cost is recomputed from
+the problem's distance source. Coordinate metrics and symmetric `EXPLICIT` matrices both work.
+
+Softassign is **education-oriented**. It is the weakest non-`nn` solver in the catalogue on every
+core instance, and it ships without a 2-opt polish. The relaxation wins one of four core instances
+as a seed for 2-opt, so a polish would be tuning rather than algorithm. Use it to learn how a
+continuous relaxation becomes a tour, and use `2opt`, `lk`, or the metaheuristics when quality is
+the goal.
+
+Standalone runs do not auto-expand with `nn` or `shuffle`: the solver builds its own tour from
+the distance matrix. A pipeline stage before it has no effect. The dense matrix costs `n²` `f32`
+values, so the solver rejects more than 4096 cities (64 MiB) before allocating it.
+
+## Options
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `tau_steps` | `20` | Length of the geometric cooling schedule from `cmax / 2` to `cmax / 10000`. `0` is rejected. |
+| `sinkhorn_sweeps` | `16` | Row and column normalizations per temperature. `0` is rejected. |
+
+The schedule is the algorithm's only knob. The research note writes it as
+`(sweeps, tau_steps) = (16, 20)`, which was the best of five measured schedules on three of four
+core instances. The WASM bridge uses the defaults in this version; the API exposes both fields.
+
+## Usage
+
+```bash
+# standalone: constructive, no automatic prefix
+teeline solve softassign -i ./data/tsplib/berlin52.tsp
+
+# aliases
+teeline solve sinkhorn -i ./data/tsplib/berlin52.tsp
+teeline solve soft-assign -i ./data/tsplib/berlin52.tsp
+
+# a longer schedule
+teeline solve softassign --tau_steps 24 --sinkhorn_sweeps 30 -i ./data/tsplib/a280.tsp
+
+# pipeline stage: the previous tour is ignored
+teeline pipeline --steps=nn,softassign -i ./data/tsplib/a280.tsp
+```
+
+## Benchmark notes
+
+Tier A, release build, five runs per instance, 300 s `relaxation` budget. Pending measurement in
+this change. The prototype measured 8,775 / 23,953 / 3,080 / 21,737,516 on berlin52, kroA100,
+a280, and dsj1000, which is 16.3% / 12.6% / 19.4% / 16.5% over the published optima. Every gap is
+inside the family's 5% to 35% band, and all four beat `nn`.
+
+## References
+
+- Gold, S. & Rangarajan, A. (1996) — "Softmax to Softassign: Neural Network Algorithms for Combinatorial Optimization", *Journal of Artificial Neural Networks*, 2(4), 381–399. <https://proceedings.neurips.cc/paper_files/paper/1995/file/b1563a78ec59337587f6ab6397699afc-Paper.pdf>
+- Rangarajan, A., Gold, S. & Mjolsness, E. (1996) — "A Lagrangian Relaxation Network for Graph Matching", *IEEE Transactions on Neural Networks*, 8(5), 1041–1056. <https://doi.org/10.1162/neco.1996.8.5.1041>
+
+## Changelog
+
+| Date | Version | Change |
+| --- | --- | --- |
+| 2026-12-12 | 1.0.0 | Initial relaxation solver: dense cost matrix with a self-loop penalty, annealed log-space Sinkhorn normalization, exact Hungarian rounding, greedy subtour patching, `tau_steps`/`sinkhorn_sweeps` options, and a 4096-city cap. |

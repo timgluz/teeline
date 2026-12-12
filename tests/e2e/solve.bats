@@ -86,6 +86,40 @@ setup() {
     echo "$output" | grep -i "n_nearest"
 }
 
+@test "solve softassign exits 0 (constructive, no auto prefix)" {
+    run bash -c "\"$BIN\" solve softassign -i \"$GR17\" 2>/dev/null"
+    [ "$status" -eq 0 ]
+    echo "$output" | head -1 | grep -E '^[0-9]+\.[0-9]+ [01]$'
+}
+
+@test "solve softassign --no-seed exits 0" {
+    run "$BIN" solve softassign --no-seed -i "$GR17"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve sinkhorn exits 0" {
+    run "$BIN" solve sinkhorn -i "$GR17"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve softassign rejects --tau_steps 0" {
+    run "$BIN" solve softassign --tau_steps 0 -i "$GR17"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"tau_steps"* ]]
+}
+
+@test "solve softassign rejects --sinkhorn_sweeps 0" {
+    run "$BIN" solve softassign --sinkhorn_sweeps 0 -i "$GR17"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"sinkhorn_sweeps"* ]]
+}
+
+@test "pipeline --config runs a softassign stage" {
+    run bash -c "\"$BIN\" pipeline --config \"$REPO_ROOT/tests/fixtures/pipeline_softassign.toml\" -i \"$BERLIN52\" 2>/dev/null"
+    [ "$status" -eq 0 ]
+    echo "$output" | head -1 | grep -E '^[0-9]+\.[0-9]+ [01]$'
+}
+
 @test "solve classic preset exits 0" {
     run "$BIN" solve classic -i "$GR17"
     [ "$status" -eq 0 ]

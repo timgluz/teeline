@@ -124,6 +124,55 @@ fn test_pipeline_config_som_stage_epochs_applied() {
     assert_eq!(solution.route().len(), 52);
 }
 
+#[test]
+fn test_pipeline_config_softassign_stage_schedule_applied() {
+    let p = fixture("pipeline_softassign.toml");
+    let stage_configs = resolve_config_file(&p, &IdentityProvider).unwrap();
+    let softassign_stage = stage_configs
+        .iter()
+        .find(|(s, _)| *s == Solvers::Softassign);
+    assert!(softassign_stage.is_some(), "expected Softassign stage");
+    let (_, opts) = softassign_stage.unwrap();
+    let softassign_opts = opts.softassign.as_ref().unwrap();
+    assert_eq!(softassign_opts.tau_steps, 8);
+    assert_eq!(softassign_opts.sinkhorn_sweeps, 10);
+
+    let stages = berlin52_stages(stage_configs);
+    let solution = run_pipeline(&stages).unwrap();
+    assert_eq!(solution.route().len(), 52);
+}
+
+#[test]
+fn test_pipeline_softassign_table_on_another_solver_errors() {
+    let toml = r#"
+[[stage]]
+solver = "nn"
+[stage.softassign]
+tau_steps = 8
+"#;
+    let err = load_pipeline_config_with_backend(toml, AppOptions::default())
+        .err()
+        .expect("wrong-solver table must be rejected");
+    assert!(
+        err.contains("not valid for this solver"),
+        "unexpected error: {err}"
+    );
+}
+
+#[test]
+fn test_pipeline_softassign_rejects_zero_schedule() {
+    let toml = r#"
+[[stage]]
+solver = "softassign"
+[stage.softassign]
+tau_steps = 0
+"#;
+    let err = load_pipeline_config_with_backend(toml, AppOptions::default())
+        .err()
+        .expect("zero tau_steps must be rejected");
+    assert!(err.contains("tau_steps"), "unexpected error: {err}");
+}
+
 // ---------------------------------------------------------------------------
 // Mutual-exclusion errors
 // ---------------------------------------------------------------------------
