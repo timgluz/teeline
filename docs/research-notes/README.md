@@ -35,8 +35,11 @@ Probes and run artifacts do not live in the repository. They are uploaded to the
 bucket under one prefix per research session:
 
 ```text
-https://static.tspsolver.com/evidences/<algorithm>/
+https://static.tspsolver.com/evidences/<algorithm>/INDEX.md
 ```
+
+R2 serves objects, not directory indexes, so the bare prefix returns 404. Link the bundle's
+`INDEX.md` (or its `index.html` landing page), not the prefix.
 
 A bundle holds the probe source, the script that regenerates its results, the raw run log
 with the command behind every row, any seed tours, and a `manifest.json` with file hashes,

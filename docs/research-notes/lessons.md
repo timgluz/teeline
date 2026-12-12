@@ -281,3 +281,31 @@ made the bar look stronger than it was.
 **Rule:** measure the polish threshold on the unsaturated seed (`2opt` in this repo) and
 report near-optimal seeds as a ceiling reading only. A percentage threshold on a tour that is
 already at or near the optimum tests the seed, not the candidate.
+
+## 25. A selection rule inside a known neighborhood is a no-op unless it changes the move set
+
+The force-guided candidate ranked Or-1 moves by a continuous force vector. A plain Or-1-only
+descent without the force gave the same cost on berlin52 and kroA100 and a 0.2% different cost
+on a280. The only distinctive part of the candidate did no work because the move set was
+already `or_opt`'s. The multi-city version's deterministic top-k rule then lost to random
+selection on 4 of 4, but that compared a deterministic rule with a random one, not a
+force-weighted sampler.
+
+**Rule:** before accepting a new selection rule inside an existing neighborhood, run the same
+moves without the rule. If the costs match, the rule is a no-op and the candidate is the
+existing solver. If a deterministic top-k rule stalls, that is a property of the rule, not
+evidence about the signal; test a weighted sampler before drawing a conclusion about the
+force or cost feature.
+
+## 26. Report independent trials, not loop counters, and match the control's budget per seed
+
+The saddle-climb prototype ran `E = 100` epochs, but the arm restarted from the best tour
+every epoch and had no RNG. On `berlin52` and `kroA100` the first epoch did not improve, so
+all 100 epochs repeated the same ascent and descent. The arm had one effective trial, not
+100. The same run's first equal-wall null control divided its budget across five seeds, so
+each seed got one fifth of the candidate's wall time and still won.
+
+**Rule:** when a deterministic iterative arm restarts from the same state, report the number
+of distinct states or improvements, not the loop counter. Match a null control's budget per
+seed or trajectory, not across the whole batch, and state whether a number is a median or a
+single run.
