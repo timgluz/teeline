@@ -66,6 +66,8 @@ Root `R0`: does P-SEC clear the `local` bar and earn a new `Solvers` variant, or
 
 - Throwaway Rust crate at `/tmp/opencode/research/stem-and-cycle/proto/`, depending on the
   repo `teeline` crate by path. Repo HEAD `590971cb`. No production code and no repo edits.
+  Evidence bundle:
+  <https://static.tspsolver.com/evidences/stem-and-cycle/INDEX.md>.
 - The baselines (`nn`, `2opt`, `lk`, `vns`, `gls`) are the real library `solve` entry points
   called in process with CLI-equivalent options. `lk` is seeded with the `nn` tour.
 - P-SEC uses dense positions, a brute-force k-nearest candidate list (`k = 10, 16`), depth
@@ -140,6 +142,9 @@ Other gaps:
 - The 941.8 s `lk-10` row is a five-seed batch total, not a per-seed timeout. `lk-16` on
   `dsj1000` is correctly not run, but the reason should be a per-seed budget, not the batch
   total (lessons 26, 27).
+- The evidence bundle includes `regenerate.sh`, which reruns the current binary with an
+  explicit timeout on every command. The committed logs are kept as the historical record,
+  not silently replaced.
 
 ## Decision and reasons
 
