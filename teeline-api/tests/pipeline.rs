@@ -69,6 +69,24 @@ async fn pipeline_two_stages_returns_ok() {
 }
 
 #[tokio::test]
+async fn pipeline_accepts_a_softassign_stage_with_options() {
+    let body = format!(
+        r#"{{"input":{SQUARE_CITIES},"stages":[{{"solver":"nn"}},{{"solver":"softassign","configs":{{"softassign":{{"tau_steps":4,"sinkhorn_sweeps":5}}}}}}]}}"#
+    );
+    let resp = make_app()
+        .oneshot(post("/api/v1/pipeline", json_body(&body)))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    let json = body_json(resp).await;
+    let stages = json["stages"].as_array().unwrap();
+    assert_eq!(stages.len(), 2);
+    assert_eq!(stages[1]["solver"], "softassign");
+    assert_eq!(json["final_tour"].as_array().unwrap().len(), 4);
+}
+
+#[tokio::test]
 async fn pipeline_returns_ordered_stage_results_and_final_fields() {
     let body =
         format!(r#"{{"input":{SQUARE_CITIES},"stages":[{{"solver":"nn"}},{{"solver":"2opt"}}]}}"#);

@@ -33,13 +33,13 @@
 - [x] 4.2 Use the `benchmark-solver` skill to run the Tier A `relaxation` cells from a clean committed tree; verify 60/60 runs complete with no timeouts, `dsj1000` finishes below 60 s, the four core costs are within 1% of 8,775 / 23,953 / 3,080 / 21,737,516, the solver beats `nn` on at least three of four, and every gap is inside 5%-35%.
 - [x] 4.3 Run five default runs on `a280` and record `deterministic_method`, `determinism_evidence` (instance `a280`, runs 5, outcome identical), and the education disclaimer in the `bench/solvers.json` notes; verify the solver-index determinism test accepts the evidence.
 - [x] 4.4 Fill the benchmark notes and changelog row in `docs/algorithms/softassign.md` with the measured Tier A numbers and the `dsj1000` wall time, replacing any placeholder; verify the quoted numbers match the published shard.
-- [ ] 4.5 Publish the `softassign` shard with `scripts/publish-benchmarks.sh --tier a --solver softassign`; verify the live algorithm page reads the published shard without re-running the measurement.
+- [x] 4.5 Publish the `softassign` shard with `scripts/publish-benchmarks.sh --tier a --solver softassign`; verify the live algorithm page reads the published shard without re-running the measurement.
 
 ## 5. Integration verification
 
-- [ ] 5.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test`, `task test:e2e`, `task web:test`, the WASM component tests, and `openspec validate add-softassign-solver --strict`; verify all pass.
+- [x] 5.1 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, `cargo test`, `task test:e2e`, `task web:test`, the WASM component tests, and `openspec validate add-softassign-solver --strict`; verify all pass.
 - [x] 5.2 Verify `tests/fixtures/pipeline_softassign.toml` runs end to end through the CLI, a pipeline API request can select `softassign` as a stage, and the new solver does not change the result of any existing solver test.
-- [ ] 5.3 Run `graphify update .` and verify the graph update completes without error.
+- [x] 5.3 Run `graphify update .` and verify the graph update completes without error.
 
 ## Workflow follow-up
 
