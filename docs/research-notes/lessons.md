@@ -380,3 +380,16 @@ mechanism with the shipped explainers, and list what is new versus borrowed. Tre
 as evidence of rigor, not of novelty or value. Record `derivative` and `no-explainer` verdicts
 even when the solver verdict is accept, and start the explainer workflow only from a positive
 educational verdict.
+
+## 32. Reserve hold for external blockers, not missing measurements
+
+The stem-and-cycle session ended on hold because the cheap B3 `improve-lk` control had not
+been run. That was an internal measurement, not an external dependency, and the hold parked a
+question the session could have decided: accept with B3 as the first plan gate, or decline
+with B3 as the revisit condition. The hold made the candidate look blocked when it was only
+undecided.
+
+**Rule:** use `hold` only when the remaining uncertainty is a technical decision or an external
+service/dependency, such as a neural runtime, a licensed solver, an API, or a new ADR
+dependency. A missing ablation, head-to-head, or benchmark is not a hold. Decide now: accept
+with the measurement as the first plan gate, or decline with it as the revisit condition.

@@ -1,6 +1,6 @@
 # Stem-and-cycle
 
-Issue: [#897](https://github.com/timgluz/teeline/issues/897). Status: on hold.
+Issue: [#897](https://github.com/timgluz/teeline/issues/897). Status: declined.
 
 ## What was proposed
 
@@ -63,7 +63,7 @@ Root `R0`: does P-SEC clear the `local` bar and earn a new `Solvers` variant, or
 | `B4` | `R0` | Minimal standalone P-SEC with dense positions and candidate lists beats `lk_pass` from `nn` at equal `n_nearest`. | Run `nn -> P-SEC` against `nn -> lk_pass` at `k = 10, 16` on the four core instances. | `settled` | P-SEC beats `lk_pass` 6/6 and beats standalone `lk_pass` by 7.16% / 7.67% / 12.6% on `kroA100` / `a280` / `dsj1000`. The win is against a structurally weak `lk_pass`; see the review findings. |
 | `B1` | `B4` | Wrapping P-SEC in the `lk` double-bridge loop and Gamboa-style re-routing beats equal-width `lk` on 3/4 and stays under 60 s on `dsj1000`. | Five-seed equal-wall comparison against `lk --n_nearest 10/16`. | `settled` | P-SEC-ILS adds about 0.17% on `dsj1000` and almost nothing elsewhere, so the S&C neighbourhood, not the kick, produces the gain (lesson 23). It ties `berlin52`, beats equal-width `lk` on all three unsaturated instances, and loses to `vns` on `a280` and `dsj1000`. |
 | `B2` | `B1` | Full F-SEC with outer tabu, two-level trees, and Delaunay candidates closes the remaining gap. | Cost check against the already-shipped `vns` and `tabu`. | `analytical-prune` | Deferred on cost, not refuted. It is the heavier superset of P-SEC, and the candidate row itself says to start with P-SEC. |
-| `B3` | `R0` | Fixing `lk` (higher `n_nearest`, Regime B both-orientation breaks, relaxed gain, or-opt) matches or beats P-SEC inside the existing solver. | Run the three B3 arms at equal per-seed wall against P-SEC at a pre-declared depth. | `unexplored` | The control was not built. Equal-width shipped `lk` is the weak sibling, not the control (lesson 18), so it cannot stand in for B3. This is the hold reason. |
+| `B3` | `R0` | Fixing `lk` (higher `n_nearest`, Regime B both-orientation breaks, relaxed gain, or-opt) matches or beats P-SEC inside the existing solver. | Run the three B3 arms at equal per-seed wall against P-SEC at a pre-declared depth. | `unexplored` | The control was not built. Equal-width shipped `lk` is the weak sibling, not the control (lesson 18), so it cannot stand in for B3. This is the decline reason and the revisit condition. |
 
 ## Evidence
 
@@ -157,8 +157,11 @@ Other gaps:
 
 ## Decision and reasons
 
-**Hold** (2 of 3: scout `hold`, reviewer `hold`, prototyper `decline`). The candidate row
-state is `hold`.
+**Declined** under the simplified decision rule. The initial consensus was hold (2 of 3:
+scout `hold`, reviewer `hold`, prototyper `decline`), but the only remaining uncertainty was
+the internal B3 `improve-lk` control. That is a measurement, not an external dependency or a
+technical decision, so the session declines now and records the B3 comparison as the revisit
+condition rather than parking the candidate (lesson 32). The candidate row state is `declined`.
 
 Reasons:
 
@@ -181,13 +184,15 @@ Reasons:
 5. The evidence has reproducibility gaps: saved logs from an older binary, a distance-metric
    error on `dsj1000`, missing raw logs for the corrected EXPLICIT rows, best-of-depth
    selection, and an unequal-wall comparison. These are fixable, but they block an accept.
-6. The teaching value is real. Ejection chains, reference structures, and the stem-and-cycle
-   neighbourhood are not in the repo, and the literature pedigree is strong. That is why this
-   is a hold, not a decline.
+6. The teaching value is real, and the academic record is not worthless. But a medium
+   educational payoff and a distinct reference structure do not justify a new solver while the
+   only positive comparison is against a structurally weak `lk`. The candidate is declined
+   with a revisit condition, not because the idea is disproved.
 7. The second review found the academic record weaker than the row implies. The independent
    DIMACS evaluation did not show an advantage over basic LK, the 70% claim compares against
-   pre-LKH-2/3 LK variants, and no reference C/C++ code was released. This supports hold, not
-   accept, and keeps the bar on a repaired `lk` rather than on the literature.
+   pre-LKH-2/3 LK variants, and no reference C/C++ code was released. This supports decline
+   now, with a revisit condition, and keeps the bar on a repaired `lk` rather than on the
+   literature.
 
 ## Reusable findings
 
@@ -210,8 +215,9 @@ Reasons:
 ## Second review: educational and academic
 
 A second independent review (Gemini Hydrogen) looked at educational value and academic
-quality. It kept the hold and tightened the unblock. This was the first application of the new
-`algorithm-education-reviewer` role.
+quality. It recommended keeping the initial hold and tightening the unblock; the session then
+converted the decision to decline under the hold rule. This was the first application of the
+new `algorithm-education-reviewer` role.
 
 - **Explainer verdict:** `explainer-later`.
 - **Novelty verdict:** `marginal`. The reference structure is distinct, but the candidate
@@ -258,13 +264,16 @@ repaired `lk` in the B3 control does.
 - **Education reviewer (Gemini Hydrogen):** advisory `hold`; explainer `explainer-later`,
   novelty `marginal`; educational value medium, academic 6.0/10 overall and 4.0/10 empirical;
   recommended fixing `lk.tsx` before any S&C explainer.
-- **Consensus:** `hold` (2 of 3). No Fable adjudication was needed.
+- **Initial consensus:** `hold` (2 of 3). Converted to `decline` under lesson 32 because the
+  only remaining uncertainty was an internal measurement, not an external blocker. No Fable
+  adjudication was needed.
 - **Issue:** [#897](https://github.com/timgluz/teeline/issues/897).
 
-## Unblock condition
+## Revisit condition
 
-Run the B3 `improve-lk` control before re-measuring P-SEC. All arms use `n_nearest = 10`,
-start from `nn`, and compare against P-SEC at a pre-declared `L = 25`:
+This is a revisit condition, not a hold. Run the B3 `improve-lk` control before re-measuring
+P-SEC. All arms use `n_nearest = 10`, start from `nn`, and compare against P-SEC at a
+pre-declared `L = 25`:
 
 1. Zero code: `lk --epochs 0 --max_depth 10` and `--max_depth 25`, plus the ILS variants at
    those depths.
@@ -276,11 +285,11 @@ start from `nn`, and compare against P-SEC at a pre-declared `L = 25`:
 Use five seeds and equal per-seed wall for the ILS arms. On at least 2 of 3 unsaturated
 instances (`kroA100`, `a280`, `dsj1000`):
 
-- **Toward `accept`:** P-SEC strictly beats the best B3 arm, `berlin52` still ties, and the
-  EXPLICIT checks are clean in a saved raw log. Then accept as a deterministic `local` solver
-  with `n_nearest` and `max_depth`, defaulting to `L = 25` and auto-seeding from `nn`.
-- **Toward `decline`:** the best B3 arm matches or beats P-SEC. Then the original gate is
-  answered by fixing `lk`; decline `stem-and-cycle` and promote `improve-lk`.
+- **Reopen as `accepted`:** P-SEC strictly beats the best B3 arm, `berlin52` still ties, and
+  the EXPLICIT checks are clean in a saved raw log. Then accept as a deterministic `local`
+  solver with `n_nearest` and `max_depth`, defaulting to `L = 25` and auto-seeding from `nn`.
+- **Keep `declined`:** the best B3 arm matches or beats P-SEC. Then the original gate is
+  answered by fixing `lk`; keep `stem-and-cycle` declined and promote `improve-lk`.
 
 Regardless of the B3 outcome, rerun `b4` with the final binary and save every raw log, use the
 correct distance semantics (`CEIL_2D` for `dsj1000`, EXPLICIT for `gr17` and `gr120`), record

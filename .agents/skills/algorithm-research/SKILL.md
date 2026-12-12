@@ -155,6 +155,11 @@ adjudicator; the three-person majority still decides the solver verdict.
 - **Deadlock goes to Fable.** If all three differ, or no two agree, `algorithm-adjudicator`
   reads the evidence pack and the dissents and gives the final decision. Its reasoning is
   recorded with the note.
+- **Hold is a dependency gate.** Do not use `hold` for a missing measurement, ablation, or
+  benchmark. If the only gap is internal evidence, choose `accept` with the measurement as the
+  first plan gate, or `decline` with it as the revisit condition. Reserve `hold` for an
+  external service/dependency (model runtime, license, API, new ADR dependency) or a technical
+  decision that cannot be made in the session.
 
 Fable is the adjudicator, not a routine reviewer. Do not invoke it when a majority exists.
 
@@ -166,7 +171,8 @@ The session is incomplete without a note. Write or update
 - the question and the candidate;
 - the research tree, with every branch, its status, and the pruning reason;
 - the evidence, including the prototype numbers and the script path;
-- the decision and the reasons (quality, cost, repo fit);
+- the decision and the reasons (quality, cost, repo fit), with the revisit condition for a
+  decline or the external blocker for a hold;
 - the educational and novelty review: explainer verdict, learning objective, comparison with
   shipped explainers, novelty verdict, and what is new versus borrowed;
 - the reusable findings (for example, a correct eigensolver primitive);
@@ -180,8 +186,8 @@ Also, in the same session:
   | Verdict | `state` | What the row records |
   | --- | --- | --- |
   | `accept` | `accepted` | The implementation-plan path and the measured bar |
-  | `hold` | `hold` | The unblock condition and the note link |
-  | `decline` | `declined` | The measured reason and the note link |
+  | `hold` | `hold` | The external dependency or technical decision that blocks it, and the note link |
+  | `decline` | `declined` | The measured reason, the revisit condition, and the note link |
 
   Do not leave the row at its previous state. `implemented` is set only after the solver
   ships, not by the research workshop.
@@ -229,6 +235,8 @@ record. A `hold` records the unblock condition and stops.
 - [ ] The educational and novelty review is recorded, with an explainer verdict and a
       novelty verdict.
 - [ ] The consensus or the Fable adjudication is recorded, with dissent.
+- [ ] Any `hold` names an external dependency or technical decision; no hold is used for a
+      missing internal measurement.
 - [ ] `docs/research-notes/<algorithm>.md` exists and follows the template.
 - [ ] On `accept`, `docs/research-notes/plans/<algorithm>.md` exists and follows the plan
       sections above.
