@@ -75,7 +75,9 @@ a polish would be tuning, not algorithm.
   `nn` tour and the relaxation tour to compare them as seeds. The solver output is the raw
   tour, not the polished one.
 - **Self-loop exclusion:** the successor cost matrix carries a `1e9` diagonal penalty. Without
-  it the relaxation returns the identity permutation with cost zero.
+  it the relaxation returns the identity permutation with cost zero. The implementation excludes
+  self-loops from the Sinkhorn normalization instead of carrying the fixed penalty, which can
+  become cheaper than a real edge on very large coordinates; the measured tours are unchanged.
 
 ## Evidence
 

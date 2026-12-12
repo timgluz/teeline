@@ -15,7 +15,8 @@ plan is `docs/research-notes/plans/softassign-sinkhorn.md`.
 ## What Changes
 
 - Add a `softassign` solver with aliases `sinkhorn` and `soft-assign`, implemented in
-  `src/tsp/softassign.rs`: build a dense `f32` cost matrix with a `1e9` self-loop penalty,
+  `src/tsp/softassign.rs`: build a dense `f32` cost matrix with self-loops excluded from the
+  normalization,
   anneal Sinkhorn potentials in log space, round the relaxation with an exact Hungarian
   assignment, and patch the resulting cycle cover into one tour with greedy 2-opt merges.
 - Add a shared `pub(crate)` Hungarian implementation in `src/tsp/assignment.rs`.
@@ -42,7 +43,7 @@ of this change.
 ### New Capabilities
 
 - `softassign`: the successor-form softassign/Sinkhorn relaxation solver, covering valid-tour
-  construction, the dense cost matrix and self-loop penalty, annealed Sinkhorn normalization,
+  construction, the dense cost matrix and self-loop exclusion, annealed Sinkhorn normalization,
   exact rounding and subtour patching, deterministic output, options and validation, the size
   cap, registration and cross-surface exposure, and Tier A quality.
 

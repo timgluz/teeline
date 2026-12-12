@@ -35,8 +35,9 @@ Determinism was measured: two runs per instance produce identical tour hashes.
 
 The solver is the successor-form softassign, in six stages:
 
-1. **Dense cost matrix.** Build `f32` distances from `DistanceSource` for all pairs, with a
-   `1e9` self-loop penalty so the assignment problem cannot return the identity permutation.
+1. **Dense cost matrix.** Build `f32` distances from `DistanceSource` for all pairs, excluding
+   self-loops from the Sinkhorn normalization so the assignment problem cannot return the
+   identity permutation.
 2. **Sinkhorn potentials.** `M_ij = exp((u_i + v_j - C_ij) / tau)`, updated in log space as
    `u_i = -tau * logsumexp_j((v_j - C_ij) / tau)` and symmetrically for `v_j`.
 3. **Annealing.** Geometric cooling from `cmax / 2` to `cmax / 10000` over `tau_steps`, with
@@ -67,7 +68,9 @@ it. `(16,20)` was the best of five measured schedules on three of four instances
 > `(sweeps, tau_steps) = (16, 20)`. The option table above transposed the labels. The implemented
 > defaults are `tau_steps = 20` and `sinkhorn_sweeps = 16`, which reproduce the measured probe.
 > The berlin52 gap above was also corrected from 13.7% to 16.3% (8,775 against 7,542); the
-> decision and the 5%-35% band are unchanged.
+> decision and the 5%-35% band are unchanged. The implementation excludes self-loops from the
+> Sinkhorn normalization instead of carrying the probe's fixed `1e9` penalty, which can become
+> cheaper than a real edge on very large coordinates. The measured tours are unchanged.
 
 **Capacity.** The dense matrix is `n^2` `f32`, so the solver refuses more than
 `SOFTASSIGN_MAX_CITIES = 4096` cities (64 MB) with the same kind of message the exact solvers

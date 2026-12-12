@@ -25,7 +25,7 @@ doubly stochastic matrix, optimizes that relaxation, and then repairs the result
 
 ```text
 procedure Softassign(cities, tau_steps, sweeps):
-    C ← dense distances, with 1e9 on the diagonal
+    C ← dense distances; self-loops excluded from normalization
     cmax ← largest off-diagonal cost
     u, v ← 0
     for tau in geometric(cmax/2, cmax/10000, tau_steps):
@@ -39,11 +39,13 @@ procedure Softassign(cities, tau_steps, sweeps):
     return the single cycle
 ```
 
-The diagonal penalty is what makes the assignment problem non-trivial. Without it the cheapest
-cycle cover is the identity permutation at cost zero, and the patcher has nothing to merge. The
-penalty is one reason a permutation relaxation is not a drop-in replacement for a tour-based
-solver. Rounding also forbids the diagonal explicitly, so a row whose scores all underflow cannot
-fall back to a self-loop.
+Excluding self-loops is what makes the assignment problem non-trivial. If the normalization
+included the diagonal, the cheapest cycle cover would be the identity permutation at cost zero
+and the patcher would have nothing to merge. The row and column log-sum-exp updates skip the
+diagonal, and rounding forbids it explicitly, so a row whose scores all underflow cannot fall
+back to a self-loop. Keeping the exclusion inside the normalization also makes the solver
+independent of the distance scale: a fixed penalty can become cheaper than a real edge on very
+large coordinates.
 
 Rounding uses an exact assignment rather than a greedy rule. Greedy rounding can leave a row with
 no free column and return an invalid permutation; the exact assignment costs `O(n³)` once and

@@ -16,10 +16,6 @@ use super::{DistanceSource, Position, SoftassignOptions, Solution, TspProblem};
 /// alone. Rounding and patching hold additional `f64` matrices on top of it.
 pub const SOFTASSIGN_MAX_CITIES: usize = 4096;
 
-/// Keeps the assignment from returning the identity permutation, which would be an optimal
-/// cycle cover of self-loops and leave the patcher nothing to merge.
-const SELF_LOOP_PENALTY: f32 = 1e9;
-
 /// One progress update per this many merges keeps the channel from carrying one message per
 /// merge on `dsj1000`, where the rounded cover can have hundreds of cycles.
 const MERGE_BATCH: usize = 10;
@@ -89,7 +85,7 @@ fn input_order_ids(dm: &dyn DistanceSource, n: usize) -> Vec<usize> {
 }
 
 fn build_cost_matrix(dm: &dyn DistanceSource, n: usize) -> Vec<f32> {
-    let mut matrix = vec![SELF_LOOP_PENALTY; n * n];
+    let mut matrix = vec![0.0f32; n * n];
     for i in 0..n {
         for j in 0..n {
             if i == j {
@@ -97,7 +93,7 @@ fn build_cost_matrix(dm: &dyn DistanceSource, n: usize) -> Vec<f32> {
             }
             matrix[i * n + j] = dm
                 .distance_by_pos(Position::new(i), Position::new(j))
-                .unwrap_or(SELF_LOOP_PENALTY);
+                .unwrap_or(f32::MAX);
         }
     }
     matrix
@@ -157,6 +153,9 @@ fn sinkhorn_scores(
     let mut scores = vec![0.0f64; n * n];
     for i in 0..n {
         for j in 0..n {
+            if i == j {
+                continue;
+            }
             let exponent = (u[i] + v[j] - f64::from(matrix[i * n + j])) / tau;
             scores[i * n + j] = exponent.exp();
         }
@@ -167,6 +166,9 @@ fn sinkhorn_scores(
 fn logsumexp_row(v: &[f64], matrix: &[f32], n: usize, i: usize, tau: f64) -> f64 {
     let mut max = f64::NEG_INFINITY;
     for j in 0..n {
+        if j == i {
+            continue;
+        }
         let z = (v[j] - f64::from(matrix[i * n + j])) / tau;
         if z > max {
             max = z;
@@ -174,6 +176,9 @@ fn logsumexp_row(v: &[f64], matrix: &[f32], n: usize, i: usize, tau: f64) -> f64
     }
     let mut sum = 0.0f64;
     for j in 0..n {
+        if j == i {
+            continue;
+        }
         let z = (v[j] - f64::from(matrix[i * n + j])) / tau;
         sum += (z - max).exp();
     }
@@ -183,6 +188,9 @@ fn logsumexp_row(v: &[f64], matrix: &[f32], n: usize, i: usize, tau: f64) -> f64
 fn logsumexp_col(u: &[f64], matrix: &[f32], n: usize, j: usize, tau: f64) -> f64 {
     let mut max = f64::NEG_INFINITY;
     for i in 0..n {
+        if i == j {
+            continue;
+        }
         let z = (u[i] - f64::from(matrix[i * n + j])) / tau;
         if z > max {
             max = z;
@@ -190,6 +198,9 @@ fn logsumexp_col(u: &[f64], matrix: &[f32], n: usize, j: usize, tau: f64) -> f64
     }
     let mut sum = 0.0f64;
     for i in 0..n {
+        if i == j {
+            continue;
+        }
         let z = (u[i] - f64::from(matrix[i * n + j])) / tau;
         sum += (z - max).exp();
     }
@@ -222,22 +233,23 @@ fn patch_cover(
 ) -> (Vec<usize>, usize) {
     let n = succ.len();
     let mut merges = 0usize;
+    let city_ids: Vec<usize> = (0..n).map(|pos| city_id(dm, pos)).collect();
 
-    send_snapshot(progress_tx, dm, &cover_to_ids(&succ, dm, n));
+    send_snapshot(progress_tx, dm, &cover_to_ids(&succ, &city_ids, n));
 
-    while let Some(merge) = cheapest_merge(&succ, matrix, n) {
+    while let Some(merge) = cheapest_merge(&succ, matrix, &city_ids, n) {
         succ.swap(merge.a, merge.b);
         merges += 1;
         if merges.is_multiple_of(MERGE_BATCH) {
-            send_snapshot(progress_tx, dm, &cover_to_ids(&succ, dm, n));
+            send_snapshot(progress_tx, dm, &cover_to_ids(&succ, &city_ids, n));
         }
     }
 
-    (cover_to_ids(&succ, dm, n), merges)
+    (cover_to_ids(&succ, &city_ids, n), merges)
 }
 
-fn cheapest_merge(succ: &[usize], matrix: &[f32], n: usize) -> Option<Merge> {
-    let cycles = cycles_of(succ, n);
+fn cheapest_merge(succ: &[usize], matrix: &[f32], city_ids: &[usize], n: usize) -> Option<Merge> {
+    let cycles = cycles_of(succ, city_ids, n);
     if cycles.len() <= 1 {
         return None;
     }
@@ -267,7 +279,7 @@ fn cheapest_merge(succ: &[usize], matrix: &[f32], n: usize) -> Option<Merge> {
     best_pair
 }
 
-fn cycles_of(succ: &[usize], n: usize) -> Vec<Vec<usize>> {
+fn cycles_of(succ: &[usize], city_ids: &[usize], n: usize) -> Vec<Vec<usize>> {
     let mut seen = vec![false; n];
     let mut cycles = Vec::new();
     for start in 0..n {
@@ -281,14 +293,25 @@ fn cycles_of(succ: &[usize], n: usize) -> Vec<Vec<usize>> {
             cycle.push(cur);
             cur = succ[cur];
         }
+        // Rotate to the cycle's lowest city id, then order the cycles by that id. Positions
+        // are not city ids: the API and the parser preserve caller order, so a cover of
+        // positions would otherwise break the documented lowest-id tie-break.
+        let min_index = cycle
+            .iter()
+            .enumerate()
+            .min_by_key(|&(_, &pos)| city_ids[pos])
+            .map(|(index, _)| index)
+            .unwrap_or(0);
+        cycle.rotate_left(min_index);
         cycles.push(cycle);
     }
+    cycles.sort_by_key(|cycle| city_ids[cycle[0]]);
     cycles
 }
 
 /// Traverses every cycle from its lowest unvisited city, so the snapshot is a full
 /// permutation even while the cover still has several cycles.
-fn cover_to_ids(succ: &[usize], dm: &dyn DistanceSource, n: usize) -> Vec<usize> {
+fn cover_to_ids(succ: &[usize], city_ids: &[usize], n: usize) -> Vec<usize> {
     let mut seen = vec![false; n];
     let mut route = Vec::with_capacity(n);
     for start in 0..n {
@@ -298,10 +321,7 @@ fn cover_to_ids(succ: &[usize], dm: &dyn DistanceSource, n: usize) -> Vec<usize>
         let mut cur = start;
         loop {
             seen[cur] = true;
-            route.push(
-                dm.pos2city_id(Position::new(cur))
-                    .expect("position within num_cities must map to a city id"),
-            );
+            route.push(city_ids[cur]);
             cur = succ[cur];
             if cur == start {
                 break;
@@ -309,6 +329,11 @@ fn cover_to_ids(succ: &[usize], dm: &dyn DistanceSource, n: usize) -> Vec<usize>
         }
     }
     route
+}
+
+fn city_id(dm: &dyn DistanceSource, pos: usize) -> usize {
+    dm.pos2city_id(Position::new(pos))
+        .expect("position within num_cities must map to a city id")
 }
 
 fn send_initial(
@@ -371,13 +396,27 @@ mod tests {
     fn uniform_matrix(n: usize) -> Vec<f32> {
         let mut matrix = vec![1.0f32; n * n];
         for i in 0..n {
-            matrix[i * n + i] = SELF_LOOP_PENALTY;
+            matrix[i * n + i] = 1e9;
         }
         matrix
     }
 
     fn single_cycle(succ: &[usize]) -> bool {
-        cycles_of(succ, succ.len()).len() == 1
+        let n = succ.len();
+        let mut seen = vec![false; n];
+        let mut cycles = 0usize;
+        for start in 0..n {
+            if seen[start] {
+                continue;
+            }
+            let mut cur = start;
+            while !seen[cur] {
+                seen[cur] = true;
+                cur = succ[cur];
+            }
+            cycles += 1;
+        }
+        cycles == 1
     }
 
     #[test]
@@ -404,7 +443,7 @@ mod tests {
     }
 
     #[test]
-    fn scores_are_positive_and_finite() {
+    fn scores_are_finite_and_non_negative() {
         let n = 4;
         let problem = ring(n);
         let dm = problem.distances.as_ref();
@@ -421,9 +460,50 @@ mod tests {
     }
 
     #[test]
+    fn sinkhorn_scores_are_scale_invariant() {
+        // The fixed 1e9 penalty used by the probe would be cheaper than a real edge at this
+        // scale and would collapse the off-diagonal mass. Excluding the diagonal keeps the
+        // relaxation scale-free.
+        let n = 4;
+        let base = vec![
+            0.0, 1.0, 1.0, 1.0, //
+            1.0, 0.0, 10.0, 1.0, //
+            1.0, 10.0, 0.0, 1.0, //
+            1.0, 1.0, 1.0, 0.0,
+        ];
+        let scale = 1e10f32;
+        let scaled: Vec<f32> = base.iter().map(|v| v * scale).collect();
+        let opts = SoftassignOptions::default();
+        let base_scores = sinkhorn_scores(&base, n, 5.0, 0.001, &opts);
+        let scaled_scores = sinkhorn_scores(&scaled, n, 5e10, 1e7, &opts);
+
+        for i in 0..n {
+            for j in 0..n {
+                if i == j {
+                    assert_eq!(base_scores[i * n + j], 0.0);
+                    assert_eq!(scaled_scores[i * n + j], 0.0);
+                    continue;
+                }
+                let a = base_scores[i * n + j];
+                let b = scaled_scores[i * n + j];
+                assert!(
+                    (a - b).abs() <= 1e-6 * a.max(b).max(1.0),
+                    "score ({i},{j}) changed with scale: {a} vs {b}"
+                );
+            }
+        }
+        assert!(
+            (0..n * n)
+                .filter(|k| k / n != k % n)
+                .any(|k| base_scores[k] > 0.0),
+            "off-diagonal mass must survive"
+        );
+    }
+
+    #[test]
     fn a_zero_cost_matrix_returns_the_identity_cover() {
         // Without a self-loop penalty the identity permutation is the cheapest cover. This is
-        // exactly why `build_cost_matrix` puts 1e9 on the diagonal.
+        // exactly why the solver puts a relative penalty on the diagonal.
         let cost = vec![0.0; 9];
         assert_eq!(assignment::min_cost_assignment(&cost, 3), vec![0, 1, 2]);
     }
@@ -465,17 +545,43 @@ mod tests {
     #[test]
     fn patching_breaks_ties_on_the_lowest_ids() {
         let n = 4;
+        let problem = problem_from(&[[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0]]);
+        let dm = problem.distances.as_ref();
+        let city_ids: Vec<usize> = (0..n).map(|pos| city_id(dm, pos)).collect();
         let succ = vec![1, 0, 3, 2];
         let matrix = uniform_matrix(n);
-        let merge = cheapest_merge(&succ, &matrix, n).expect("two cycles must merge");
+        let merge = cheapest_merge(&succ, &matrix, &city_ids, n).expect("two cycles must merge");
         assert_eq!((merge.a, merge.b), (0, 2));
+    }
+
+    #[test]
+    fn patching_uses_city_ids_not_positions() {
+        let n = 4;
+        let cities = vec![
+            kdtree::KDPoint::new_with_id(40, &[0.0, 0.0]),
+            kdtree::KDPoint::new_with_id(30, &[1.0, 0.0]),
+            kdtree::KDPoint::new_with_id(20, &[2.0, 0.0]),
+            kdtree::KDPoint::new_with_id(10, &[3.0, 0.0]),
+        ];
+        let dm = distance_matrix::from_cities_unrounded(&cities);
+        let problem = TspProblem::new(cities, dm);
+        let dm = problem.distances.as_ref();
+        let city_ids: Vec<usize> = (0..n).map(|pos| city_id(dm, pos)).collect();
+
+        // Positions are ordered 40, 30, 20, 10. The cycle containing city 10 is [2, 3] and
+        // must be considered first, rotated to [3, 2]. The other cycle is [0, 1], rotated
+        // to [1, 0]. The first tied pair is therefore (3, 1), not the position-first (0, 2).
+        let succ = vec![1, 0, 3, 2];
+        let matrix = uniform_matrix(n);
+        let merge = cheapest_merge(&succ, &matrix, &city_ids, n).expect("two cycles must merge");
+        assert_eq!((merge.a, merge.b), (3, 1));
     }
 
     #[test]
     fn already_single_cycle_is_unchanged() {
         let succ = vec![1, 2, 0];
         let matrix = uniform_matrix(3);
-        assert!(cheapest_merge(&succ, &matrix, 3).is_none());
+        assert!(cheapest_merge(&succ, &matrix, &[0, 1, 2], 3).is_none());
         assert!(single_cycle(&succ));
     }
 

@@ -52,11 +52,14 @@ position-encoded form is not implemented. It was measured and rejected: raw tour
 191,387 / 2,808 / 557,633,555, unusable on three of four instances, with no parameter separating
 the good case from the collapses.
 
-### Dense cost matrix with a self-loop penalty
+### Dense cost matrix with self-loop exclusion
 
-The matrix is `n^2` `f32` values built from `DistanceSource`, with a `1e9` diagonal. The diagonal
-penalty is what makes the assignment problem non-trivial: without it the optimum is the identity
-permutation at cost zero and the patcher has nothing to merge. `f32` matches the distance source
+The matrix is `n^2` `f32` values built from `DistanceSource`; the Sinkhorn row and column updates
+skip the diagonal, and rounding forbids it explicitly. Without that exclusion the optimum is the
+identity permutation at cost zero and the patcher has nothing to merge. A fixed penalty was
+rejected because it can become cheaper than a real edge when the coordinate scale is large;
+excluding the diagonal is scale-independent and reproduces the measured tours. `f32` matches the
+distance source
 and keeps the 4096-city cap at 64 MiB. A sparse or coordinate-only path would not support
 `EXPLICIT` input and is not needed for a relaxation whose schedule is `O(tau_steps * sweeps * n^2)`.
 
