@@ -81,7 +81,11 @@ pub fn solve(
     let mut best_dist = tour_distance(&best_positions, dm);
     send_progress(progress_tx, &best_positions, dm, best_dist);
 
-    let mut rng = rand::rngs::StdRng::seed_from_u64(opts.seed.unwrap_or_else(rand::random::<u64>));
+    let mut rng = rand::rngs::StdRng::seed_from_u64(
+        opts.seed
+            .or(opts.heuristic.seed)
+            .unwrap_or_else(rand::random::<u64>),
+    );
     let mut platoo = 0usize;
     for _ in 0..opts.heuristic.epochs {
         let mut candidate = double_bridge(&best_positions, &mut rng);

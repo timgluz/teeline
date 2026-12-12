@@ -4,7 +4,7 @@ name: "Tabu Search"
 typeBadge: "Heuristic — local search"
 description: "2-opt tabu search with edge memory, best improvement, and new-best aspiration. Runs until a stagnation plateau or a wall-clock deadline."
 hasExplainer: true
-version: "2.0.0"
+version: "2.1.0"
 ---
 
 # Tabu Search
@@ -52,10 +52,15 @@ Auto-expands to `pipeline(nn, tabu_search)`.
 | `--max-seconds` | Wall-clock deadline in seconds; 0 disables | 280 |
 | `--plateau_epochs` | Accepted but ignored by tabu | 500 |
 | `--n_nearest` | Accepted but ignored by tabu | 3 |
+| `--seed` | Fixed RNG seed for reproducible runs; bit-identical only when no run reaches the deadline | system entropy |
 
 The API uses a 10-second default and rejects values above 30 seconds. The Qt GUI uses the
 library defaults, including the 280-second deadline; its cancel button stops progress updates
 but the deadline is what bounds the solve. The WASM bridge uses a 5-second deadline.
+
+A seeded run is bit-identical when no run reaches the deadline; `--max-seconds=0` plus an
+iteration stop guarantees that. The API always uses a positive deadline, so seeded API Tabu
+runs return a valid tour but are not promised to match.
 
 ## Usage
 
@@ -63,6 +68,9 @@ but the deadline is what bounds the solve. The WASM bridge uses a 5-second deadl
 teeline solve tabu_search -i ./data/tsplib/berlin52.tsp
 teeline solve tabu_search -i ./data/tsplib/berlin52.tsp --epochs=5000
 teeline solve tabu_search -i ./data/tsplib/dsj1000.tsp --max-seconds=60
+
+# reproducible when no deadline ends the run
+teeline solve tabu_search -i ./data/tsplib/berlin52.tsp --seed 7 --max-seconds=0 --epochs=500
 ```
 
 ## Explainer
@@ -98,3 +106,4 @@ auto-expanded `nn → tabu` pipeline.
 | Date | Version | Change |
 | --- | --- | --- |
 | 2026-11-28 | 2.0.0 | Replaced the random-swap hill climber with a 2-opt edge-tabu search: best improvement, `[0.2n, 0.3n]` randomized tenure, new-best aspiration, and a 50k stagnation plateau with a 280 s deadline. Added `--max-seconds`; `plateau_epochs` and `n_nearest` are now ignored. Tier A medians 0.00%-4.70%, dsj1000 4.70% in 186 s. |
+| 2026-12-06 | 2.1.0 | Added the shared RNG `--seed` option. Seeded runs are bit-identical when no run reaches the wall-clock deadline; the API deadline is always positive. |

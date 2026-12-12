@@ -31,6 +31,7 @@ pub struct TspService;
 // when the caller omits a field.
 fn map_heuristic_onto(h: &HeuristicConfig, base: HeuristicOptions) -> HeuristicOptions {
     HeuristicOptions {
+        seed: h.seed.or(base.seed),
         epochs: h.epochs.unwrap_or(base.epochs),
         stagnation_epochs: h.stagnation_epochs.unwrap_or(base.stagnation_epochs),
         platoo_epochs: h.platoo_epochs.unwrap_or(base.platoo_epochs),
@@ -99,22 +100,30 @@ fn make_app_options(
     };
 
     // Top-level HeuristicOptions is used by solvers that don't embed their own:
-    // nn, 2opt, 3opt, or_opt, stochastic_hill, pso, gsa.
+    // nn, 2opt, 3opt, or_opt, stochastic_hill, shuffle, pso, gsa.
     // SA/GA/CS/FPA/LK/GLS/tabu embed heuristic inside their own options structs.
-    let heuristic: Option<HeuristicOptions> = match solver_name {
-        "nn" | "nearest_neighbor" => cfg.nn.as_ref().and_then(|c| c.heuristic.as_ref()),
-        "2opt" | "two_opt" => cfg.two_opt.as_ref().and_then(|c| c.heuristic.as_ref()),
-        "3opt" | "three_opt" => cfg.three_opt.as_ref().and_then(|c| c.heuristic.as_ref()),
-        "or_opt" | "or-opt" => cfg.or_opt.as_ref().and_then(|c| c.heuristic.as_ref()),
-        "stochastic_hill" => cfg
-            .stochastic_hill
-            .as_ref()
-            .and_then(|c| c.heuristic.as_ref()),
-        "pso" | "particle_swarm" => cfg.pso.as_ref().and_then(|c| c.heuristic.as_ref()),
-        "gsa" | "gravitational_search" => cfg.gsa.as_ref().and_then(|c| c.heuristic.as_ref()),
-        _ => None,
-    }
-    .map(|h| map_heuristic_onto(h, HeuristicOptions::default()));
+    let heuristic: Option<HeuristicOptions> = if matches!(solver_name, "shuffle" | "random_shuffle")
+    {
+        cfg.random_shuffle.as_ref().map(|c| HeuristicOptions {
+            seed: c.seed,
+            ..HeuristicOptions::default()
+        })
+    } else {
+        match solver_name {
+            "nn" | "nearest_neighbor" => cfg.nn.as_ref().and_then(|c| c.heuristic.as_ref()),
+            "2opt" | "two_opt" => cfg.two_opt.as_ref().and_then(|c| c.heuristic.as_ref()),
+            "3opt" | "three_opt" => cfg.three_opt.as_ref().and_then(|c| c.heuristic.as_ref()),
+            "or_opt" | "or-opt" => cfg.or_opt.as_ref().and_then(|c| c.heuristic.as_ref()),
+            "stochastic_hill" => cfg
+                .stochastic_hill
+                .as_ref()
+                .and_then(|c| c.heuristic.as_ref()),
+            "pso" | "particle_swarm" => cfg.pso.as_ref().and_then(|c| c.heuristic.as_ref()),
+            "gsa" | "gravitational_search" => cfg.gsa.as_ref().and_then(|c| c.heuristic.as_ref()),
+            _ => None,
+        }
+        .map(|h| map_heuristic_onto(h, HeuristicOptions::default()))
+    };
     if let Some(ref h) = heuristic {
         h.validate()?;
     }
@@ -231,6 +240,7 @@ fn make_app_options(
         let d = VnsOptions::default();
         VnsOptions {
             heuristic: HeuristicOptions {
+                seed: None,
                 epochs: c.epochs.unwrap_or(d.heuristic.epochs),
                 stagnation_epochs: c.stagnation_epochs.unwrap_or(d.heuristic.stagnation_epochs),
                 platoo_epochs: d.heuristic.platoo_epochs,
@@ -253,7 +263,7 @@ fn make_app_options(
                 .map(|h| map_heuristic_onto(h, d.heuristic.clone()))
                 .unwrap_or(d.heuristic),
             max_depth: c.max_depth.unwrap_or(d.max_depth),
-            seed: None,
+            seed: c.seed,
         }
     });
     if let Some(ref l) = lk {
@@ -279,6 +289,7 @@ fn make_app_options(
     let som = cfg.som.as_ref().map(|c| {
         let d = SOMOptions::default();
         SOMOptions {
+            seed: c.seed,
             epochs: c.epochs.unwrap_or(d.epochs),
             learning_rate: c.learning_rate.unwrap_or(d.learning_rate),
             radius_fraction: c.radius_fraction.unwrap_or(d.radius_fraction),
@@ -938,6 +949,7 @@ EOF
             lk: Some(LkConfig {
                 heuristic: None,
                 max_depth: Some(8),
+                seed: None,
             }),
             ..Default::default()
         };
@@ -957,6 +969,134 @@ EOF
             lk.heuristic.platoo_epochs,
             LKOptions::default().heuristic.platoo_epochs
         );
+    }
+
+    #[test]
+    fn test_make_app_options_maps_seed_to_each_solver() {
+        use crate::models::request::{
+            HeuristicConfig, PsoConfig, RandomShuffleConfig, SaConfig, SomConfig, TabuConfig,
+        };
+
+        let pso = SolverConfigs {
+            pso: Some(PsoConfig {
+                heuristic: Some(HeuristicConfig {
+                    seed: Some(1),
+                    ..Default::default()
+                }),
+            }),
+            ..Default::default()
+        };
+        assert_eq!(
+            make_app_options("pso", Some(&pso))
+                .unwrap()
+                .heuristic
+                .unwrap()
+                .seed,
+            Some(1)
+        );
+
+        let sa = SolverConfigs {
+            sa: Some(SaConfig {
+                heuristic: Some(HeuristicConfig {
+                    seed: Some(2),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert_eq!(
+            make_app_options("sa", Some(&sa))
+                .unwrap()
+                .sa
+                .unwrap()
+                .heuristic
+                .seed,
+            Some(2)
+        );
+
+        let tabu = SolverConfigs {
+            tabu: Some(TabuConfig {
+                heuristic: Some(HeuristicConfig {
+                    seed: Some(3),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert_eq!(
+            make_app_options("tabu", Some(&tabu))
+                .unwrap()
+                .tabu
+                .unwrap()
+                .heuristic
+                .seed,
+            Some(3)
+        );
+
+        let som = SolverConfigs {
+            som: Some(SomConfig {
+                seed: Some(4),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert_eq!(
+            make_app_options("som", Some(&som))
+                .unwrap()
+                .som
+                .unwrap()
+                .seed,
+            Some(4)
+        );
+
+        let shuffle = SolverConfigs {
+            random_shuffle: Some(RandomShuffleConfig { seed: Some(5) }),
+            ..Default::default()
+        };
+        assert_eq!(
+            make_app_options("shuffle", Some(&shuffle))
+                .unwrap()
+                .heuristic
+                .unwrap()
+                .seed,
+            Some(5)
+        );
+    }
+
+    #[test]
+    fn test_make_app_options_lk_seed_precedence_and_conflict() {
+        use crate::models::request::{HeuristicConfig, LkConfig};
+
+        let fallback = SolverConfigs {
+            lk: Some(LkConfig {
+                heuristic: Some(HeuristicConfig {
+                    seed: Some(7),
+                    ..Default::default()
+                }),
+                seed: None,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let lk = make_app_options("lk", Some(&fallback)).unwrap().lk.unwrap();
+        assert_eq!(lk.seed, None);
+        assert_eq!(lk.heuristic.seed, Some(7));
+
+        let conflict = SolverConfigs {
+            lk: Some(LkConfig {
+                heuristic: Some(HeuristicConfig {
+                    seed: Some(1),
+                    ..Default::default()
+                }),
+                seed: Some(2),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let err = make_app_options("lk", Some(&conflict)).unwrap_err();
+        assert!(err.contains("seed"), "error should name seed: {err}");
     }
 
     // SA/GA/CS/FPA use map_heuristic_onto(h, d.heuristic.clone()) so that a future

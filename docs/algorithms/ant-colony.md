@@ -1,6 +1,7 @@
 ---
 id: "aco"
 name: "Ant Colony Optimization"
+version: "1.0.1"
 typeBadge: "Heuristic — nature-inspired metaheuristic"
 description: "Nature-inspired metaheuristic (Ant System, Dorigo 1996) that models pheromone-trail foraging in ant colonies. Maintains a shared pheromone matrix across a colony of ants. Each epoch:"
 hasExplainer: true
@@ -8,6 +9,8 @@ hasExplainer: true
 
 # Ant Colony Optimization
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `aco`, `ant_colony` |
@@ -61,6 +64,7 @@ procedure AntColony(cities, num_ants, alpha, beta, evaporation_rate, epochs):
 | `--beta` | Heuristic (1/distance) influence on transition probability (validated to `[0, 6]`) | 2.0 |
 | `--evaporation-rate` | Fraction of pheromone lost per epoch, in `(0, 1)` | 0.5 |
 | `--num-ants` | Colony size — tours constructed per epoch | 25 |
+| `--seed` | Fixed RNG seed for reproducible runs | system entropy |
 
 ## Usage
 
@@ -68,6 +72,7 @@ procedure AntColony(cities, num_ants, alpha, beta, evaporation_rate, epochs):
 teeline solve aco -i ./data/tsplib/berlin52.tsp
 teeline solve ant_colony -i ./data/tsplib/berlin52.tsp --epochs=500
 teeline solve aco -i ./data/tsplib/berlin52.tsp --num-ants=40 --beta=3.0 --evaporation-rate=0.3
+teeline solve aco -i ./data/tsplib/berlin52.tsp --seed 7
 ```
 
 ## References

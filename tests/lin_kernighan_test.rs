@@ -33,6 +33,7 @@ fn is_valid_tour(route: &[usize], cities: &[kdtree::KDPoint]) -> bool {
 fn lk_opts_fast() -> LKOptions {
     LKOptions {
         heuristic: HeuristicOptions {
+            seed: None,
             epochs: 5,
             stagnation_epochs: 500,
             platoo_epochs: 5,
@@ -153,6 +154,7 @@ fn lk_solve_quality_berlin52() {
     let problem = make_problem(cities);
     let opts = LKOptions {
         heuristic: HeuristicOptions {
+            seed: None,
             epochs: 200,
             stagnation_epochs: 500,
             platoo_epochs: 20,

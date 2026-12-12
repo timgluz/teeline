@@ -17,6 +17,7 @@ use rand::RngExt;
 
 use super::budget::Budget;
 use super::progress::ProgressMessage;
+use super::rng::seeded_rng;
 use super::route::Route;
 use super::{DistanceSource, Position, Solution, TabuOptions, TspProblem};
 
@@ -306,7 +307,7 @@ fn run_full(
     let mut expiry = vec![0u64; n * n];
     let mut edge_len = vec![0f64; n];
     let (ten_min, ten_max) = tenure_bounds(n);
-    let mut rng = rand::rng();
+    let mut rng = seeded_rng(opts.heuristic.seed);
     let mut tenure = rng.random_range(ten_min..=ten_max);
     let mut budget = Budget::new(opts.heuristic.epochs, opts.heuristic.stagnation_epochs);
     let deadline = if opts.max_seconds > 0.0 {
@@ -390,7 +391,7 @@ fn run_sampled(
     let mut best_cost = current_cost;
     let mut expiry: HashMap<u64, u64> = HashMap::new();
     let (ten_min, ten_max) = tenure_bounds(n);
-    let mut rng = rand::rng();
+    let mut rng = seeded_rng(opts.heuristic.seed);
     let mut tenure = rng.random_range(ten_min..=ten_max);
     let mut budget = Budget::new(opts.heuristic.epochs, opts.heuristic.stagnation_epochs);
     let deadline = if opts.max_seconds > 0.0 {

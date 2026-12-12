@@ -5,6 +5,7 @@ use std::sync::mpsc;
 use super::budget::Budget;
 use super::nearest_neighbor::seed_population;
 use super::progress::ProgressMessage;
+use super::rng::seeded_rng;
 use super::route::{Route, move_toward, random_reversal};
 use super::{HeuristicOptions, Solution, TspProblem};
 
@@ -94,7 +95,7 @@ pub fn solve(
 
     tracing::info!(n_agents, epochs = opts.epochs, "GSA starting");
 
-    let mut rng = rand::rng();
+    let mut rng = seeded_rng(opts.seed);
     let mut tours = seed_population(distances.as_ref(), cities, n_agents, init_tour, &mut rng);
 
     let mut costs: Vec<f32> = tours.iter().map(|t| distances.tour_length(t)).collect();

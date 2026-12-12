@@ -370,5 +370,6 @@ The Teeline component exposes no HTTP surface — it is a pure library component
 ## Notes
 
 - **WASI required:** The component imports `wasi:random/random` (used by `rand` for seeding). Any host that instantiates this component must link a WASI implementation.
+- **No seed option:** The WASM bridge uses system entropy and does not expose the CLI/API `seed`. Seeded runs are available through the CLI, TOML, and HTTP API.
 - **Exact solvers:** `bhk` and `branch_bound` find optimal solutions but have exponential/factorial complexity. They work correctly on small inputs (≤ 20 cities) but will run for a very long time on large ones — there is no built-in timeout.
 - **Panic safety:** All solver panics are caught inside the component and returned as `Err(string)` so they cannot trap the host.

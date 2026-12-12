@@ -43,14 +43,25 @@ impl Route {
 
     pub fn shuffle(&mut self) {
         let mut rng = rand::rng();
-        self.route.shuffle(&mut rng);
+        self.shuffle_with(&mut rng);
+    }
+
+    /// Fisher-Yates shuffle driven by the solver's generator.
+    pub fn shuffle_with(&mut self, rng: &mut impl RngExt) {
+        self.route.shuffle(rng);
     }
 
     // it swaps 2 cities using 2-opt
     pub fn random_successor(&self) -> Route {
+        let mut rng = rand::rng();
+        self.random_successor_with(&mut rng)
+    }
+
+    /// Random 2-opt successor driven by the solver's generator.
+    pub fn random_successor_with(&self, rng: &mut impl RngExt) -> Route {
         let mut candidate = self.route.clone().to_vec();
 
-        let (from_pos, to_pos) = random_position_pair(self.len());
+        let (from_pos, to_pos) = random_position_pair_with(self.len(), rng);
         swap_cities(&mut candidate, from_pos, to_pos);
 
         Route { route: candidate }
@@ -69,7 +80,13 @@ impl PartialEq for Route {
 
 // maybe into utils?
 pub fn random_position_pair(n_items: usize) -> (usize, usize) {
-    let mut pair = random_pair(n_items);
+    let mut rng = rand::rng();
+    random_position_pair_with(n_items, &mut rng)
+}
+
+/// Random non-adjacent pair driven by the solver's generator.
+pub fn random_position_pair_with(n_items: usize, rng: &mut impl RngExt) -> (usize, usize) {
+    let mut pair = random_pair(n_items, rng);
     let max_iter = 10;
 
     for _ in 0..max_iter {
@@ -78,19 +95,18 @@ pub fn random_position_pair(n_items: usize) -> (usize, usize) {
             break;
         }
 
-        pair = random_pair(n_items);
+        pair = random_pair(n_items, rng);
     }
 
     pair
 }
 
 // from Skiena ch.7.5.1 - random sampling
-fn random_pair(n_items: usize) -> (usize, usize) {
+fn random_pair(n_items: usize, rng: &mut impl RngExt) -> (usize, usize) {
     if n_items < 2 {
         panic!("n_items must be bigger than 2");
     }
 
-    let mut rng = rand::rng();
     let pos1 = rng.random_range(0..n_items);
     let pos2 = rng.random_range(0..n_items);
 
@@ -273,6 +289,32 @@ mod tests {
         let route2 = route1.random_successor();
 
         assert!(route1.len() == route2.len())
+    }
+
+    #[test]
+    fn test_seeded_route_helpers_replay() {
+        use rand::SeedableRng;
+
+        let cities = kdtree::build_points(&[
+            vec![0.0, 0.0],
+            vec![0.0, 1.0],
+            vec![1.0, 1.0],
+            vec![2.0, 0.0],
+            vec![2.0, 2.0],
+            vec![0.0, 2.0],
+        ]);
+        let mut first = Route::from_cities(&cities);
+        let mut second = Route::from_cities(&cities);
+        let mut rng_a = rand::rngs::StdRng::seed_from_u64(7);
+        let mut rng_b = rand::rngs::StdRng::seed_from_u64(7);
+
+        first.shuffle_with(&mut rng_a);
+        second.shuffle_with(&mut rng_b);
+        assert_eq!(first.route(), second.route());
+
+        let successor_a = first.random_successor_with(&mut rng_a);
+        let successor_b = second.random_successor_with(&mut rng_b);
+        assert_eq!(successor_a.route(), successor_b.route());
     }
 
     #[test]

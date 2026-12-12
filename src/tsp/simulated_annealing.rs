@@ -5,6 +5,7 @@ use rand::RngExt;
 use super::budget::Budget;
 use super::probability::{cooling, metropolis};
 use super::progress::ProgressMessage;
+use super::rng::seeded_rng;
 use super::route::Route;
 use super::{SAOptions, Solution, TspProblem};
 
@@ -96,6 +97,7 @@ pub fn solve(
         "SA starting"
     );
 
+    let mut rng = seeded_rng(opts.heuristic.seed);
     let mut best_route = init_tour
         .map(Route::new)
         .unwrap_or_else(|| Route::from_cities(cities));
@@ -123,10 +125,10 @@ pub fn solve(
         // is reported as such rather than inheriting the previous epoch's outcome.
         improved = false;
 
-        let candidate = current_route.random_successor();
+        let candidate = current_route.random_successor_with(&mut rng);
         let candidate_distance = distances.tour_length(candidate.route());
 
-        if is_acceptable(temperature, current_distance, candidate_distance) {
+        if is_acceptable(temperature, current_distance, candidate_distance, &mut rng) {
             current_route = candidate;
             current_distance = candidate_distance;
         }
@@ -182,7 +184,12 @@ pub fn solve(
     )
 }
 
-fn is_acceptable(temperature: f32, old_distance: f32, new_distance: f32) -> bool {
+fn is_acceptable(
+    temperature: f32,
+    old_distance: f32,
+    new_distance: f32,
+    rng: &mut impl RngExt,
+) -> bool {
     if new_distance < old_distance {
         return true;
     }
@@ -191,7 +198,6 @@ fn is_acceptable(temperature: f32, old_distance: f32, new_distance: f32) -> bool
         return false;
     }
 
-    let mut rng = rand::rng();
     let p: f32 = rng.random();
     let criteria = metropolis(temperature, old_distance, new_distance);
 
@@ -476,21 +482,24 @@ mod tests {
     #[test]
     fn test_is_acceptable_always_accepts_improvement() {
         let temperature = 0.001;
-        assert!(is_acceptable(temperature, 100.0, 50.0));
-        assert!(is_acceptable(temperature, 100.0, 99.999));
+        let mut rng = seeded_rng(Some(7));
+        assert!(is_acceptable(temperature, 100.0, 50.0, &mut rng));
+        assert!(is_acceptable(temperature, 100.0, 99.999, &mut rng));
     }
 
     #[test]
     fn test_is_acceptable_never_accepts_equal_distance() {
         let temperature = 1_000_000.0;
-        assert!(!is_acceptable(temperature, 10.0, 10.0));
+        let mut rng = seeded_rng(Some(7));
+        assert!(!is_acceptable(temperature, 10.0, 10.0, &mut rng));
     }
 
     #[test]
     fn test_is_acceptable_probabilistic_for_worsening_at_high_temperature() {
         let temperature = 1_000_000.0;
+        let mut rng = seeded_rng(Some(7));
         let accepted = (0..1000)
-            .filter(|_| is_acceptable(temperature, 10.0, 10.001))
+            .filter(|_| is_acceptable(temperature, 10.0, 10.001, &mut rng))
             .count();
         assert!(
             accepted > 900,
@@ -501,8 +510,9 @@ mod tests {
     #[test]
     fn test_is_acceptable_rarely_accepts_worsening_at_low_temperature() {
         let temperature = 0.0001;
+        let mut rng = seeded_rng(Some(7));
         let accepted = (0..1000)
-            .filter(|_| is_acceptable(temperature, 10.0, 20.0))
+            .filter(|_| is_acceptable(temperature, 10.0, 20.0, &mut rng))
             .count();
         assert!(
             accepted < 100,

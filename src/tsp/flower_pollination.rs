@@ -6,6 +6,7 @@ use super::budget::Budget;
 use super::nearest_neighbor::seed_population;
 use super::probability::{bernoulli, levy_step};
 use super::progress::ProgressMessage;
+use super::rng::seeded_rng;
 use super::route::{Route, move_toward, random_reversal};
 use super::{FPAOptions, Solution, TspProblem};
 
@@ -82,7 +83,7 @@ pub fn solve(
         "FPA starting"
     );
 
-    let mut rng = rand::rng();
+    let mut rng = seeded_rng(opts.heuristic.seed);
     let mut flowers = seed_population(distances.as_ref(), cities, n_flowers, init_tour, &mut rng);
 
     let mut costs: Vec<f32> = flowers.iter().map(|t| distances.tour_length(t)).collect();

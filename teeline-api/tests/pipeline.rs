@@ -165,3 +165,47 @@ async fn pipeline_both_input_fields_returns_400() {
         .unwrap();
     assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn pipeline_per_stage_seeds_are_reproducible() {
+    let body = format!(
+        r#"{{"input":{SQUARE_CITIES},"stages":[
+            {{"solver":"shuffle","configs":{{"random_shuffle":{{"seed":11}}}}}},
+            {{"solver":"stochastic_hill","configs":{{"stochastic_hill":{{"heuristic":{{"seed":22,"epochs":20,"stagnation_epochs":5,"platoo_epochs":5,"n_nearest":3}}}}}}}}
+        ]}}"#
+    );
+
+    let first = make_app()
+        .oneshot(post("/api/v1/pipeline", json_body(&body)))
+        .await
+        .unwrap();
+    assert_eq!(first.status(), StatusCode::OK);
+    let first = body_json(first).await;
+
+    let second = make_app()
+        .oneshot(post("/api/v1/pipeline", json_body(&body)))
+        .await
+        .unwrap();
+    assert_eq!(second.status(), StatusCode::OK);
+    let second = body_json(second).await;
+
+    assert_eq!(first["final_tour"], second["final_tour"]);
+    assert_eq!(first["final_cost"], second["final_cost"]);
+}
+
+#[tokio::test]
+async fn pipeline_seeded_tabu_is_valid_with_a_positive_deadline() {
+    let body = format!(
+        r#"{{"input":{SQUARE_CITIES},"stages":[
+            {{"solver":"nn"}},
+            {{"solver":"tabu","configs":{{"tabu":{{"heuristic":{{"seed":7,"epochs":20,"stagnation_epochs":5}},"max_seconds":1.0}}}}}}
+        ]}}"#
+    );
+    let resp = make_app()
+        .oneshot(post("/api/v1/pipeline", json_body(&body)))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let json = body_json(resp).await;
+    assert_eq!(json["final_tour"].as_array().unwrap().len(), 4);
+}
