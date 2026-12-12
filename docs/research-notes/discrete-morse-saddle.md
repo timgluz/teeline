@@ -274,7 +274,7 @@ minimal-uphill result is a second instance of lesson 25.
   the v2 evidence.
 - **Consensus.** 3/3 decline. No adjudicator.
 - **Issue.** Closed as declined with the evidence comment.
-- **Record PR.** pending
+- **Record PR.** [#892](https://github.com/timgluz/teeline/pull/892)
 
 ## References
 
