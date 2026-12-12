@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" width="390" height="844">
+<defs>
+
+  <marker id="arr-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6366F1"/>
+  </marker>
+  <marker id="arr-c1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38BDF8"/>
+  </marker>
+  <marker id="arr-c2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#F59E0B"/>
+  </marker>
+  <marker id="arr-c3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#A78BFA"/>
+  </marker>
+  <marker id="arr-pos" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#22D3A5"/>
+  </marker>
+  <marker id="arr-neg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#F87171"/>
+  </marker>
+  <marker id="arr-dim" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#8A8A92"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="390" height="844" fill="#0A0A0B"/>
+
+<text x="16" y="28" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" letter-spacing="1" fill="#818CF8">TEELINE · SOFTASSIGN · 390PX</text>
+<text x="16" y="52" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#F5F5F6">Rounding &amp; Subtour Patching</text>
+<rect x="16" y="62" width="166" height="22" rx="11" fill="#1D1E38" stroke="#6366F1"/>
+<text x="99" y="76.5" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#C7D2FE">Stage 4-5 of 5 · Patching</text>
+<text x="374" y="76.5" text-anchor="end" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8A8A92">8 cities</text>
+<rect x="16" y="94" width="358" height="46" rx="8" fill="#141416" stroke="#232327"/>
+<rect x="16" y="94" width="3.5" height="46" rx="1.5" fill="#F87171"/>
+<text x="28" y="113" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#F5F5F6">Rounding gives 3 cycles, not a single tour.</text>
+<text x="28" y="130" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#8A8A92">Two greedy successor swaps patch them into 1 tour.</text>
+<rect x="16" y="150" width="358" height="228" rx="10" fill="#141416" stroke="#232327"/>
+<text x="28" y="172" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#F5F5F6">Cover (3 cycles) &#8594; Patched Tour (1 cycle)</text>
+<rect x="26" y="182" width="164" height="154" rx="7" fill="#0A0A0B" stroke="#232327"/>
+<text x="34" y="198" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8A8A92">Rounded: 589.9</text>
+<line x1="61.8" y1="232.7" x2="76.7" y2="228.8" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr-c1)"/>
+<line x1="82.4" y1="232.6" x2="74.5" y2="251.1" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr-c1)"/>
+<line x1="67.7" y1="253.4" x2="60.1" y2="241.6" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arr-c1)"/>
+<line x1="129.4" y1="244.2" x2="140.1" y2="256.4" stroke="#F59E0B" stroke-width="1.8" marker-end="url(#arr-c2)"/>
+<line x1="147.4" y1="256.6" x2="152.3" y2="238.7" stroke="#F59E0B" stroke-width="1.8" marker-end="url(#arr-c2)"/>
+<line x1="148.3" y1="232.4" x2="133.2" y2="236.9" stroke="#F59E0B" stroke-width="1.8" marker-end="url(#arr-c2)"/>
+<line x1="80.1" y1="307.1" x2="114.3" y2="311.9" stroke="#A78BFA" stroke-width="1.8" marker-end="url(#arr-c3)"/>
+<line x1="117.1" y1="305.8" x2="83.0" y2="301.0" stroke="#A78BFA" stroke-width="1.8" marker-end="url(#arr-c3)"/>
+<line x1="87.2" y1="231.6" x2="120.4" y2="304.0" stroke="#22D3A5" stroke-width="1.6" stroke-dasharray="3 2"/>
+<line x1="73.8" y1="297.5" x2="71.6" y2="265.4" stroke="#22D3A5" stroke-width="1.6" stroke-dasharray="3 2"/>
+<circle cx="55.5" cy="234.4" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="41.5" y="226.4" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">0</text>
+<circle cx="84.9" cy="226.6" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="92.9" y="216.6" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">1</text>
+<circle cx="71.2" cy="258.9" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="57.2" y="273.9" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">2</text>
+<circle cx="125.1" cy="239.3" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="109.1" y="244.3" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">3</text>
+<circle cx="154.5" cy="230.5" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="164.5" y="222.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">4</text>
+<circle cx="145.7" cy="262.8" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="155.7" y="276.8" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">5</text>
+<circle cx="74.1" cy="303.0" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="60.1" y="317.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">6</text>
+<circle cx="123.1" cy="309.9" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="133.1" y="323.9" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">7</text>
+<rect x="200" y="182" width="164" height="154" rx="7" fill="#0A0A0B" stroke="#232327"/>
+<text x="208" y="198" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#818CF8">Final: 687.7</text>
+<line x1="234.8" y1="233.0" x2="252.6" y2="228.3" stroke="#6366F1" stroke-width="1.9" marker-end="url(#arr-indigo)"/>
+<line x1="264.4" y1="226.9" x2="322.0" y2="230.1" stroke="#FBBF24" stroke-width="1.9" marker-end="url(#arr-c2)"/>
+<line x1="323.2" y1="232.1" x2="305.3" y2="237.5" stroke="#FBBF24" stroke-width="1.9" marker-end="url(#arr-c2)"/>
+<line x1="302.7" y1="243.5" x2="315.4" y2="257.9" stroke="#FBBF24" stroke-width="1.9" marker-end="url(#arr-c2)"/>
+<line x1="317.3" y1="267.8" x2="299.9" y2="304.0" stroke="#6366F1" stroke-width="1.9" marker-end="url(#arr-indigo)"/>
+<line x1="291.7" y1="309.1" x2="254.6" y2="303.9" stroke="#6366F1" stroke-width="1.9" marker-end="url(#arr-indigo)"/>
+<line x1="247.8" y1="297.5" x2="245.6" y2="265.4" stroke="#6366F1" stroke-width="1.9" marker-end="url(#arr-indigo)"/>
+<line x1="242.2" y1="254.3" x2="233.0" y2="239.9" stroke="#6366F1" stroke-width="1.9" marker-end="url(#arr-indigo)"/>
+<circle cx="229.5" cy="234.4" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="215.5" y="226.4" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">0</text>
+<circle cx="258.9" cy="226.6" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="266.9" y="216.6" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">1</text>
+<circle cx="245.2" cy="258.9" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="231.2" y="273.9" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">2</text>
+<circle cx="299.1" cy="239.3" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="283.1" y="244.3" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">3</text>
+<circle cx="328.5" cy="230.5" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="338.5" y="222.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">4</text>
+<circle cx="319.7" cy="262.8" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="329.7" y="276.8" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">5</text>
+<circle cx="248.1" cy="303.0" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="234.1" y="317.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">6</text>
+<circle cx="297.1" cy="309.9" r="4" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="307.1" y="323.9" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#F5F5F6">7</text>
+<text x="28" y="356" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8A8A92">Merge 1: swap(1,6) +104.6 · Merge 2: swap(1,5) &#8722;6.8</text>
+<text x="28" y="371" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#FBBF24">Amber detour 1&#8594;4&#8594;3&#8594;5: C2 orientation locked</text>
+<rect x="16" y="388" width="174" height="42" rx="6" fill="#141416" stroke="#232327"/>
+<text x="26" y="403" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" fill="#8A8A92">TOUR COST</text>
+<text x="26" y="421" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#F5F5F6">687.7</text>
+<rect x="200" y="388" width="174" height="42" rx="6" fill="#141416" stroke="#232327"/>
+<text x="210" y="403" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" fill="#8A8A92">EXACT OPTIMUM</text>
+<text x="210" y="421" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#22D3A5">636.2</text>
+<rect x="16" y="436" width="174" height="42" rx="6" fill="#141416" stroke="#232327"/>
+<text x="26" y="451" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" fill="#8A8A92">GAP VS OPT</text>
+<text x="26" y="469" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#F87171">+8.1%</text>
+<rect x="200" y="436" width="174" height="42" rx="6" fill="#141416" stroke="#232327"/>
+<text x="210" y="451" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" fill="#8A8A92">ROUNDED CYCLES</text>
+<text x="210" y="469" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#F5F5F6">3 (3+3+2)</text>
+<rect x="16" y="484" width="174" height="42" rx="6" fill="#141416" stroke="#232327"/>
+<text x="26" y="499" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" fill="#8A8A92">MERGES APPLIED</text>
+<text x="26" y="517" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#F5F5F6">2</text>
+<rect x="200" y="484" width="174" height="42" rx="6" fill="#141416" stroke="#232327"/>
+<text x="210" y="499" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="600" fill="#8A8A92">COVER BOUND</text>
+<text x="210" y="517" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#8A8A92">589.9</text>
+<rect x="16" y="534" width="358" height="114" rx="8" fill="#1C1C20" stroke="#F87171" stroke-opacity="0.55"/>
+<rect x="16" y="534" width="4" height="114" rx="2" fill="#F87171"/>
+<text x="30" y="556" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#F87171">Not optimal · Cannot reverse a segment</text>
+<text x="30" y="576" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#F5F5F6">Patching is greedy and order-dependent. Successor</text>
+<text x="30" y="593" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#F5F5F6">swaps cannot flip cycle C2 (3&#8594;5&#8594;4) to 3&#8594;4&#8594;5 as</text>
+<text x="30" y="610" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#F5F5F6">2-opt would, leaving +8.1% above exact opt.</text>
+<text x="30" y="632" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#8A8A92">Softassign ships without a 2-opt polish.</text>
+<rect x="16" y="664" width="11" height="11" rx="2.5" fill="#38BDF8"/>
+<text x="33" y="673.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#8A8A92">C1</text>
+<rect x="136" y="664" width="11" height="11" rx="2.5" fill="#F59E0B"/>
+<text x="153" y="673.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#8A8A92">C2 / locked</text>
+<rect x="256" y="664" width="11" height="11" rx="2.5" fill="#A78BFA"/>
+<text x="273" y="673.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#8A8A92">C3</text>
+<rect x="16" y="686" width="11" height="11" rx="2.5" fill="#22D3A5"/>
+<text x="33" y="695.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#8A8A92">Bridge</text>
+<rect x="136" y="686" width="11" height="11" rx="2.5" fill="#6366F1"/>
+<text x="153" y="695.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#8A8A92">Final tour</text>
+<rect x="256" y="686" width="11" height="11" rx="2.5" fill="#F87171"/>
+<text x="273" y="695.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#8A8A92">Gap / limit</text>
+<rect x="16" y="716" width="174" height="36" rx="7" fill="#1C1C20" stroke="#232327"/>
+<text x="103" y="738.5" text-anchor="middle" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" fill="#F5F5F6">&#9664; Back</text>
+<rect x="200" y="716" width="174" height="36" rx="7" fill="#1D1E38" stroke="#6366F1"/>
+<text x="287" y="738.5" text-anchor="middle" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" fill="#C7D2FE">Step &#9654;</text>
+<rect x="16" y="760" width="174" height="36" rx="7" fill="#1C1C20" stroke="#232327"/>
+<text x="103" y="782.5" text-anchor="middle" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" fill="#F5F5F6">&#9654; Run / Pause</text>
+<rect x="200" y="760" width="174" height="36" rx="7" fill="#1C1C20" stroke="#232327"/>
+<text x="287" y="782.5" text-anchor="middle" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" fill="#F5F5F6">&#8634; Reset</text>
+<text x="16" y="826" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#686872">8 cities · cmax 220.9 · deterministic · mockup 4/4</text>
+</svg>
