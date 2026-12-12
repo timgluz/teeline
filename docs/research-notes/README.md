@@ -20,6 +20,8 @@ algorithm still gets a note, because that note is what stops us investigating it
 - The cheapest end-to-end evidence: prototype numbers, benchmark comparisons, or oracle
   checks. Prefer measured numbers over predictions.
 - The decision and the reasons: quality, implementation cost, repo fit, or family policy.
+- The educational and novelty review: explainer verdict, learning objective, the closest
+  shipped explainer, novelty verdict, and what is new versus borrowed.
 - Links to the issue, PRs, and any reusable findings.
 
 ## Files
@@ -85,6 +87,8 @@ Issue: #NNN. Status: accepted | declined | implemented | on hold.
 ## Evidence
 
 ## Decision and reasons
+
+## Educational and novelty review
 
 ## Reusable findings
 

@@ -10,6 +10,7 @@ After opening a pull request, ask `open-code-review` (`ocr`) for a review.
 - **Explore** with Gemini (`google/gemini-4-hydrogen`).
 - **Prototype research** with DeepSeek (`deepseek/deepseek-v4-pro`).
 - **Review research** with Opus (`anthropic/claude-opus-5-5`).
+- **Review educational value and novelty** with Gemini (`google/gemini-4-hydrogen`).
 - **Adjudicate research deadlocks** with Fable 5.2 (`anthropic/claude-fable-5-2`).
 - **Author plans** and **review builds** with Opus (`anthropic/claude-opus-5-5`).
 - **Review plans** with GitHub Copilot on the plan PR.
@@ -50,12 +51,18 @@ The shared checklist is
 | `algorithm-scout` | Gemini | Question, acceptance bar, options, expected quality/complexity |
 | `algorithm-prototyper` | DeepSeek | Cheapest end-to-end prototype plus the measured comparison |
 | `algorithm-reviewer` | Opus | Independent correctness, fairness, repo-fit, and cost review |
+| `algorithm-education-reviewer` | Gemini | Educational value, explainer potential, and novelty/value-add review; advisory |
 | `algorithm-adjudicator` | Fable 5.2 | Final decision when there is no majority |
 | `algorithm-plan-writer` | Opus | Implementation plan for the software-development workshop |
 
-Flow: `algorithm-scout` → `algorithm-prototyper` → `algorithm-reviewer` → majority verdict
-(Fable only on deadlock) → research note plus the candidate row update → on accept,
-`algorithm-plan-writer` → the software-development workshop (`openspec-propose`).
+Flow: `algorithm-scout` → `algorithm-prototyper` → `algorithm-reviewer` →
+`algorithm-education-reviewer` → majority verdict (Fable only on deadlock) → research note
+plus the candidate row update → on accept, `algorithm-plan-writer` → the software-development
+workshop (`openspec-propose`).
+
+The education reviewer is advisory. It does not vote in the three-person majority; its
+explainer and novelty verdicts are recorded in the note, and a `derivative` or `no-explainer`
+finding must be addressed in the decision and can send a disagreement to the adjudicator.
 
 The shared workflow is
 [`.agents/skills/algorithm-research/SKILL.md`](../.agents/skills/algorithm-research/SKILL.md).

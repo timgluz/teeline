@@ -210,7 +210,12 @@ Reasons:
 ## Second review: educational and academic
 
 A second independent review (Gemini Hydrogen) looked at educational value and academic
-quality. It kept the hold and tightened the unblock.
+quality. It kept the hold and tightened the unblock. This was the first application of the new
+`algorithm-education-reviewer` role.
+
+- **Explainer verdict:** `explainer-later`.
+- **Novelty verdict:** `marginal`. The reference structure is distinct, but the candidate
+  lists, two-level tree, and outer tabu are borrowed, and independent adoption is near zero.
 
 **Educational value: medium.** The real lesson is the stem-and-cycle reference structure:
 a connected unicyclic graph with a degree-3 root and two trial closures at every depth. It is
@@ -250,8 +255,9 @@ repaired `lk` in the B3 control does.
 - **Prototyper:** `decline`, on `vns` dominance and implementation cost. Dissent recorded.
 - **Reviewer:** `hold`, with the `lk` structural weakness, the missing B3 control, the
   saved-log mismatch, and the best-of-depth selection as the decisive findings.
-- **Second review (Gemini Hydrogen):** `hold`; educational value medium, academic 6.0/10
-  overall and 4.0/10 empirical; recommended fixing `lk.tsx` before any S&C explainer.
+- **Education reviewer (Gemini Hydrogen):** advisory `hold`; explainer `explainer-later`,
+  novelty `marginal`; educational value medium, academic 6.0/10 overall and 4.0/10 empirical;
+  recommended fixing `lk.tsx` before any S&C explainer.
 - **Consensus:** `hold` (2 of 3). No Fable adjudication was needed.
 - **Issue:** [#897](https://github.com/timgluz/teeline/issues/897).
 
