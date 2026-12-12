@@ -40,8 +40,9 @@ evidence, not implementation. You do not edit the repository.
 3. **Keep it out of the repo.** Put the prototype under
    `/tmp/opencode/research/<algorithm>/` and record the path. Do not modify `src/`,
    `teeline-wasm/`, `teeline-api/`, `teeline-cli/`, or the benchmark files.
-4. **Measure the bar.** Run the real instances and the baselines from the acceptance bar.
-   Report tour cost, gap to a known optimum or to the baseline, runtime, and determinism.
+4. **Measure the bar under a hard timeout.** Run the real instances and the baselines from the
+   acceptance bar under an explicit timeout sized from it. Report tour cost, gap to a known
+   optimum or to the baseline, runtime, exit status, and determinism.
 5. **Break it on purpose.** Include disconnected graphs, duplicate points, outliers, and
    tiny `n`. Report whether the output stays valid or fails.
 6. **State the limits.** Say which part of the prototype is not the production algorithm and
@@ -66,6 +67,8 @@ evidence, not implementation. You do not edit the repository.
 ## Constraints
 
 - No production code and no repo edits.
+- Wrap every run in an explicit timeout and log the command and exit status. Never launch an
+  unbounded baseline or instance run.
 - Never invent a number or run a benchmark against a different instance than the one named.
 - Report the losses as clearly as the wins. A table that only shows the good instances is
   not evidence.

@@ -106,6 +106,9 @@ Rules:
   `teeline-cli/`, or the benchmark files.
 - Put throwaway code under `/tmp/opencode/research/<algorithm>/` and record the path.
 - Measure against the acceptance bar on real instances, not on residuals alone.
+- Run every prototype and baseline under an explicit timeout sized from the acceptance bar,
+  and record the command and exit status. Report an expired run as a timeout, not a slow
+  result (lesson 30).
 - Include the degenerate cases (disconnected, duplicate points, outliers, tiny n) and a
   determinism check.
 - Report numbers, not predictions. The evidence pack is a table plus the method and limits.

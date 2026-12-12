@@ -349,3 +349,17 @@ change one property at a time, and measure the baseline's own bound and per-node
 its wall time. A control that changes symmetry and metric structure together, or a failure
 attributed to "the bound" without comparing the baseline's bound, records the wrong cause even
 when the verdict is right.
+
+## 30. Run every prototype and benchmark under an explicit timeout
+
+The stem-and-cycle reference sweep launched `lk --n_nearest 10` on `dsj1000` without a hard
+timeout. The run took 941.8 s, more than three times the 300 s local budget, and the next
+reference run was on track to do the same. Without a timeout the session could not tell a slow
+run from a hung one, and the only way to stop it was to kill a process that might have been
+producing evidence. Lesson 27 says a timeout needs its own recorded run; this is the other
+half: a run needs a timeout before it can become a recorded timeout.
+
+**Rule:** wrap every prototype, baseline, and benchmark invocation in an explicit timeout
+sized from the acceptance bar, and log the command and exit status. Report an expired run as a
+timeout, not as a slow result or a skip. Never launch an unbounded reference run on `dsj1000`
+or any instance whose budget is unknown.
