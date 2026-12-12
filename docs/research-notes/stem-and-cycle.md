@@ -22,6 +22,11 @@ The literature audit corrected three claims before the prototype:
 - Gamboa, Rego and Glover (2006) compared a P-SEC variant against classical and chained LK
   implementations with two-level trees and 12-quadrant plus Delaunay candidates. That is not
   a like-for-like comparison with a flat-array Rust solver.
+- The second review added the independent DIMACS Challenge check. Johnson and McGeoch (2002)
+  found `SCLK-B` close to basic `LK-JM` in quality but not better in win rate and 4x to 1300x
+  slower; single-trial `LKH-1` (`Helsgaun.d`) beat `SCLK-B.d` on 66 of 73 shared instances.
+  Rego and Glover (2010) is the journal version of Glover and Rego (2006, 4OR), not an
+  independent replication.
 
 ## Acceptance bar
 
@@ -145,6 +150,10 @@ Other gaps:
 - The evidence bundle includes `regenerate.sh`, which reruns the current binary with an
   explicit timeout on every command. The committed logs are kept as the historical record,
   not silently replaced.
+- The prototype is a greedy, non-backtracking variant. It picks one best-gain ejection per
+  level, restarts from the root on every improvement, and allocates two `n`-vectors per
+  recursion level. It is not full P-SEC with re-routing, backtracking, or tabu, so its
+  quality is a preliminary reading rather than the full P-SEC result.
 
 ## Decision and reasons
 
@@ -175,15 +184,21 @@ Reasons:
 6. The teaching value is real. Ejection chains, reference structures, and the stem-and-cycle
    neighbourhood are not in the repo, and the literature pedigree is strong. That is why this
    is a hold, not a decline.
+7. The second review found the academic record weaker than the row implies. The independent
+   DIMACS evaluation did not show an advantage over basic LK, the 70% claim compares against
+   pre-LKH-2/3 LK variants, and no reference C/C++ code was released. This supports hold, not
+   accept, and keeps the bar on a repaired `lk` rather than on the literature.
 
 ## Reusable findings
 
 - P-SEC is implementable with flat arrays, dense positions, and a candidate list. The
   two-level tree is an optimisation, not a requirement at `n = 1000`: the prototype reaches
   about 25 s at `L = 25` and 0.95% on `dsj1000`.
-- The shipped `lk_pass` is not a fair equal-sibling baseline. It uses Regime A only, and an
-  invalid first close discards the orientation. This is the first thing the `improve-lk`
-  control must fix.
+- The shipped `lk_pass` is not a fair equal-sibling baseline. `find_lk_chain` uses
+  `t_break = next[t_next]` for both `t2 = next[t1]` and `t2 = prev[t1]`; for the `next`
+  orientation the depth-1 close creates a disconnected subtour and the chain is discarded.
+  Using `prev[t_next]` for that orientation and continuing the DFS is the first thing the
+  `improve-lk` control must fix.
 - P-SEC makes a poor polish step. Starting from `2opt` is worse than starting from `nn` on
   `a280` and `dsj1000`; the search benefits from a long improvement trajectory.
 - Candidate-list tie-breaking differs at the k boundary on CEIL_2D and EXPLICIT instances.
@@ -192,6 +207,42 @@ Reasons:
   theoretical or use two-level trees and Delaunay candidates. They do not transfer directly
   to a flat-array Rust solver.
 
+## Second review: educational and academic
+
+A second independent review (Gemini Hydrogen) looked at educational value and academic
+quality. It kept the hold and tightened the unblock.
+
+**Educational value: medium.** The real lesson is the stem-and-cycle reference structure:
+a connected unicyclic graph with a degree-3 root and two trial closures at every depth. It is
+distinct from the existing `two-opt`, `three-opt`, `or-opt`, `eax`, and `popmusic` explainers,
+but the visual payoff is medium because it sits close to the single-tour edge-exchange
+family. The best concept is "The Lollipop Walk": leave tour space into a cycle-plus-stem,
+walk the tip, and close two trial tours at each level. The explainer is deferred until B3
+resolves. If S&C is declined, do not add an `EXPLAINER_SOLVERS` page; the higher priority is
+fixing `teeline-web/src/explainers/lk.tsx`, which currently animates plain 2-opt and
+double-bridge ILS rather than LK alternating paths.
+
+**Academic quality: 6.0/10 overall, 4.0/10 empirical.** Upvotes: peer-reviewed venues, a
+formal containment theorem for unpruned single-alternating-cycle moves, a unified local-search
+abstraction, and a deterministic core. Downvotes, ranked:
+
+1. The independent DIMACS Challenge evaluation did not show an advantage over basic LK, and
+   single-trial `LKH-1` beat the authors' `SCLK-B` on 66 of 73 shared instances.
+2. The 67-TSPLIB and 70% claims compare against pre-LKH-2/3 LK variants, are partly paywalled,
+   and have no open-source reference code.
+3. The "strictly contains LK" theorem is about unpruned move classes, not about the heuristic
+   either implementation actually explores.
+4. Adoption outside the inventing group is near zero; practice standardized on LKH-3,
+   Concorde, and EAX.
+5. Reversal-heavy moves force either `Theta(n)` cost or a complex two-level tree.
+6. Quality is sensitive to depth, candidate lists, re-routing limits, and seed choice. The
+   prototype is worse from `2opt` than from `nn` on `a280` and `dsj1000`.
+7. Rego and Glover (2010) duplicates Glover and Rego (2006, 4OR), and the P-SEC/F-SEC
+   terminology obscures a straightforward unicyclic graph rule.
+
+The bottom line is that the literature alone does not justify a solver. Only a win over a
+repaired `lk` in the B3 control does.
+
 ## Review trail
 
 - **Scout:** recommended `prototype` (B4 then B1, with B3 as the control); final vote `hold`
@@ -199,6 +250,8 @@ Reasons:
 - **Prototyper:** `decline`, on `vns` dominance and implementation cost. Dissent recorded.
 - **Reviewer:** `hold`, with the `lk` structural weakness, the missing B3 control, the
   saved-log mismatch, and the best-of-depth selection as the decisive findings.
+- **Second review (Gemini Hydrogen):** `hold`; educational value medium, academic 6.0/10
+  overall and 4.0/10 empirical; recommended fixing `lk.tsx` before any S&C explainer.
 - **Consensus:** `hold` (2 of 3). No Fable adjudication was needed.
 - **Issue:** [#897](https://github.com/timgluz/teeline/issues/897).
 
@@ -209,8 +262,9 @@ start from `nn`, and compare against P-SEC at a pre-declared `L = 25`:
 
 1. Zero code: `lk --epochs 0 --max_depth 10` and `--max_depth 25`, plus the ILS variants at
    those depths.
-2. Fixed `lk_pass`: continue the DFS after an invalid close, or try both `t_break`
-   orientations (Regime B), at depth 5 and at matched depth.
+2. Fixed `lk_pass`: use `prev[t_next]` when `t2 = next[t1]` and `next[t_next]` for the
+   other orientation, continue the DFS after an invalid close, or try both orientations;
+   measure at depth 5 and at matched depth.
 3. `improve-lk`: add or-opt to `lk`'s local search.
 
 Use five seeds and equal per-seed wall for the ILS arms. On at least 2 of 3 unsaturated
