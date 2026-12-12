@@ -36,8 +36,8 @@ evidence for and against each one.
    condition is met. If it is implemented or on hold, say why the session is still useful.
 2. **Frame the question.** One sentence: what decision are we trying to make, and why now?
 3. **Write the acceptance bar before the prototype.** Name the baselines, the instances, the
-   required quality, the runtime ceiling, and the determinism requirement. State what would
-   falsify the idea.
+   required quality, the runtime ceiling, the hard timeout for each run, and the determinism
+   requirement. State what would falsify the idea.
 4. **Build the research tree.** Two to four branches, each with a hypothesis, the approach,
    expected quality against the bar, cost, the cheapest falsifier, and a status
    (`unexplored`, `analytical-prune`, `prototype-prune`, `promising`, `settled`). Prune

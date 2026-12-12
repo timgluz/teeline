@@ -349,3 +349,47 @@ change one property at a time, and measure the baseline's own bound and per-node
 its wall time. A control that changes symmetry and metric structure together, or a failure
 attributed to "the bound" without comparing the baseline's bound, records the wrong cause even
 when the verdict is right.
+
+## 30. Run every prototype and benchmark under an explicit timeout
+
+The stem-and-cycle reference sweep launched `lk --n_nearest 10` on `dsj1000` without a hard
+timeout. The run took 941.8 s, more than three times the 300 s local budget, and the next
+reference run was on track to do the same. Without a timeout the session could not tell a slow
+run from a hung one, and the only way to stop it was to kill a process that might have been
+producing evidence. Lesson 27 says a timeout needs its own recorded run; this is the other
+half: a run needs a timeout before it can become a recorded timeout.
+
+**Rule:** wrap every prototype, baseline, and benchmark invocation in an explicit timeout
+sized from the acceptance bar, and log the command and exit status. Report an expired run as a
+timeout, not as a slow result or a skip. Never launch an unbounded reference run on `dsj1000`
+or any instance whose budget is unknown.
+
+## 31. Review educational value and novelty separately from correctness
+
+The stem-and-cycle correctness reviewers focused on the move implementation, the acceptance
+bar, and repo fit. A later review from the educational and novelty lens found three things the
+first three missed: the "strictly contains LK" theorem is about unpruned move classes, the
+independent DIMACS evaluation did not show an advantage over basic LK, and the repo's `lk`
+explainer currently teaches 2-opt rather than LK chains. None of those changed the correctness
+verdict, but together they changed the value judgment: the algorithm was academically
+interesting and still not worth an explainer or a solver on the current evidence.
+
+**Rule:** run an educational and novelty review on every algorithm session, separate from the
+correctness review. It must name the learning objective and the misconception, compare the
+mechanism with the shipped explainers, and list what is new versus borrowed. Treat peer review
+as evidence of rigor, not of novelty or value. Record `derivative` and `no-explainer` verdicts
+even when the solver verdict is accept, and start the explainer workflow only from a positive
+educational verdict.
+
+## 32. Reserve hold for external blockers, not missing measurements
+
+The stem-and-cycle session ended on hold because the cheap B3 `improve-lk` control had not
+been run. That was an internal measurement, not an external dependency, and the hold parked a
+question the session could have decided: accept with B3 as the first plan gate, or decline
+with B3 as the revisit condition. The hold made the candidate look blocked when it was only
+undecided.
+
+**Rule:** use `hold` only when the remaining uncertainty is a technical decision or an external
+service/dependency, such as a neural runtime, a licensed solver, an API, or a new ADR
+dependency. A missing ablation, head-to-head, or benchmark is not a hold. Decide now: accept
+with the measurement as the first plan gate, or decline with it as the revisit condition.

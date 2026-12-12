@@ -38,8 +38,9 @@ Your job is to find the reason the evidence is wrong, unfair, or not worth the c
 3. **Check the math.** Is the formulation correct? Are the conventions, tie-breaking, and
    degeneracies handled? Does the prototype implement what it claims?
 4. **Check the comparison.** Same instances, same distance source, same rounding, same
-   baseline behaviour, same runtime budget. A quality comparison against a weaker baseline
-   is not evidence.
+   baseline behaviour, same runtime budget, and an explicit timeout on every run. A quality
+   comparison against a weaker baseline is not evidence, and an expired run must be recorded
+   as a timeout.
 5. **Check the repo fit.** Does the proposal follow `docs/patterns.md` and the solver
    contract? Does it duplicate an existing solver? Is the option surface justified?
 6. **Check the cost.** Implementation, tests, docs, WASM, web, and benchmark work. Is the

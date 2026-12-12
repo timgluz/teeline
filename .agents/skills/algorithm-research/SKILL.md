@@ -25,6 +25,8 @@ algorithm-prototyper   DeepSeek   cheapest end-to-end prototype + measured compa
         ↓
 algorithm-reviewer     Opus       independent correctness/fairness/repo-fit review
         ↓
+algorithm-education-reviewer Gemini educational value, explainer, novelty/value-add
+        ↓
 majority of the three  accept | hold | decline
         ↓ deadlock only
 algorithm-adjudicator  Fable 5.2  final decision
@@ -106,6 +108,9 @@ Rules:
   `teeline-cli/`, or the benchmark files.
 - Put throwaway code under `/tmp/opencode/research/<algorithm>/` and record the path.
 - Measure against the acceptance bar on real instances, not on residuals alone.
+- Run every prototype and baseline under an explicit timeout sized from the acceptance bar,
+  and record the command and exit status. Report an expired run as a timeout, not a slow
+  result (lesson 30).
 - Include the degenerate cases (disconnected, duplicate points, outliers, tiny n) and a
   determinism check.
 - Report numbers, not predictions. The evidence pack is a table plus the method and limits.
@@ -117,15 +122,44 @@ and the cost/benefit. It also checks the tree: every branch has a falsifier and 
 no promising branch was pruned without evidence. It does not edit files. It returns
 `accept`, `hold`, or `decline` with ranked findings.
 
+## Phase 4b: educational and novelty review
+
+The `algorithm-education-reviewer` runs after the correctness review and before consensus. It
+answers two separate questions the correctness reviewer does not cover:
+
+1. **Is this worth teaching?** Name the learning objective, the misconception it corrects, the
+   "aha", and 2 to 4 explainer concepts. Compare the mechanism with the shipped explainers,
+   not with a generic TSP lesson. Say whether an explainer should be built now, later, or not
+   at all, and whether it makes sense while the solver is on hold or declined.
+2. **Is this genuinely new?** Separate the new move grammar, reference structure, acceptance
+   rule, or construction from the borrowed candidate lists, data structures, perturbations,
+   and metaheuristic wrappers. Check independent adoption, open code, modern baselines, and
+   the value over the shipped solver it would join. A peer-reviewed paper is not proof of
+   novelty or value.
+
+The education reviewer is advisory. It returns an explainer verdict (`explainer-now`,
+`explainer-later`, `no-explainer`), a novelty verdict (`distinct`, `marginal`, `derivative`),
+and a recommendation from its lens. It does not vote in the three-person majority. Its review
+is recorded in the note, and a `derivative` or `no-explainer` finding must be addressed in the
+decision.
+
 ## Phase 5: consensus
 
-The scout, prototyper, and reviewer each return a verdict with reasons.
+The scout, prototyper, and reviewer each return a verdict with reasons. The education reviewer
+adds an advisory verdict but is not a fourth vote. If its novelty verdict is `derivative` and
+the correctness reviewer disagrees, the orchestrator may send that question to the
+adjudicator; the three-person majority still decides the solver verdict.
 
 - **Majority wins.** If two of the three return the same verdict, that is the decision, even
   when the third disagrees. Record the dissent in the note.
 - **Deadlock goes to Fable.** If all three differ, or no two agree, `algorithm-adjudicator`
   reads the evidence pack and the dissents and gives the final decision. Its reasoning is
   recorded with the note.
+- **Hold is a dependency gate.** Do not use `hold` for a missing measurement, ablation, or
+  benchmark. If the only gap is internal evidence, choose `accept` with the measurement as the
+  first plan gate, or `decline` with it as the revisit condition. Reserve `hold` for an
+  external service/dependency (model runtime, license, API, new ADR dependency) or a technical
+  decision that cannot be made in the session.
 
 Fable is the adjudicator, not a routine reviewer. Do not invoke it when a majority exists.
 
@@ -137,7 +171,10 @@ The session is incomplete without a note. Write or update
 - the question and the candidate;
 - the research tree, with every branch, its status, and the pruning reason;
 - the evidence, including the prototype numbers and the script path;
-- the decision and the reasons (quality, cost, repo fit);
+- the decision and the reasons (quality, cost, repo fit), with the revisit condition for a
+  decline or the external blocker for a hold;
+- the educational and novelty review: explainer verdict, learning objective, comparison with
+  shipped explainers, novelty verdict, and what is new versus borrowed;
 - the reusable findings (for example, a correct eigensolver primitive);
 - the review trail and any dissent.
 
@@ -149,8 +186,8 @@ Also, in the same session:
   | Verdict | `state` | What the row records |
   | --- | --- | --- |
   | `accept` | `accepted` | The implementation-plan path and the measured bar |
-  | `hold` | `hold` | The unblock condition and the note link |
-  | `decline` | `declined` | The measured reason and the note link |
+  | `hold` | `hold` | The external dependency or technical decision that blocks it, and the note link |
+  | `decline` | `declined` | The measured reason, the revisit condition, and the note link |
 
   Do not leave the row at its previous state. `implemented` is set only after the solver
   ships, not by the research workshop.
@@ -195,7 +232,11 @@ record. A `hold` records the unblock condition and stops.
 - [ ] The prototype measured real instances against the baselines.
 - [ ] Degenerate cases and determinism were checked.
 - [ ] The reviewer verdict is recorded.
+- [ ] The educational and novelty review is recorded, with an explainer verdict and a
+      novelty verdict.
 - [ ] The consensus or the Fable adjudication is recorded, with dissent.
+- [ ] Any `hold` names an external dependency or technical decision; no hold is used for a
+      missing internal measurement.
 - [ ] `docs/research-notes/<algorithm>.md` exists and follows the template.
 - [ ] On `accept`, `docs/research-notes/plans/<algorithm>.md` exists and follows the plan
       sections above.
