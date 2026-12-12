@@ -363,6 +363,11 @@ fn test_solve_variable_neighborhood_search_returns_a_valid_tour() {
 }
 
 #[test]
+fn test_solve_softassign_returns_a_valid_tour() {
+    run_solver("softassign")
+}
+
+#[test]
 fn test_space_filling_curve_alias() {
     run_solver("hilbert")
 }
@@ -526,7 +531,7 @@ EOF\n";
 #[test]
 fn test_list_algorithms_returns_all_solvers() {
     let algorithms = run_list_algorithms();
-    assert_eq!(algorithms.len(), 28, "expected 28 solvers");
+    assert_eq!(algorithms.len(), 29, "expected 29 solvers");
     let ids: Vec<&str> = algorithms.iter().map(|a| a.id.as_str()).collect();
     for expected_id in &[
         "aco",
@@ -557,6 +562,7 @@ fn test_list_algorithms_returns_all_solvers() {
         "eax",
         "ins",
         "popmusic",
+        "softassign",
     ] {
         assert!(
             ids.contains(expected_id),
@@ -807,6 +813,7 @@ fn test_list_algorithms_kind_fields_present() {
         "exact",
         "constructive",
         "local-search",
+        "relaxation",
         "metaheuristic",
         "utility",
     ];

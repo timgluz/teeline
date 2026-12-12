@@ -86,6 +86,7 @@ describe('solver-index vs nav-data', () => {
       Exact: 'exact',
       Constructive: 'constructive',
       'Local search': 'local',
+      Relaxation: 'relaxation',
       Metaheuristic: 'meta',
     }
     for (const group of SOLVER_GROUPS) {

@@ -24,7 +24,7 @@ force on 32 random matrices. Successor form at the default schedule `(16,20)`:
 
 | instance | `nn` | softassign | gap vs optimum | probe time |
 | --- | ---: | ---: | ---: | ---: |
-| berlin52 | 8,980 | 8,775 | 13.7% | 0.02 s |
+| berlin52 | 8,980 | 8,775 | 16.3% | 0.02 s |
 | kroA100 | 27,807 | 23,953 | 12.6% | 0.05 s |
 | a280 | 3,157 | 3,080 | 19.4% | 0.37 s |
 | dsj1000 | 24,630,960 | 21,737,516 | 16.5% | 8.5 s |
@@ -35,17 +35,19 @@ Determinism was measured: two runs per instance produce identical tour hashes.
 
 The solver is the successor-form softassign, in six stages:
 
-1. **Dense cost matrix.** Build `f32` distances from `DistanceSource` for all pairs, with a
-   `1e9` self-loop penalty so the assignment problem cannot return the identity permutation.
+1. **Dense cost matrix.** Build `f32` distances from `DistanceSource` for all pairs, excluding
+   self-loops from the Sinkhorn normalization so the assignment problem cannot return the
+   identity permutation.
 2. **Sinkhorn potentials.** `M_ij = exp((u_i + v_j - C_ij) / tau)`, updated in log space as
    `u_i = -tau * logsumexp_j((v_j - C_ij) / tau)` and symmetrically for `v_j`.
 3. **Annealing.** Geometric cooling from `cmax / 2` to `cmax / 10000` over `tau_steps`, with
    `sinkhorn_sweeps` row and column normalizations per temperature.
 4. **Rounding.** Solve the assignment problem on `-M` with the in-repo Hungarian. This is
    exact, unlike greedy rounding, which can leave a row with no free column.
-5. **Patching.** Apply the cheapest 2-opt exchange that merges two subtours, repeatedly, until
-   one cycle remains. Ties break on the lowest city id.
-6. **Report.** Send `PathUpdate` after the initial tour and after each merge, then `Done`.
+5. **Patching.** Apply the cheapest successor-swap exchange that merges two subtours, repeatedly,
+   until one cycle remains. Ties resolve in cycle order starting from the lowest city id.
+6. **Report.** Send `PathUpdate` for the input order, batch merge snapshots, send the final tour,
+   then `Done`.
 
 **Complexity.** `O(tau_steps * sweeps * n^2)` for Sinkhorn, `O(n^3)` for the rounding,
 `O(merges * n^2)` for the patching. On `dsj1000` that measured 8.5 s.
@@ -62,6 +64,17 @@ solver takes no `--seed` and ignores `HeuristicOptions::seed`.
 
 Both are exposed because the schedule is the algorithm's only knob and the explainer animates
 it. `(16,20)` was the best of five measured schedules on three of four instances.
+
+> **Implementation note (2026-12-12):** the research note writes the schedule as
+> `(sweeps, tau_steps) = (16, 20)`. The option table above transposed the labels. The implemented
+> defaults are `tau_steps = 20` and `sinkhorn_sweeps = 16`, which reproduce the measured probe.
+> The berlin52 gap above was also corrected from 13.7% to 16.3% (8,775 against 7,542); the
+> decision and the 5%-35% band are unchanged. The implementation excludes self-loops from the
+> Sinkhorn normalization instead of carrying the probe's fixed `1e9` penalty, which can become
+> cheaper than a real edge on very large coordinates. The measured tours are unchanged for the
+> three instances where the probe's penalty underflowed. dsj1000 is 21,596,056, 0.65% better than
+> the probe's 21,737,516; that difference is consistent with the repo's `f32` distances versus
+> the probe's `f64` on a near-tied cover, not with the self-loop change.
 
 **Capacity.** The dense matrix is `n^2` `f32`, so the solver refuses more than
 `SOFTASSIGN_MAX_CITIES = 4096` cities (64 MB) with the same kind of message the exact solvers

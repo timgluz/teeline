@@ -12,6 +12,7 @@ runs = 5
 exact = 60
 local = 300
 meta = 300
+relaxation = 300
 constructive = 30
 utility = 60
 
@@ -20,6 +21,7 @@ exact = []
 constructive = []
 local = ["all"]
 meta = []
+relaxation = []
 utility = []
 
 [instances]

@@ -1,4 +1,5 @@
 pub mod ant_colony;
+pub(crate) mod assignment;
 pub mod bellman_karp;
 pub mod branch_bound;
 pub(crate) mod budget;
@@ -46,6 +47,7 @@ pub mod route;
 pub mod savings;
 pub use memetic_eax::{EaxStrategy, MemeticEaxOptions};
 pub mod simulated_annealing;
+pub mod softassign;
 pub mod som;
 pub mod space_filling_curve;
 pub use space_filling_curve::{AspectScaling, SfcCurveType, SfcOptions, TieBreaker};
@@ -106,6 +108,7 @@ pub enum Solvers {
     Popmusic,
     RandomShuffle,
     SimulatedAnnealing,
+    Softassign,
     KohonenSom,
     StochasticHill,
     TabuSearch,
@@ -161,6 +164,9 @@ impl Solvers {
             "shuffle",
             "simulated_annealing",
             "sa",
+            "softassign",
+            "sinkhorn",
+            "soft-assign",
             "som",
             "kohonen",
             "kohonen_som",
@@ -504,6 +510,13 @@ impl Solvers {
                 kind: SolverKind::Heuristic,
             },
             SolverMeta {
+                name: "softassign",
+                // The canonical name is already short; `sinkhorn` and `soft-assign` resolve
+                // through `FromStr` but are not the advertised alias.
+                alias: None,
+                kind: SolverKind::Heuristic,
+            },
+            SolverMeta {
                 name: "genetic_algorithm",
                 alias: Some("ga"),
                 kind: SolverKind::Heuristic,
@@ -616,7 +629,7 @@ pub struct SolverInfo {
     pub exact: bool,
 }
 
-static SOLVER_LIST: [SolverInfo; 28] = [
+static SOLVER_LIST: [SolverInfo; 29] = [
     SolverInfo {
         name: "Ant Colony",
         alias: "aco",
@@ -735,6 +748,16 @@ static SOLVER_LIST: [SolverInfo; 28] = [
         category: "Metaheuristic",
         desc: "Accepts worse moves with decreasing probability to escape local optima.",
         complexity: "O(epochs \u{00b7} n)",
+        has_options: true,
+        exact: false,
+    },
+    SolverInfo {
+        name: "Softassign",
+        alias: "softassign",
+        category: "Relaxation",
+        desc: "Anneals a Sinkhorn relaxation of the permutation matrix, rounds it to a cycle \
+               cover with an exact assignment, and patches the subtours into one tour.",
+        complexity: "O(tau_steps \u{00b7} sweeps \u{00b7} n\u{00b2}) + O(n\u{00b3})",
         has_options: true,
         exact: false,
     },
@@ -914,6 +937,7 @@ impl FromStr for Solvers {
             "popmusic" | "pop-music" => Ok(Solvers::Popmusic),
             "shuffle" | "random_shuffle" => Ok(Solvers::RandomShuffle),
             "sa" | "simulated_annealing" => Ok(Solvers::SimulatedAnnealing),
+            "softassign" | "sinkhorn" | "soft-assign" => Ok(Solvers::Softassign),
             "som" | "kohonen" | "kohonen_som" => Ok(Solvers::KohonenSom),
             "stochastic_hill" => Ok(Solvers::StochasticHill),
             "tabu" | "tabu_search" => Ok(Solvers::TabuSearch),
@@ -1916,6 +1940,77 @@ impl VnsOptions {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct SoftassignOptions {
+    /// Number of geometric cooling steps from `cmax / 2` to `cmax / 10000`.
+    pub tau_steps: usize,
+    /// Row and column normalizations per temperature.
+    pub sinkhorn_sweeps: usize,
+}
+
+impl Default for SoftassignOptions {
+    fn default() -> Self {
+        SoftassignOptions {
+            // The research note writes the schedule as `(sweeps, tau_steps) = (16, 20)`.
+            // The solver is deterministic, so these are the only knobs a caller can turn.
+            tau_steps: 20,
+            sinkhorn_sweeps: 16,
+        }
+    }
+}
+
+impl SoftassignOptions {
+    pub fn validate(&self) -> Result<(), String> {
+        if self.tau_steps == 0 {
+            return Err(
+                "tau_steps must be at least 1; the cooling schedule would be empty".to_string(),
+            );
+        }
+        if self.sinkhorn_sweeps == 0 {
+            return Err(
+                "sinkhorn_sweeps must be at least 1; the relaxation would never normalize"
+                    .to_string(),
+            );
+        }
+        Ok(())
+    }
+
+    pub fn from_toml(table: &toml::Table) -> Result<Self, String> {
+        let mut opts = SoftassignOptions::default();
+        for (k, v) in table.iter() {
+            match k.as_str() {
+                "tau_steps" => opts.tau_steps = parse_nonneg_usize(v, "tau_steps")?,
+                "sinkhorn_sweeps" => {
+                    opts.sinkhorn_sweeps = parse_nonneg_usize(v, "sinkhorn_sweeps")?;
+                }
+                other => {
+                    return Err(format!(
+                        "config: unknown field `{other}` in [softassign] — valid: tau_steps, sinkhorn_sweeps"
+                    ));
+                }
+            }
+        }
+        opts.validate()?;
+        Ok(opts)
+    }
+
+    pub fn from_cli(args: &clap::ArgMatches) -> Result<Self, String> {
+        let mut opts = SoftassignOptions::default();
+        if let Some(v) = args.get_one::<String>("tau_steps") {
+            opts.tau_steps = v
+                .parse()
+                .map_err(|_| format!("--tau_steps: invalid integer `{v}`"))?;
+        }
+        if let Some(v) = args.get_one::<String>("sinkhorn_sweeps") {
+            opts.sinkhorn_sweeps = v
+                .parse()
+                .map_err(|_| format!("--sinkhorn_sweeps: invalid integer `{v}`"))?;
+        }
+        opts.validate()?;
+        Ok(opts)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct TabuOptions {
     pub heuristic: HeuristicOptions,
     /// Wall-clock safety stop in seconds. `0` disables the deadline.
@@ -2458,6 +2553,7 @@ impl SOMOptions {
 #[derive(Clone, Debug, Default)]
 pub struct AppOptions {
     pub sa: Option<SAOptions>,
+    pub softassign: Option<SoftassignOptions>,
     pub ga: Option<GAOptions>,
     pub cs: Option<CSOptions>,
     pub fpa: Option<FPAOptions>,
@@ -2576,6 +2672,17 @@ pub(crate) fn preflight_solver_size(
             ));
         }
     }
+    if matches!(solver, Solvers::Softassign)
+        && problem.cities.len() > softassign::SOFTASSIGN_MAX_CITIES
+    {
+        return Err(format!(
+            "softassign is limited to {} cities (got {}); its dense f32 matrix needs 64 MiB \
+             and the f64 rounding buffer another 128 MiB (about 192 MiB before the problem's \
+             distance source), so use a smaller instance or a sparse solver",
+            softassign::SOFTASSIGN_MAX_CITIES,
+            problem.cities.len()
+        ));
+    }
     Ok(())
 }
 
@@ -2664,6 +2771,11 @@ pub fn solve_with_context(
             let sa = opts.sa.as_ref().cloned().unwrap_or_default();
             sa.validate()?;
             simulated_annealing::solve(problem, &sa, tx, init_tour).0
+        }
+        Solvers::Softassign => {
+            let softassign = opts.softassign.as_ref().cloned().unwrap_or_default();
+            softassign.validate()?;
+            softassign::solve(problem, &softassign, tx, init_tour)
         }
         Solvers::StochasticHill => stochastic_hill::solve(problem, &h, tx, init_tour),
         Solvers::TabuSearch => {
@@ -2979,6 +3091,7 @@ mod tests {
             aco: None,
             gls: None,
             vns: None,
+            softassign: None,
             tabu: None,
             heuristic: None,
         };
@@ -3467,6 +3580,100 @@ mod tests {
         assert!(!Solvers::RandomShuffle.auto_expand_with_shuffle());
         assert!(!Solvers::MemeticEax.auto_expand_with_shuffle());
         assert!(!Solvers::Popmusic.auto_expand_with_shuffle());
+    }
+
+    #[test]
+    fn softassign_is_constructive_not_auto_expanded() {
+        assert!(!Solvers::Softassign.auto_expand_with_nn());
+        assert!(!Solvers::Softassign.auto_expand_with_shuffle());
+    }
+
+    #[test]
+    fn softassign_aliases_resolve() {
+        use std::str::FromStr;
+        for alias in ["softassign", "sinkhorn", "soft-assign"] {
+            assert_eq!(Solvers::from_str(alias).unwrap(), Solvers::Softassign);
+        }
+    }
+
+    #[test]
+    fn softassign_options_default_is_valid() {
+        let opts = SoftassignOptions::default();
+        assert_eq!(opts.tau_steps, 20);
+        assert_eq!(opts.sinkhorn_sweeps, 16);
+        opts.validate().expect("default options must be valid");
+    }
+
+    #[test]
+    fn softassign_options_reject_zero_values() {
+        assert!(
+            SoftassignOptions {
+                tau_steps: 0,
+                ..SoftassignOptions::default()
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            SoftassignOptions {
+                sinkhorn_sweeps: 0,
+                ..SoftassignOptions::default()
+            }
+            .validate()
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn softassign_options_from_toml_parses_both_fields() {
+        let t: toml::Table = toml::from_str("tau_steps=4\nsinkhorn_sweeps=10").unwrap();
+        let opts = SoftassignOptions::from_toml(&t).unwrap();
+        assert_eq!(opts.tau_steps, 4);
+        assert_eq!(opts.sinkhorn_sweeps, 10);
+    }
+
+    #[test]
+    fn softassign_options_from_cli_keeps_defaults() {
+        use clap::{Arg, ArgAction, Command};
+        let cmd = Command::new("t")
+            .arg(
+                Arg::new("tau_steps")
+                    .long("tau_steps")
+                    .action(ArgAction::Set),
+            )
+            .arg(
+                Arg::new("sinkhorn_sweeps")
+                    .long("sinkhorn_sweeps")
+                    .action(ArgAction::Set),
+            );
+        let args = cmd.get_matches_from(["t"]);
+        let opts = SoftassignOptions::from_cli(&args).unwrap();
+        assert_eq!(opts.tau_steps, 20);
+        assert_eq!(opts.sinkhorn_sweeps, 16);
+    }
+
+    #[test]
+    fn softassign_preflight_enforces_the_city_cap() {
+        let make_problem = |n: usize| {
+            let cities: Vec<KDPoint> = (0..n)
+                .map(|i| KDPoint::new_with_id(i, &[i as f32, 0.0]))
+                .collect();
+            let dm = OnTheFly::new(&cities, DistanceType::Euc2D).unwrap();
+            TspProblem::new(cities, dm)
+        };
+
+        let at_cap = make_problem(softassign::SOFTASSIGN_MAX_CITIES);
+        assert!(
+            preflight_solver_size(Solvers::Softassign, &at_cap, &AppOptions::default()).is_ok()
+        );
+
+        let above_cap = make_problem(softassign::SOFTASSIGN_MAX_CITIES + 1);
+        let err = preflight_solver_size(Solvers::Softassign, &above_cap, &AppOptions::default())
+            .expect_err("above-cap problem must be rejected");
+        assert!(
+            err.contains("64 MiB"),
+            "message must name the memory cost: {err}"
+        );
     }
 
     #[test]

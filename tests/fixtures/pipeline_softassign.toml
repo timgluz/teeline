@@ -1,0 +1,9 @@
+[[stage]]
+solver = "nn"
+
+[[stage]]
+solver = "softassign"
+
+[stage.softassign]
+tau_steps = 8
+sinkhorn_sweeps = 10

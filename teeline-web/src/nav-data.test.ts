@@ -29,8 +29,8 @@ describe('SOLVER_META', () => {
 })
 
 describe('SOLVER_GROUPS', () => {
-  it('contains exactly 4 groups', () => {
-    expect(SOLVER_GROUPS).toHaveLength(4)
+  it('contains exactly 5 groups', () => {
+    expect(SOLVER_GROUPS).toHaveLength(5)
   })
 
   it('every group has a non-empty label and ids', () => {

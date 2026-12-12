@@ -16,7 +16,7 @@
 import rawIndex from '../../../bench/solvers.json?raw'
 
 export type SolverFamily =
-  'exact' | 'constructive' | 'local' | 'meta' | 'utility'
+  'exact' | 'constructive' | 'local' | 'relaxation' | 'meta' | 'utility'
 
 export interface SolverIndexEntry {
   /** Algorithm doc id — also the `/algorithms/{id}/` route param and R2 shard name. */

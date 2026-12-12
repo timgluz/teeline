@@ -120,6 +120,11 @@ export const SOLVER_META: Record<string, SolverMeta> = {
     name: 'Variable Neighborhood Search',
     complexity: 'O(epochs · n · k)',
   },
+  softassign: {
+    id: 'softassign',
+    name: 'Softassign',
+    complexity: 'O(tau_steps · sweeps · n²) + O(n³)',
+  },
   savings: {
     id: 'savings',
     name: 'Savings',
@@ -153,6 +158,10 @@ export const SOLVER_GROUPS: SolverGroup[] = [
   {
     label: 'Local search',
     ids: ['2opt', '3opt', 'or_opt', 'stochastic_hill', 'lk'],
+  },
+  {
+    label: 'Relaxation',
+    ids: ['softassign'],
   },
   {
     label: 'Metaheuristic',

@@ -31,6 +31,7 @@ constructive = 30
 exact = 5
 local = 30
 meta = 1
+relaxation = 30
 utility = 30
 
 # Every family is named, even the ones this tier measures nowhere: silence about a family is
@@ -41,6 +42,7 @@ constructive = ["small"]
 exact = ["small"]
 local = []
 meta = ["big"]
+relaxation = []
 utility = []
 
 [instances]
@@ -172,6 +174,7 @@ constructive = 5
 exact = 5
 local = 5
 meta = 5
+relaxation = 5
 utility = 5
 
 [coverage]
@@ -179,6 +182,7 @@ constructive = []
 exact = ["small"]
 local = []
 meta = []
+relaxation = []
 utility = []
 
 [instances]
@@ -245,12 +249,14 @@ constructive = 5
 exact = 5
 local = 5
 meta = 5
+relaxation = 5
 utility = 5
 [coverage]
 constructive = ["small"]
 exact = []
 local = []
 meta = []
+relaxation = []
 utility = []
 [instances]
 no_such_instance = "small"
@@ -330,6 +336,36 @@ print("budgets agree")
 PY
     [ "$status" -eq 0 ]
     [[ "$output" == *"budgets agree"* ]]
+}
+
+@test "every committed tier names every solver family" {
+    # Adding a family to bench/solvers.json makes every unfiltered tier plan that family.
+    # A tier that omits it fails before running anything, even when its configs would
+    # exclude the solver, so the committed tiers must name every family explicitly.
+    run python3 - "$REPO_ROOT" <<'PY'
+import glob, json, sys, tomllib
+
+root = sys.argv[1]
+with open(f"{root}/bench/solvers.json") as f:
+    families = {solver["family"] for solver in json.load(f)["solvers"]}
+
+problems = []
+for path in sorted(glob.glob(f"{root}/bench/matrix/*.toml")):
+    with open(path, "rb") as f:
+        tier = tomllib.load(f)
+    coverage = set(tier.get("coverage", {}))
+    budgets = set(tier.get("budgets", {}))
+    for family in sorted(families - coverage):
+        problems.append(f"{path}: [coverage] is missing {family}")
+    for family in sorted(families - budgets):
+        problems.append(f"{path}: [budgets] is missing {family}")
+
+if problems:
+    sys.exit("\n".join(problems))
+print(f"all committed tiers name {len(families)} families")
+PY
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"all committed tiers name"* ]]
 }
 
 @test "every instance in the tier parses" {

@@ -24,7 +24,7 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 
 | algorithm_id | algo family | state | short description | references | comments |
 | --- | --- | --- | --- | --- | --- |
-| `softassign-sinkhorn` | relaxation | accepted | Successor-form softassign: Sinkhorn-anneal the doubly stochastic permutation matrix, round it to a cycle cover, then patch the subtours. | [Gold & Rangarajan 1996](https://proceedings.neurips.cc/paper_files/paper/1995/file/b1563a78ec59337587f6ab6397699afc-Paper.pdf), [Rangarajan et al. 1996](https://doi.org/10.1162/neco.1996.8.5.1041) | Accepted 2026-12-06 after probing both formulations with a brute-force-checked Hungarian. Education-oriented, and the weakest non-`nn` solver in the catalogue: beats `nn` on 4 of 4 at gaps of 13.7% / 12.6% / 19.4% / 16.5%, in 8.5 s on dsj1000. The published position-encoded form is declined: raw tours of 22,205 / 191,387 / 2,808 / 557,633,555. Implementation plan: [plans/softassign-sinkhorn.md](research-notes/plans/softassign-sinkhorn.md). Research: [research-notes/softassign-sinkhorn.md](research-notes/softassign-sinkhorn.md). |
+| `softassign-sinkhorn` | relaxation | accepted | Successor-form softassign: Sinkhorn-anneal the doubly stochastic permutation matrix, round it to a cycle cover, then patch the subtours. | [Gold & Rangarajan 1996](https://cise.ufl.edu/~anand/pdf/jannsub.pdf), [Rangarajan et al. 1996](https://doi.org/10.1162/neco.1996.8.5.1041) | Accepted 2026-12-06 after probing both formulations with a brute-force-checked Hungarian. Education-oriented, and the weakest non-`nn` solver in the catalogue: beats `nn` on 4 of 4 at gaps of 16.3% / 12.6% / 19.4% / 16.5%, in 8.5 s on dsj1000. The published position-encoded form is declined: raw tours of 22,205 / 191,387 / 2,808 / 557,633,555. Implementation plan: [plans/softassign-sinkhorn.md](research-notes/plans/softassign-sinkhorn.md). Research: [research-notes/softassign-sinkhorn.md](research-notes/softassign-sinkhorn.md). |
 
 ### Proposed
 
@@ -86,8 +86,8 @@ Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [dec
 - **`learned` is not an existing Teeline family.** Adding it requires a constitution/ADR
   update; the table lists it because the pretrained-model route is the only genuinely new
   family currently on the table.
-- **`relaxation`, `strategy` and `matheuristic` are candidate families**, not current site
-  categories. `decomposition` is now live (`popmusic`).
+- **`strategy` and `matheuristic` are candidate families**, not current site categories.
+  `decomposition` is live (`popmusic`) and `relaxation` is live (`softassign`, ADR-015).
 - **Keep IDs stable and kebab-case.** They are the handle for issues, PRs and future
   benchmark metadata.
 - **Do not delete declined rows.** The record of why an idea was rejected is the reason this

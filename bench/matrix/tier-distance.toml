@@ -18,6 +18,7 @@ runs = 5
 exact = 60
 local = 300
 meta = 300
+relaxation = 300
 constructive = 30
 utility = 60
 
@@ -28,6 +29,7 @@ exact = ["upto24"]
 constructive = ["upto24", "small", "mid", "large"]
 local = ["upto24", "small", "mid", "large"]
 meta = ["upto24", "small", "mid", "large"]
+relaxation = []
 utility = []
 
 [instances]

@@ -53,7 +53,7 @@ random or sequential tour. The CLI auto-expands:
 | Warm-started local search (`2opt`, `3opt`, `or_opt`, `lk`, `gls`, `vns`, `branch_bound`) | `pipeline(nn, solver)` |
 | Tabu search (`tabu`) | `pipeline(nn, tabu)` |
 | Stochastic (`sa`, `stochastic_hill`, `ga`, `pso`, `cs`, `fpa`, `gsa`, `fourier`, `aco`) | `pipeline(shuffle, solver)` |
-| Constructive (`nn`, `christofides`, `greedy_edge`, `sfc`, `bhk`) | no expansion |
+| Constructive (`nn`, `christofides`, `greedy_edge`, `sfc`, `bhk`, `softassign`) | no expansion |
 
 Use `--no-seed` to opt out. Custom chains are available through
 `teeline pipeline --steps=...`; the named presets are `fast`, `classic`, and `thorough`.

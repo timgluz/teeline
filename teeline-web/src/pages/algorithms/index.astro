@@ -19,6 +19,8 @@ const groupDesc: Record<string, string> = {
     'Build a tour from scratch in a single pass — greedy, spanning-tree or clustering-based. Fast and deterministic, they produce a good first tour for local search to polish.',
   'Local search':
     'Start from a tour and keep applying small changes — swaps, relocations, reversals — until no improvement remains. Simple, fast, and the building block of most practical solvers.',
+  Relaxation:
+    'Relax the discrete tour into a continuous assignment, optimize it, then round and repair. The mechanism is a teaching bridge between linear programming and combinatorial search.',
   Metaheuristic:
     'Escape local optima with higher-level strategies — populations, simulated annealing, ant colonies, evolutionary pressure — trading more computation for tours that are usually far better than a single local search.',
 }

@@ -69,6 +69,31 @@ async fn solve_nn_returns_ok() {
 }
 
 #[tokio::test]
+async fn solve_softassign_returns_ok() {
+    let body = format!(r#"{{"solver":"softassign","input":{TINY_CITIES}}}"#);
+    let resp = make_app()
+        .oneshot(post("/api/v1/solve", json_body(&body)))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let json = body_json(resp).await;
+    assert_eq!(json["solver"], "softassign");
+    assert_eq!(json["route"].as_array().unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn solve_softassign_accepts_schedule_config() {
+    let body = format!(
+        r#"{{"solver":"softassign","input":{TINY_CITIES},"configs":{{"softassign":{{"tau_steps":4,"sinkhorn_sweeps":5}}}}}}"#
+    );
+    let resp = make_app()
+        .oneshot(post("/api/v1/solve", json_body(&body)))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+}
+
+#[tokio::test]
 async fn solve_returns_required_fields() {
     let body = format!(r#"{{"solver":"nn","input":{TINY_CITIES}}}"#);
     let resp = make_app()

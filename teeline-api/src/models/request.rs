@@ -197,6 +197,16 @@ pub struct VnsConfig {
     pub seed: Option<u64>,
 }
 
+/// Softassign relaxation. Flat fields mirror `SoftassignOptions`; omitted values keep the
+/// measured 20-step, 16-sweep defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct SoftassignConfig {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tau_steps: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sinkhorn_sweeps: Option<usize>,
+}
+
 /// Kohonen SOM. Mirrors `SOMOptions` (f64 fields match the lib).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct SomConfig {
@@ -313,6 +323,8 @@ pub struct SolverConfigs {
     pub gls: Option<GlsConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vns: Option<VnsConfig>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub softassign: Option<SoftassignConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub som: Option<SomConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]

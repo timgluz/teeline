@@ -38,7 +38,7 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
         use teeline::tsp::{
             AcoOptions, CSOptions, FPAOptions, FourierOptions, GAOptions, GlsOptions,
             HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
-            SfcOptions, TabuOptions, VnsOptions,
+            SfcOptions, SoftassignOptions, TabuOptions, VnsOptions,
         };
         match self.solver {
             Solvers::AntColony => {
@@ -49,6 +49,9 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
             }
             Solvers::VariableNeighborhoodSearch => {
                 base.vns = Some(VnsOptions::from_cli(self.args)?);
+            }
+            Solvers::Softassign => {
+                base.softassign = Some(SoftassignOptions::from_cli(self.args)?);
             }
             Solvers::TabuSearch => {
                 base.tabu = Some(TabuOptions::from_cli(self.args)?);
@@ -288,6 +291,16 @@ fn tuning_args() -> Vec<Arg> {
         Arg::new("n_nearest")
             .long("n_nearest")
             .help("nearest neighbours to look for")
+            .required(false),
+        Arg::new("tau_steps")
+            .long("tau_steps")
+            .value_name("N")
+            .help("softassign: geometric cooling steps (default 20)")
+            .required(false),
+        Arg::new("sinkhorn_sweeps")
+            .long("sinkhorn_sweeps")
+            .value_name("N")
+            .help("softassign: row and column normalizations per temperature (default 16)")
             .required(false),
         Arg::new("pop_size")
             .long("pop-size")

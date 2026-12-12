@@ -425,6 +425,24 @@
       ]
     },
     {
+      "id": "softassign",
+      "cli": "softassign",
+      "name": "Softassign",
+      "family": "relaxation",
+      "deterministic": true,
+      "doc": "softassign",
+      "notes": "Education-oriented successor-form softassign: Sinkhorn-anneal the doubly stochastic permutation matrix, round it to a cycle cover with an exact Hungarian assignment, and patch the subtours. It is the weakest non-`nn` solver in the catalogue and ships no 2-opt polish. Tier A: 60/60 ok, 0 timeouts, max 8.74 s on dsj1000; berlin52 8775 (16.35%), kroA100 23953 (12.55%), a280 3080 (19.43%), dsj1000 21596056 (15.73%). All five runs are identical on every instance because the solver uses no RNG.",
+      "deterministic_method": "measured",
+      "determinism_evidence": {
+        "instance": "a280",
+        "runs": 5,
+        "outcome": "identical"
+      },
+      "default_configs": [
+        "default"
+      ]
+    },
+    {
       "id": "shuffle",
       "cli": "random_shuffle",
       "name": "Random Shuffle",

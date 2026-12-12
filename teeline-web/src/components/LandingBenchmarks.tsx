@@ -45,6 +45,7 @@ const FAMILIES: SolverFamily[] = [
   'exact',
   'constructive',
   'local',
+  'relaxation',
   'meta',
   'utility',
 ]

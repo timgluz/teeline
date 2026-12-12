@@ -25,6 +25,7 @@ runs = 5
 exact = 60
 local = 300
 meta = 300
+relaxation = 300
 constructive = 30
 utility = 60
 
@@ -35,6 +36,7 @@ exact = ["upto24"]
 constructive = ["upto24", "all"]
 local = ["upto24", "all"]
 meta = ["upto24", "all"]
+relaxation = ["upto24", "all"]
 utility = ["upto24", "all"]
 
 # Instances, grouped by what they are evidence for. Every entry is verified to parse.
