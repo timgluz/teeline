@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900">
+<rect x="0" y="0" width="1440" height="900" fill="#0A0A0B"/>
+<text x="32.0" y="34.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#818CF8" letter-spacing="1.2">TEELINE · ALGORITHMS/GLS · MOCKUP 1/4</text>
+<text x="32.0" y="66.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="24" font-weight="600" fill="#F5F5F6">Guided Local Search: trapped in a 2-opt local optimum, then penalized</text>
+<rect x="32.0" y="82" width="142" height="28" rx="14" fill="#1D1E38" stroke="#6366F1"/>
+<text x="103.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" text-anchor="middle" fill="#C7D2FE">1. Local Optimum</text>
+<rect x="184.0" y="82" width="142" height="28" rx="14" fill="#1D1E38" stroke="#6366F1"/>
+<text x="255.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" text-anchor="middle" fill="#C7D2FE">2. Edge Utilities</text>
+<rect x="336.0" y="82" width="142" height="28" rx="14" fill="#141416" stroke="#232327"/>
+<text x="407.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle" fill="#8A8A92">3. Penalty Field</text>
+<rect x="488.0" y="82" width="140" height="28" rx="14" fill="#141416" stroke="#232327"/>
+<text x="558.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle" fill="#8A8A92">4. Escape Move</text>
+<rect x="638.0" y="82" width="148" height="28" rx="14" fill="#141416" stroke="#232327"/>
+<text x="712.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle" fill="#8A8A92">5. Best Tracking</text>
+<rect x="796.0" y="82" width="136" height="28" rx="14" fill="#141416" stroke="#232327"/>
+<text x="864.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle" fill="#8A8A92">6. Final Polish</text>
+<rect x="1192.0" y="82" width="216" height="28" rx="14" fill="#1C1C20" stroke="#3A3A40"/>
+<text x="1208.0" y="100.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#FBBF24">α = 0.30</text>
+<text x="1270.0" y="100.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8A8A92">· 10 cities · pinned</text>
+<rect x="32" y="122" width="1376" height="50" rx="8" fill="#141416" stroke="#232327"/>
+<rect x="32" y="122" width="4" height="50" rx="2" fill="#6366F1"/>
+<text x="50.0" y="143.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#F5F5F6">Stage 1 to 2: Plain 2-opt stalls at g = 814.4, so GLS picks the max-utility edge to penalize</text>
+<text x="50.0" y="162.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" fill="#8A8A92">Every 2-opt swap on s0 increases true cost g (smallest move Δg = +14.4). Rather than jump randomly, GLS scores each edge by u_e = c_e / (1 + p_e) and increments p_e on the max.</text>
+<rect x="32" y="186" width="644" height="624" rx="10" fill="#141416" stroke="#232327"/>
+<text x="52.0" y="214.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#F5F5F6">Stage 1: Pinned 10-City 2-Opt Local Optimum (s0)</text>
+<text x="52.0" y="233.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#8A8A92">Tour [0,9,4,1,7,5,3,8,2,6] · true cost g = 814.4 · all 35 2-opt moves Δg &gt; 0</text>
+<rect x="52" y="248" width="604" height="390" rx="8" fill="#0A0A0B" stroke="#232327"/>
+<line x1="354.0" y1="594.0" x2="393.7" y2="419.2" stroke="#686872" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.7"/>
+<line x1="298.4" y1="498.6" x2="179.2" y2="578.1" stroke="#686872" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.7"/>
+<line x1="528.8" y1="546.3" x2="393.7" y2="419.2" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round"/>
+<rect x="441.3" y="462.7" width="40" height="17" rx="4" fill="#2B2110" stroke="#F59E0B" stroke-width="0.8"/>
+<text x="461.3" y="474.7" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" text-anchor="middle" fill="#FBBF24">116.7</text>
+<line x1="393.7" y1="419.2" x2="298.4" y2="498.6" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="308.1" y="443.9" width="40" height="17" rx="4" fill="#13131A" stroke="#232327" stroke-width="0.8"/>
+<text x="328.1" y="455.9" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" fill="#F5F5F6">78.1</text>
+<line x1="298.4" y1="498.6" x2="354.0" y2="594.0" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="324.2" y="541.3" width="40" height="17" rx="4" fill="#13131A" stroke="#232327" stroke-width="0.8"/>
+<text x="344.2" y="553.3" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" fill="#F5F5F6">69.5</text>
+<line x1="354.0" y1="594.0" x2="179.2" y2="578.1" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="246.6" y="592.1" width="40" height="17" rx="4" fill="#13131A" stroke="#232327" stroke-width="0.8"/>
+<text x="266.6" y="604.1" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" fill="#F5F5F6">110.5</text>
+<line x1="179.2" y1="578.1" x2="218.9" y2="427.1" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="159.0" y="493.6" width="40" height="17" rx="4" fill="#13131A" stroke="#232327" stroke-width="0.8"/>
+<text x="179.0" y="505.6" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" fill="#F5F5F6">98.2</text>
+<line x1="218.9" y1="427.1" x2="282.5" y2="292.0" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="212.7" y="340.6" width="40" height="17" rx="4" fill="#13131A" stroke="#232327" stroke-width="0.8"/>
+<text x="232.7" y="352.6" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" fill="#F5F5F6">93.9</text>
+<line x1="282.5" y1="292.0" x2="330.2" y2="347.6" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="302.3" y="304.8" width="40" height="17" rx="4" fill="#13131A" stroke="#232327" stroke-width="0.8"/>
+<text x="322.3" y="316.8" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" fill="#F5F5F6">46.1</text>
+<line x1="330.2" y1="347.6" x2="457.3" y2="379.4" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="377.7" y="342.5" width="40" height="17" rx="4" fill="#13131A" stroke="#232327" stroke-width="0.8"/>
+<text x="397.7" y="354.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" fill="#F5F5F6">82.5</text>
+<line x1="457.3" y1="379.4" x2="512.9" y2="443.0" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="484.1" y="398.2" width="40" height="17" rx="4" fill="#13131A" stroke="#232327" stroke-width="0.8"/>
+<text x="504.1" y="410.2" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" fill="#F5F5F6">53.2</text>
+<line x1="512.9" y1="443.0" x2="528.8" y2="546.3" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="519.9" y="489.7" width="40" height="17" rx="4" fill="#13131A" stroke="#232327" stroke-width="0.8"/>
+<text x="539.9" y="501.7" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="middle" fill="#F5F5F6">65.8</text>
+<circle cx="528.8" cy="546.3" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="538.8" y="559.3" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">0</text>
+<circle cx="354.0" cy="594.0" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="354.0" y="611.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">1</text>
+<circle cx="457.3" cy="379.4" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="468.3" y="372.4" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">2</text>
+<circle cx="282.5" cy="292.0" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="282.5" y="281.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">3</text>
+<circle cx="298.4" cy="498.6" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="285.4" y="510.6" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">4</text>
+<circle cx="218.9" cy="427.1" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="204.9" y="423.1" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">5</text>
+<circle cx="512.9" cy="443.0" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="523.9" y="438.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">6</text>
+<circle cx="179.2" cy="578.1" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="168.2" y="591.1" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">7</text>
+<circle cx="330.2" cy="347.6" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="340.2" y="338.6" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">8</text>
+<circle cx="393.7" cy="419.2" r="6.0" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="393.7" y="407.2" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#F5F5F6">9</text>
+<text x="66.0" y="626.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8A8A92">All 10 tour edges labeled with length c_e · Dashed: cheapest rejected swap (+14.4)</text>
+<rect x="52" y="652" width="604" height="142" rx="8" fill="#1C1C20" stroke="#232327"/>
+<rect x="52" y="652" width="4" height="142" rx="2" fill="#F87171"/>
+<text x="70.0" y="676.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#F5F5F6">Why no unpenalized 2-opt move improves (p_e = 0 everywhere)</text>
+<text x="70.0" y="698.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#8A8A92">2-opt checks all 35 non-adjacent edge pairs and only accepts Δg &lt; 0:</text>
+<text x="70.0" y="720.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#F5F5F6">#1 cheapest: remove (4, 9),(1, 7) → add (1, 9),(4, 7)</text>
+<text x="638.0" y="720.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" text-anchor="end" fill="#F87171">Δg = +14.4 (rejected)</text>
+<text x="70.0" y="740.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#F5F5F6">#2 cheapest: remove (0, 9),(2, 6) → add (0, 2),(6, 9)</text>
+<text x="638.0" y="740.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" text-anchor="end" fill="#F87171">Δg = +20.8 (rejected)</text>
+<text x="70.0" y="760.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#F5F5F6">#3 cheapest: remove (4, 9),(2, 8) → add (8, 9),(2, 4)</text>
+<text x="638.0" y="760.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" text-anchor="end" fill="#F87171">Δg = +24.6 (rejected)</text>
+<text x="70.0" y="782.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#8A8A92">True-cost hill climbing is stuck at g(s0) = 814.4 until penalties reshape the objective.</text>
+<rect x="692" y="186" width="716" height="624" rx="10" fill="#141416" stroke="#232327"/>
+<text x="714.0" y="214.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#F5F5F6">Stage 2: Edge Utilities u_e = c_e / (1 + p_e) &amp; Penalty Decision</text>
+<text x="714.0" y="233.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#8A8A92">Epoch 1 · tie-all max-utility rule · λ = α·g/n = 0.3 × 814.4 / 10 = 24.43</text>
+<rect x="714" y="252" width="672" height="32" rx="6" fill="#1C1C20" stroke="#232327"/>
+<text x="728.0" y="272.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#8A8A92">EDGE</text>
+<text x="849.0" y="272.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#8A8A92">LENGTH c_e</text>
+<text x="954.0" y="272.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#8A8A92">PENALTY p_e</text>
+<text x="1104.0" y="272.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#8A8A92">UTILITY c_e/(1+p_e)</text>
+<text x="1154.0" y="272.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#8A8A92">NEW p_e</text>
+<text x="1370.0" y="272.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#8A8A92">DECISION</text>
+<rect x="714" y="290" width="672" height="30" rx="5" fill="#241C0E" stroke="#F59E0B" stroke-width="1.2"/>
+<rect x="714" y="290" width="4" height="30" rx="2" fill="#F59E0B"/>
+<rect x="974" y="299" width="74.0" height="12" rx="3" fill="#F59E0B" opacity="0.85"/>
+<text x="728.0" y="309.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#FBBF24">(0, 9)</text>
+<text x="849.0" y="309.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">116.7</text>
+<text x="954.0" y="309.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="309.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" text-anchor="end" fill="#FBBF24">116.7</text>
+<rect x="1154" y="296" width="52" height="18" rx="9" fill="#F59E0B"/>
+<text x="1180.0" y="308.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" text-anchor="middle" fill="#0A0A0B">0 → 1</text>
+<text x="1370.0" y="309.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="end" fill="#FBBF24">MAX → PENALIZE (+1)</text>
+<rect x="714" y="323" width="672" height="30" rx="5" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<rect x="974" y="332" width="70.0" height="12" rx="3" fill="#6366F1" opacity="0.45"/>
+<text x="728.0" y="342.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#F5F5F6">(1, 7)</text>
+<text x="849.0" y="342.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">110.5</text>
+<text x="954.0" y="342.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="342.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" text-anchor="end" fill="#F5F5F6">110.5</text>
+<text x="1169.0" y="342.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#686872">0</text>
+<text x="1370.0" y="342.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#686872">keep p = 0</text>
+<rect x="714" y="356" width="672" height="30" rx="5" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<rect x="974" y="365" width="62.3" height="12" rx="3" fill="#6366F1" opacity="0.45"/>
+<text x="728.0" y="375.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#F5F5F6">(5, 7)</text>
+<text x="849.0" y="375.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">98.2</text>
+<text x="954.0" y="375.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="375.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" text-anchor="end" fill="#F5F5F6">98.2</text>
+<text x="1169.0" y="375.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#686872">0</text>
+<text x="1370.0" y="375.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#686872">keep p = 0</text>
+<rect x="714" y="389" width="672" height="30" rx="5" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<rect x="974" y="398" width="59.6" height="12" rx="3" fill="#6366F1" opacity="0.45"/>
+<text x="728.0" y="408.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#F5F5F6">(3, 5)</text>
+<text x="849.0" y="408.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">93.9</text>
+<text x="954.0" y="408.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="408.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" text-anchor="end" fill="#F5F5F6">93.9</text>
+<text x="1169.0" y="408.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#686872">0</text>
+<text x="1370.0" y="408.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#686872">keep p = 0</text>
+<rect x="714" y="422" width="672" height="30" rx="5" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<rect x="974" y="431" width="52.3" height="12" rx="3" fill="#6366F1" opacity="0.45"/>
+<text x="728.0" y="441.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#F5F5F6">(2, 8)</text>
+<text x="849.0" y="441.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">82.5</text>
+<text x="954.0" y="441.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="441.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" text-anchor="end" fill="#F5F5F6">82.5</text>
+<text x="1169.0" y="441.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#686872">0</text>
+<text x="1370.0" y="441.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#686872">keep p = 0</text>
+<rect x="714" y="455" width="672" height="30" rx="5" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<rect x="974" y="464" width="49.5" height="12" rx="3" fill="#6366F1" opacity="0.45"/>
+<text x="728.0" y="474.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#F5F5F6">(4, 9)</text>
+<text x="849.0" y="474.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">78.1</text>
+<text x="954.0" y="474.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="474.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" text-anchor="end" fill="#F5F5F6">78.1</text>
+<text x="1169.0" y="474.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#686872">0</text>
+<text x="1370.0" y="474.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#686872">keep p = 0</text>
+<rect x="714" y="488" width="672" height="30" rx="5" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<rect x="974" y="497" width="44.0" height="12" rx="3" fill="#6366F1" opacity="0.45"/>
+<text x="728.0" y="507.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#F5F5F6">(1, 4)</text>
+<text x="849.0" y="507.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">69.5</text>
+<text x="954.0" y="507.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="507.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" text-anchor="end" fill="#F5F5F6">69.5</text>
+<text x="1169.0" y="507.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#686872">0</text>
+<text x="1370.0" y="507.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#686872">keep p = 0</text>
+<rect x="714" y="521" width="672" height="30" rx="5" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<rect x="974" y="530" width="41.7" height="12" rx="3" fill="#6366F1" opacity="0.45"/>
+<text x="728.0" y="540.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#F5F5F6">(0, 6)</text>
+<text x="849.0" y="540.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">65.8</text>
+<text x="954.0" y="540.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="540.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" text-anchor="end" fill="#F5F5F6">65.8</text>
+<text x="1169.0" y="540.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#686872">0</text>
+<text x="1370.0" y="540.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#686872">keep p = 0</text>
+<rect x="714" y="554" width="672" height="30" rx="5" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<rect x="974" y="563" width="33.7" height="12" rx="3" fill="#6366F1" opacity="0.45"/>
+<text x="728.0" y="573.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#F5F5F6">(2, 6)</text>
+<text x="849.0" y="573.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">53.2</text>
+<text x="954.0" y="573.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="573.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" text-anchor="end" fill="#F5F5F6">53.2</text>
+<text x="1169.0" y="573.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#686872">0</text>
+<text x="1370.0" y="573.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#686872">keep p = 0</text>
+<rect x="714" y="587" width="672" height="30" rx="5" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<rect x="974" y="596" width="29.2" height="12" rx="3" fill="#6366F1" opacity="0.45"/>
+<text x="728.0" y="606.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" fill="#F5F5F6">(3, 8)</text>
+<text x="849.0" y="606.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#F5F5F6">46.1</text>
+<text x="954.0" y="606.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1104.0" y="606.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="500" text-anchor="end" fill="#F5F5F6">46.1</text>
+<text x="1169.0" y="606.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#686872">0</text>
+<text x="1370.0" y="606.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#686872">keep p = 0</text>
+<rect x="714" y="634" width="672" height="160" rx="8" fill="#1C1C20" stroke="#F59E0B" stroke-opacity="0.6"/>
+<rect x="714" y="634" width="4" height="160" rx="2" fill="#F59E0B"/>
+<text x="732.0" y="658.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#FBBF24">Penalty decision: increment p(0,9) from 0 → 1</text>
+<text x="732.0" y="682.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#F5F5F6">1. Tie-all rule: every tour edge with utility == max_utility gets +1 penalty (here (0,9) wins uniquely at 116.7).</text>
+<text x="732.0" y="703.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#F5F5F6">2. Utility decay: once p(0,9) = 1, its utility halves next time: 116.7 / (1 + 1) = 58.4.</text>
+<text x="732.0" y="724.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#8A8A92">   This prevents GLS from over-penalizing one long edge and spreads penalties across other long edges.</text>
+<text x="732.0" y="749.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#8A8A92">3. Keyed by city pair: the penalty sits on edge {0, 9}, not tour slot 0, so it follows the edge through reversals.</text>
+<text x="732.0" y="775.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#C7D2FE">Result before 2-opt: g(s0) = 814.4 · λ = 24.43 · h(s0) = 814.4 + 24.43×1 = 838.8</text>
+<line x1="32.0" y1="845" x2="54.0" y2="845" stroke="#6366F1" stroke-width="3" stroke-linecap="round"/>
+<text x="62.0" y="849.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#8A8A92">Tour edge (s0)</text>
+<rect x="179.2" y="837" width="24" height="16" rx="8" fill="#F59E0B"/>
+<text x="191.2" y="848.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" text-anchor="middle" fill="#0A0A0B">p=1</text>
+<text x="209.2" y="849.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#8A8A92">Max-utility penalized edge (0,9)</text>
+<line x1="448.8" y1="845" x2="470.8" y2="845" stroke="#686872" stroke-width="2.5" stroke-dasharray="4 3"/>
+<text x="478.8" y="849.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#8A8A92">Cheapest rejected 2-opt (+14.4)</text>
+<rect x="970" y="828" width="96" height="34" rx="7" fill="#1C1C20" stroke="#232327"/>
+<text x="1018.0" y="849.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle" fill="#F5F5F6">◀ Back</text>
+<rect x="1076" y="828" width="96" height="34" rx="7" fill="#1D1E38" stroke="#6366F1"/>
+<text x="1124.0" y="849.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle" fill="#C7D2FE">Step ▶</text>
+<rect x="1182" y="828" width="124" height="34" rx="7" fill="#1C1C20" stroke="#232327"/>
+<text x="1244.0" y="849.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle" fill="#F5F5F6">▶ Run / Pause</text>
+<rect x="1316" y="828" width="92" height="34" rx="7" fill="#1C1C20" stroke="#232327"/>
+<text x="1362.0" y="849.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle" fill="#F5F5F6">↺ Reset</text>
+<text x="32.0" y="882.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#686872">10 cities · deterministic · α = 0.30 · s0 local optimum g = 814.4 · exact opt = 738.2 (fixture baseline)</text>
+</svg>

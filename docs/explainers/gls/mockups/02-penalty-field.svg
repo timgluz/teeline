@@ -1,0 +1,235 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900">
+<rect x="0" y="0" width="1440" height="900" fill="#0A0A0B"/>
+<text x="32.0" y="34.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#818CF8" letter-spacing="1.2">TEELINE · ALGORITHMS/GLS · MOCKUP 2/4</text>
+<text x="32.0" y="66.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="24" font-weight="600" fill="#F5F5F6">Penalty field &amp; augmented cost: why h diverges from true cost g</text>
+<rect x="32.0" y="82" width="142" height="28" rx="14" fill="#141416" stroke="#232327"/>
+<text x="103.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle" fill="#8A8A92">1. Local Optimum</text>
+<rect x="184.0" y="82" width="142" height="28" rx="14" fill="#141416" stroke="#232327"/>
+<text x="255.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle" fill="#8A8A92">2. Edge Utilities</text>
+<rect x="336.0" y="82" width="142" height="28" rx="14" fill="#1D1E38" stroke="#6366F1"/>
+<text x="407.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" text-anchor="middle" fill="#C7D2FE">3. Penalty Field</text>
+<rect x="488.0" y="82" width="140" height="28" rx="14" fill="#141416" stroke="#232327"/>
+<text x="558.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle" fill="#8A8A92">4. Escape Move</text>
+<rect x="638.0" y="82" width="148" height="28" rx="14" fill="#141416" stroke="#232327"/>
+<text x="712.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle" fill="#8A8A92">5. Best Tracking</text>
+<rect x="796.0" y="82" width="136" height="28" rx="14" fill="#141416" stroke="#232327"/>
+<text x="864.0" y="100.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" text-anchor="middle" fill="#8A8A92">6. Final Polish</text>
+<rect x="1192.0" y="82" width="216" height="28" rx="14" fill="#1C1C20" stroke="#3A3A40"/>
+<text x="1208.0" y="100.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#FBBF24">α = 0.30</text>
+<text x="1270.0" y="100.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8A8A92">· 10 cities · pinned</text>
+<rect x="32" y="122" width="1376" height="50" rx="8" fill="#141416" stroke="#232327"/>
+<rect x="32" y="122" width="4" height="50" rx="2" fill="#F59E0B"/>
+<text x="50.0" y="143.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#F5F5F6">Stage 3: Augmented objective h(s) = g(s) + λ · Σ p_e pushes search out of penalized basins</text>
+<text x="50.0" y="162.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" fill="#8A8A92">With α = 0.30, λ = α·g/n scales with current tour cost (22.15–25.06). As penalties accumulate on edges, h climbs above g while best(g) stays safely anchored.</text>
+<rect x="32" y="184" width="444" height="88" rx="9" fill="#141416" stroke="#232327"/>
+<rect x="32" y="184" width="4" height="88" rx="2" fill="#6366F1"/>
+<text x="50.0" y="206.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#8A8A92">CURRENT TRUE COST g(s)</text>
+<text x="50.0" y="238.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" font-weight="700" fill="#F5F5F6">748.2</text>
+<text x="50.0" y="259.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#8A8A92">+10.0 above best (Ep 4 escaped 738.2)</text>
+<rect x="498" y="184" width="444" height="88" rx="9" fill="#141416" stroke="#232327"/>
+<rect x="498" y="184" width="4" height="88" rx="2" fill="#F59E0B"/>
+<text x="516.0" y="206.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#8A8A92">AUGMENTED COST h(s) = g + λ·Σp_e</text>
+<text x="516.0" y="238.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" font-weight="700" fill="#FBBF24">793.1</text>
+<text x="516.0" y="259.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#8A8A92">748.2 + 22.45 × 2 = +44.9 penalty surcharge</text>
+<rect x="964" y="184" width="444" height="88" rx="9" fill="#141416" stroke="#232327"/>
+<rect x="964" y="184" width="4" height="88" rx="2" fill="#22D3A5"/>
+<text x="982.0" y="206.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#8A8A92">BEST TRUE-COST TOUR (SEPARATE)</text>
+<text x="982.0" y="238.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" font-weight="700" fill="#22D3A5">738.2</text>
+<text x="982.0" y="259.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#8A8A92">Found at Ep 2 (−9.4% vs s0) · immune to penalties</text>
+<rect x="32" y="286" width="576" height="524" rx="10" fill="#141416" stroke="#232327"/>
+<text x="52.0" y="314.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#F5F5F6">Penalty Field at Epoch 5 (5 penalties accumulated)</text>
+<text x="52.0" y="333.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#8A8A92">Tour [0,1,7,4,5,3,8,9,2,6] · 2 penalized edges on tour, 3 off tour</text>
+<rect x="52" y="346" width="536" height="330" rx="8" fill="#0A0A0B" stroke="#232327"/>
+<line x1="467.1" y1="597.9" x2="406.9" y2="457.5" stroke="#F59E0B" stroke-width="2.0" stroke-dasharray="4 4" opacity="0.55"/>
+<rect x="437.0" y="519.7" width="28" height="16" rx="8" fill="#2B2110" stroke="#F59E0B" stroke-width="0.9"/>
+<text x="451.0" y="530.7" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" text-anchor="middle" fill="#F59E0B">p=1</text>
+<line x1="467.1" y1="597.9" x2="353.4" y2="490.9" stroke="#F59E0B" stroke-width="2.0" stroke-dasharray="4 4" opacity="0.55"/>
+<rect x="396.2" y="548.4" width="28" height="16" rx="8" fill="#2B2110" stroke="#F59E0B" stroke-width="0.9"/>
+<text x="410.2" y="559.4" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" text-anchor="middle" fill="#F59E0B">p=1</text>
+<line x1="206.4" y1="497.6" x2="172.9" y2="624.6" stroke="#F59E0B" stroke-width="2.0" stroke-dasharray="4 4" opacity="0.55"/>
+<rect x="159.7" y="553.1" width="28" height="16" rx="8" fill="#2B2110" stroke="#F59E0B" stroke-width="0.9"/>
+<text x="173.7" y="564.1" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" text-anchor="middle" fill="#F59E0B">p=1</text>
+<line x1="467.1" y1="597.9" x2="320.0" y2="638.0" stroke="#F59E0B" stroke-width="3.4" stroke-linecap="round"/>
+<rect x="377.5" y="619.9" width="32" height="17" rx="8" fill="#F59E0B"/>
+<text x="393.5" y="631.9" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0A0A0B">p=1</text>
+<line x1="320.0" y1="638.0" x2="172.9" y2="624.6" stroke="#F59E0B" stroke-width="3.4" stroke-linecap="round"/>
+<rect x="230.5" y="634.3" width="32" height="17" rx="8" fill="#F59E0B"/>
+<text x="246.5" y="646.3" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0A0A0B">p=1</text>
+<line x1="273.2" y1="557.8" x2="172.9" y2="624.6" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="273.2" y1="557.8" x2="206.4" y2="497.6" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="259.8" y1="384.0" x2="206.4" y2="497.6" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="259.8" y1="384.0" x2="299.9" y2="430.8" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="299.9" y1="430.8" x2="353.4" y2="490.9" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="406.9" y1="457.5" x2="353.4" y2="490.9" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="406.9" y1="457.5" x2="453.7" y2="511.0" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="467.1" y1="597.9" x2="453.7" y2="511.0" stroke="#6366F1" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="467.1" cy="597.9" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="477.1" y="610.9" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">0</text>
+<circle cx="320.0" cy="638.0" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="320.0" y="655.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">1</text>
+<circle cx="406.9" cy="457.5" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="417.9" y="450.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">2</text>
+<circle cx="259.8" cy="384.0" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="259.8" y="373.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">3</text>
+<circle cx="273.2" cy="557.8" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="260.2" y="569.8" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">4</text>
+<circle cx="206.4" cy="497.6" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="192.4" y="493.6" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">5</text>
+<circle cx="453.7" cy="511.0" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="464.7" y="506.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">6</text>
+<circle cx="172.9" cy="624.6" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="161.9" y="637.6" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">7</text>
+<circle cx="299.9" cy="430.8" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="309.9" y="421.8" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">8</text>
+<circle cx="353.4" cy="490.9" r="5.5" fill="#F5F5F6" stroke="#0A0A0B" stroke-width="2"/>
+<text x="353.4" y="478.9" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" text-anchor="middle" fill="#F5F5F6">9</text>
+<text x="66.0" y="663.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8A8A92">Solid amber: penalized on-tour edge (counts in h) · Dashed amber: off-tour p=1</text>
+<rect x="52" y="688" width="536" height="106" rx="8" fill="#1C1C20" stroke="#232327"/>
+<text x="70.0" y="712.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#F5F5F6">Scale-invariant penalty weight λ and augmented cost h</text>
+<text x="70.0" y="736.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#C7D2FE">λ = α · g(s) / n  =  0.30 × 748.2 / 10  =  22.45</text>
+<text x="70.0" y="758.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#FBBF24">h(s) = g(s) + λ · Σ_{e ∈ s} p_e  =  748.2 + 22.45 × (1 + 1)  =  793.1</text>
+<text x="70.0" y="780.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11" fill="#8A8A92">Only penalties on edges currently IN s contribute to h(s); removing them lowers h by λ.</text>
+<rect x="624" y="286" width="784" height="524" rx="10" fill="#141416" stroke="#232327"/>
+<text x="644.0" y="314.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#F5F5F6">Divergence Across Epochs 0–5: g(s) vs. h(s) vs. Best Tour</text>
+<text x="644.0" y="333.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#8A8A92">h(s) rises above g(s) whenever penalized edges sit in the tour · best(g) never worsens</text>
+<rect x="644" y="346" width="744" height="212" rx="8" fill="#0A0A0B" stroke="#232327"/>
+<line x1="700" y1="526.0" x2="1362" y2="526.0" stroke="#232327" stroke-width="1"/>
+<text x="692.0" y="529.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="end" fill="#686872">720</text>
+<line x1="700" y1="486.0" x2="1362" y2="486.0" stroke="#232327" stroke-width="1"/>
+<text x="692.0" y="489.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="end" fill="#686872">760</text>
+<line x1="700" y1="446.0" x2="1362" y2="446.0" stroke="#232327" stroke-width="1"/>
+<text x="692.0" y="449.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="end" fill="#686872">800</text>
+<line x1="700" y1="406.0" x2="1362" y2="406.0" stroke="#232327" stroke-width="1"/>
+<text x="692.0" y="409.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="end" fill="#686872">840</text>
+<line x1="700" y1="366.0" x2="1362" y2="366.0" stroke="#232327" stroke-width="1"/>
+<text x="692.0" y="369.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" text-anchor="end" fill="#686872">880</text>
+<polygon points="700.0,431.6 773.6,407.2 847.1,410.8 920.7,385.7 994.2,507.8 1067.8,485.7 1141.3,463.5 1214.9,475.6 1288.4,452.9 1362.0,462.9 1362.0,507.8 1288.4,497.8 1214.9,497.8 1141.3,507.8 1067.8,507.8 994.2,507.8 920.7,410.8 847.1,410.8 773.6,431.6 700.0,431.6" fill="#F59E0B" opacity="0.13"/>
+<polyline points="700.0,431.6 773.6,431.6 847.1,431.6 920.7,431.6 994.2,507.8 1067.8,507.8 1141.3,507.8 1214.9,507.8 1288.4,507.8 1362.0,507.8" fill="none" stroke="#22D3A5" stroke-width="2.4" stroke-dasharray="6 3"/>
+<polyline points="700.0,431.6 773.6,431.6 847.1,410.8 920.7,410.8 994.2,507.8 1067.8,507.8 1141.3,507.8 1214.9,497.8 1288.4,497.8 1362.0,507.8" fill="none" stroke="#6366F1" stroke-width="2.6"/>
+<polyline points="700.0,431.6 773.6,407.2 847.1,410.8 920.7,385.7 994.2,507.8 1067.8,485.7 1141.3,463.5 1214.9,475.6 1288.4,452.9 1362.0,462.9" fill="none" stroke="#F59E0B" stroke-width="2.6"/>
+<text x="700.0" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#8A8A92">Ep 0</text>
+<circle cx="700.0" cy="431.6" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="700.0" cy="431.6" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="700.0" cy="431.6" r="3.0" fill="#22D3A5"/>
+<text x="773.6" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#8A8A92">Ep 1*</text>
+<circle cx="773.6" cy="431.6" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="773.6" cy="407.2" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="773.6" cy="431.6" r="3.0" fill="#22D3A5"/>
+<text x="847.1" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#8A8A92">Ep 1&#x27;</text>
+<circle cx="847.1" cy="410.8" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="847.1" cy="410.8" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="847.1" cy="431.6" r="3.0" fill="#22D3A5"/>
+<text x="920.7" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#8A8A92">Ep 2*</text>
+<circle cx="920.7" cy="410.8" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="920.7" cy="385.7" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="920.7" cy="431.6" r="3.0" fill="#22D3A5"/>
+<text x="994.2" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#8A8A92">Ep 2&#x27;</text>
+<circle cx="994.2" cy="507.8" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="994.2" cy="507.8" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="994.2" cy="507.8" r="3.0" fill="#22D3A5"/>
+<text x="1067.8" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#8A8A92">Ep 3*</text>
+<circle cx="1067.8" cy="507.8" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1067.8" cy="485.7" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1067.8" cy="507.8" r="3.0" fill="#22D3A5"/>
+<text x="1141.3" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#8A8A92">Ep 4*</text>
+<circle cx="1141.3" cy="507.8" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1141.3" cy="463.5" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1141.3" cy="507.8" r="3.0" fill="#22D3A5"/>
+<text x="1214.9" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#8A8A92">Ep 4&#x27;</text>
+<circle cx="1214.9" cy="497.8" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1214.9" cy="475.6" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1214.9" cy="507.8" r="3.0" fill="#22D3A5"/>
+<text x="1288.4" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#FBBF24">Ep 5*</text>
+<circle cx="1288.4" cy="497.8" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1288.4" cy="452.9" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1288.4" cy="507.8" r="3.0" fill="#22D3A5"/>
+<text x="1362.0" y="548.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" text-anchor="middle" fill="#8A8A92">Ep 5&#x27;</text>
+<circle cx="1362.0" cy="507.8" r="3.5" fill="#6366F1" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1362.0" cy="462.9" r="3.5" fill="#F59E0B" stroke="#0A0A0B" stroke-width="1"/>
+<circle cx="1362.0" cy="507.8" r="3.0" fill="#22D3A5"/>
+<text x="926.7" y="379.7" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#FBBF24">h = 860.3</text>
+<text x="1288.4" y="444.9" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" text-anchor="middle" fill="#FBBF24">h = 793.1</text>
+<text x="1218.9" y="489.8" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" text-anchor="middle" fill="#818CF8">g = 748.2</text>
+<text x="1067.8" y="521.8" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" text-anchor="middle" fill="#22D3A5">best = 738.2</text>
+<rect x="644" y="572" width="744" height="28" rx="5" fill="#1C1C20" stroke="#232327"/>
+<text x="656.0" y="590.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" fill="#8A8A92">EPOCH</text>
+<text x="732.0" y="590.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" fill="#8A8A92">PEN +1</text>
+<text x="850.0" y="590.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" text-anchor="end" fill="#8A8A92">λ</text>
+<text x="952.0" y="590.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" text-anchor="end" fill="#8A8A92">g (POST)</text>
+<text x="1060.0" y="590.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" text-anchor="end" fill="#8A8A92">h (PRE→POST)</text>
+<text x="1160.0" y="590.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" text-anchor="end" fill="#8A8A92">Σp TOUR</text>
+<text x="1236.0" y="590.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" text-anchor="end" fill="#8A8A92">BEST g</text>
+<text x="1376.0" y="590.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" text-anchor="end" fill="#8A8A92">STATUS</text>
+<rect x="644" y="605" width="744" height="30" rx="4" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<text x="656.0" y="624.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#F5F5F6">Ep 0</text>
+<text x="732.0" y="624.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8A8A92">— (init)</text>
+<text x="850.0" y="624.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">—</text>
+<text x="952.0" y="624.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">814.4</text>
+<text x="1060.0" y="624.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#FBBF24">814.4</text>
+<text x="1160.0" y="624.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="end" fill="#8A8A92">0</text>
+<text x="1236.0" y="624.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" text-anchor="end" fill="#22D3A5">814.4</text>
+<text x="1376.0" y="624.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#8A8A92">2-opt local opt</text>
+<rect x="644" y="638" width="744" height="30" rx="4" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<text x="656.0" y="657.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#F5F5F6">Ep 1</text>
+<text x="732.0" y="657.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#FBBF24">(0, 9)</text>
+<text x="850.0" y="657.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">24.43</text>
+<text x="952.0" y="657.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">835.2</text>
+<text x="1060.0" y="657.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#FBBF24">838.8→835.2</text>
+<text x="1160.0" y="657.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="end" fill="#8A8A92">0 (1 tot)</text>
+<text x="1236.0" y="657.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" text-anchor="end" fill="#22D3A5">814.4</text>
+<text x="1376.0" y="657.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#FBBF24">Δg=+20.8 escape</text>
+<rect x="644" y="671" width="744" height="30" rx="4" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<text x="656.0" y="690.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#F5F5F6">Ep 2</text>
+<text x="732.0" y="690.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#FBBF24">(0, 2)</text>
+<text x="850.0" y="690.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">25.06</text>
+<text x="952.0" y="690.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">738.2</text>
+<text x="1060.0" y="690.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#FBBF24">860.3→738.2</text>
+<text x="1160.0" y="690.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="end" fill="#8A8A92">0 (2 tot)</text>
+<text x="1236.0" y="690.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" text-anchor="end" fill="#22D3A5">738.2</text>
+<text x="1376.0" y="690.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#22D3A5">new best (−9.4%)</text>
+<rect x="644" y="704" width="744" height="30" rx="4" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<text x="656.0" y="723.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#F5F5F6">Ep 3</text>
+<text x="732.0" y="723.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#FBBF24">(0, 1)</text>
+<text x="850.0" y="723.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">22.15</text>
+<text x="952.0" y="723.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">738.2</text>
+<text x="1060.0" y="723.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#FBBF24">760.3</text>
+<text x="1160.0" y="723.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="end" fill="#8A8A92">1 (3 tot)</text>
+<text x="1236.0" y="723.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" text-anchor="end" fill="#22D3A5">738.2</text>
+<text x="1376.0" y="723.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#8A8A92">stalled (Δh &gt; 0)</text>
+<rect x="644" y="737" width="744" height="30" rx="4" fill="#0A0A0B" stroke="#232327" stroke-width="0.7"/>
+<text x="656.0" y="756.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#F5F5F6">Ep 4</text>
+<text x="732.0" y="756.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#FBBF24">(5, 7)</text>
+<text x="850.0" y="756.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">22.15</text>
+<text x="952.0" y="756.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">748.2</text>
+<text x="1060.0" y="756.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#FBBF24">782.5→770.4</text>
+<text x="1160.0" y="756.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="end" fill="#8A8A92">1 (4 tot)</text>
+<text x="1236.0" y="756.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" text-anchor="end" fill="#22D3A5">738.2</text>
+<text x="1376.0" y="756.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#FBBF24">Δg=+10.0 escape</text>
+<rect x="644" y="770" width="744" height="30" rx="4" fill="#1D1E38" stroke="#6366F1" stroke-width="1.0"/>
+<text x="656.0" y="789.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#F5F5F6">Ep 5*</text>
+<text x="732.0" y="789.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#FBBF24">(1, 7)</text>
+<text x="850.0" y="789.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">22.45</text>
+<text x="952.0" y="789.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#F5F5F6">748.2→738.2</text>
+<text x="1060.0" y="789.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" text-anchor="end" fill="#FBBF24">793.1→783.1</text>
+<text x="1160.0" y="789.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" text-anchor="end" fill="#8A8A92">2 (5 tot)</text>
+<text x="1236.0" y="789.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" text-anchor="end" fill="#22D3A5">738.2</text>
+<text x="1376.0" y="789.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" text-anchor="end" fill="#818CF8">shown above</text>
+<line x1="32.0" y1="845" x2="54.0" y2="845" stroke="#6366F1" stroke-width="3" stroke-linecap="round"/>
+<text x="62.0" y="849.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#8A8A92">True cost g(s)</text>
+<line x1="179.2" y1="845" x2="201.2" y2="845" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+<text x="209.2" y="849.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#8A8A92">Augmented cost h(s)</text>
+<line x1="360.4" y1="845" x2="382.4" y2="845" stroke="#22D3A5" stroke-width="2.5" stroke-dasharray="4 3"/>
+<text x="390.4" y="849.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#8A8A92">Best true-cost tour</text>
+<rect x="541.5999999999999" y="837" width="24" height="16" rx="8" fill="#F59E0B"/>
+<text x="553.6" y="848.5" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" text-anchor="middle" fill="#0A0A0B">p=1</text>
+<text x="571.6" y="849.0" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" fill="#8A8A92">Edge penalty count p_e</text>
+<rect x="970" y="828" width="96" height="34" rx="7" fill="#1C1C20" stroke="#232327"/>
+<text x="1018.0" y="849.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle" fill="#F5F5F6">◀ Back</text>
+<rect x="1076" y="828" width="96" height="34" rx="7" fill="#1D1E38" stroke="#6366F1"/>
+<text x="1124.0" y="849.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle" fill="#C7D2FE">Step ▶</text>
+<rect x="1182" y="828" width="124" height="34" rx="7" fill="#1C1C20" stroke="#232327"/>
+<text x="1244.0" y="849.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle" fill="#F5F5F6">▶ Run / Pause</text>
+<rect x="1316" y="828" width="92" height="34" rx="7" fill="#1C1C20" stroke="#232327"/>
+<text x="1362.0" y="849.5" font-family="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="500" text-anchor="middle" fill="#F5F5F6">↺ Reset</text>
+<text x="32.0" y="882.0" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#686872">10 cities · deterministic · α = 0.30 · λ = α·g/n · * indicates post-penalty / pre-2-opt snapshot</text>
+</svg>
