@@ -64,7 +64,7 @@ Root `R0`: does any metaphor in issue #871 yield a `local` TSP solver that clear
   `/tmp/opencode/research/space-time-elastic-band/` (`probe.py`, `controls.py`,
   `EVIDENCE.md`, `results.txt`, `controls.txt`, `seed/`), commit `2bd171f4`, release binary
   from the same commit. Evidence bundle:
-  <https://static.tspsolver.com/evidences/space-time-elastic-band/>.
+  <https://static.tspsolver.com/evidences/space-time-elastic-band/INDEX.md>.
 - TSPLIB semantics match the repo: `EUC_2D` round, `CEIL_2D` ceil (`dsj1000` is CEIL_2D),
   `f32` coordinates widened to `f64`. The probe reproduces every binary seed cost with a
   zero `f32` delta before any comparison.
