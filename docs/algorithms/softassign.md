@@ -114,8 +114,18 @@ The measured costs match the accepted prototype on berlin52, kroA100, and a280, 
 
 ## References
 
-- Gold, S. & Rangarajan, A. (1996) — "Softmax to Softassign: Neural Network Algorithms for Combinatorial Optimization", *Journal of Artificial Neural Networks*, 2(4), 381–399. <https://proceedings.neurips.cc/paper_files/paper/1995/file/b1563a78ec59337587f6ab6397699afc-Paper.pdf>
-- Rangarajan, A., Gold, S. & Mjolsness, E. (1996) — "A Lagrangian Relaxation Network for Graph Matching", *IEEE Transactions on Neural Networks*, 8(5), 1041–1056. <https://doi.org/10.1162/neco.1996.8.5.1041>
+- Gold, S. & Rangarajan, A. (1996). "Softmax to Softassign: Neural Network Algorithms for
+  Combinatorial Optimization". *Journal of Artificial Neural Networks*, 2(4), 381–399.
+  [Preprint](https://cise.ufl.edu/~anand/pdf/jannsub.pdf).
+- Gold, S. & Rangarajan, A. (1995). "Softassign versus Softmax: Benchmarks in Combinatorial
+  Optimization". *Advances in Neural Information Processing Systems 8 (NIPS 1995)*, 626–632.
+  <https://papers.nips.cc/paper/1995/hash/b1563a78ec59337587f6ab6397699afc-Abstract.html>
+- Rangarajan, A., Gold, S. & Mjolsness, E. (1996). "A Novel Optimizing Network Architecture with
+  Applications". *Neural Computation*, 8(5), 1041–1060.
+  <https://doi.org/10.1162/neco.1996.8.5.1041>
+- Rangarajan, A. & Mjolsness, E. (1996). "A Lagrangian Relaxation Network for Graph Matching".
+  *IEEE Transactions on Neural Networks*, 7(6), 1365–1381.
+  <https://doi.org/10.1109/72.548165>
 
 ## Changelog
 
