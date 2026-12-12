@@ -240,3 +240,44 @@ explainer, not by whether they beat the strongest sibling.
 candidate would join and use it as the floor. A new family earns an ADR, which is a process
 gate, not a competitive-quality gate. A bar copied from the strongest sibling silently
 forbids the whole teaching category.
+
+## 22. Anchor a permutation relaxation directionally and prove the fixed point
+
+The tour-anchored assignment probe marked both directions of every tour edge as free, so at
+every penalty the assignment could cover the tour with `n/2` two-cycles along alternating
+tour edges, at a cost no greater than the tour. The penalty never pulled the cover back to
+`T`, and the "shatter and stitch" sweep measured the wrong model. A soft anchor also fails a
+sanity check on a tour with one long edge: `10 * mean_edge` is smaller than a `dsj1000`
+`nn` closing edge, so leaving the tour is correct for that model.
+
+**Rule:** when a relaxation penalizes deviation from a reference permutation, mark only the
+reference orientation free, never both directions, unless reversal is part of the move. Prove
+the anchor with a dominant-penalty run: at `max_edge + 1`, the exact solver must return `T`
+with zero delta and patching must be a no-op. Make that run a hard row, not an optional
+diagnostic.
+
+## 23. Separate a kick from its local-search polish with a null-kick control
+
+The assignment patch lost to `2opt` on its own. Adding a full 2-opt polish made it win on
+three of four instances, but the 2-opt was doing the reversals and the assignment was only
+choosing where to break the tour. The result was an ILS kick, not an assignment
+neighbourhood. The winning parameter was also the best of six values, while the baseline got
+no selection.
+
+**Rule:** when a candidate clears the bar only after another solver's full local search is
+appended, classify it as a perturbation kick. Fix its parameters without best-of-sweep
+selection, then run the null kick: the same local search with a double-bridge or the shipped
+perturbation, at equal kick count and equal wall clock. If it does not beat the null kick on
+at least three of four core instances, it is an improvement to the existing solver's
+perturbation, not a new `Solvers` variant.
+
+## 24. Read a near-optimal seed as a ceiling, not a pass/fail arm
+
+The bar required a new solver to improve a `vns --seed 42` tour by more than 1% on two of
+four core instances. That tour is already optimal on two instances and within 0.56% on the
+others, so the arm was impossible for any algorithm. It did not change the verdict, but it
+made the bar look stronger than it was.
+
+**Rule:** measure the polish threshold on the unsaturated seed (`2opt` in this repo) and
+report near-optimal seeds as a ceiling reading only. A percentage threshold on a tour that is
+already at or near the optimum tests the seed, not the candidate.
