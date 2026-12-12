@@ -215,3 +215,28 @@ real one. If the gain is flat in radius, decline the operator and record the cei
 same test predicts the useful range: if window DP adds under one percent to a `2opt` or
 `vns` tour, the operator is a pipeline taste, not a solver candidate, and comparing it with
 `nn` instead would have hidden that.
+
+## 20. A permutation relaxation must exclude the fixed point
+
+The softassign probe's first run reported an assignment "bound" of 0 with one cycle per city.
+The relaxation allowed the identity permutation, and with `d(i, i) = 0` the identity is
+optimal: cost zero, no edges, and nothing for the patcher to merge. A `1e9` diagonal penalty
+is what turns the assignment into the cycle-cover relaxation the algorithm needs.
+
+**Rule:** before measuring a relaxation of a permutation problem, enumerate the trivial
+feasible points and check the constraints exclude them. An optimum of zero, or a gap near
+100%, means the relaxation is answering a different question than the one asked.
+
+## 21. Calibrate the bar against the category the candidate would join
+
+The softassign-sinkhorn session set its bar as "beat `popmusic` on 3 of 4", a competitive
+metaheuristic standard, and the first review declined the candidate on it. The calibration was
+wrong: `fourier` ships at +13.4% over the optimum on berlin52, and `gsa` ships with the
+documented note "known to produce very large gaps". The repo already judges teaching solvers by
+whether they are valid, deterministic, inside the family's expected band and worth an
+explainer, not by whether they beat the strongest sibling.
+
+**Rule:** before writing a bar, look up the weakest shipped member of the category the
+candidate would join and use it as the floor. A new family earns an ADR, which is a process
+gate, not a competitive-quality gate. A bar copied from the strongest sibling silently
+forbids the whole teaching category.

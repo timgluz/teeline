@@ -6,7 +6,7 @@ avoid investigating the same idea twice.
 
 This is not a roadmap: `proposed` means worth a look, not scheduled work.
 
-Jump to: [proposed](#proposed) · [hold](#hold) · [declined](#declined) · [implemented](#implemented).
+Jump to: [accepted](#accepted) · [proposed](#proposed) · [hold](#hold) · [declined](#declined) · [implemented](#implemented).
 
 ## States
 
@@ -19,6 +19,12 @@ Jump to: [proposed](#proposed) · [hold](#hold) · [declined](#declined) · [imp
 | `implemented` | Shipped; `comments` records the merged PRs and the solver docs. |
 
 ## Candidates
+
+### Accepted
+
+| algorithm_id | algo family | state | short description | references | comments |
+| --- | --- | --- | --- | --- | --- |
+| `softassign-sinkhorn` | relaxation | accepted | Successor-form softassign: Sinkhorn-anneal the doubly stochastic permutation matrix, round it to a cycle cover, then patch the subtours. | [Gold & Rangarajan 1996](https://proceedings.neurips.cc/paper_files/paper/1995/file/b1563a78ec59337587f6ab6397699afc-Paper.pdf), [Rangarajan et al. 1996](https://doi.org/10.1162/neco.1996.8.5.1041) | Accepted 2026-12-06 after probing both formulations with a brute-force-checked Hungarian. Education-oriented, and the weakest non-`nn` solver in the catalogue: beats `nn` on 4 of 4 at gaps of 13.7% / 12.6% / 19.4% / 16.5%, in 8.5 s on dsj1000. The published position-encoded form is declined: raw tours of 22,205 / 191,387 / 2,808 / 557,633,555. Implementation plan: [plans/softassign-sinkhorn.md](research-notes/plans/softassign-sinkhorn.md). Research: [research-notes/softassign-sinkhorn.md](research-notes/softassign-sinkhorn.md). |
 
 ### Proposed
 
@@ -48,7 +54,6 @@ Jump to: [proposed](#proposed) · [hold](#hold) · [declined](#declined) · [imp
 | `milp-mtz` | exact | hold | Pure-Rust MILP (for example `microlp`) with MTZ/DFJ. | [good_lp](https://github.com/rust-or/good_lp), [microlp](https://github.com/rust-or/microlp) | Dependency-free but likely weak beyond small n; benchmark against BHK and `branch_bound` first. |
 | `held-karp-bound` | exact (diagnostic) | hold | Standalone 1-tree Lagrangian lower bound. | [Held–Karp 1971](https://doi.org/10.1007/BF01584070), [Valenzuela–Jones 1997](https://homes.di.unimi.it/righini/Didattica/OttimizzazioneDiscreta/MaterialeOD/1997%20Valenzuela%20Jones%20-%20HK%20lower%20bound.pdf) | Same insight as `astar-1tree` without the search tree; revisit as a benchmark gap metric, not a solver. |
 | `gpx-lk` | meta/local | hold | Deterministic partition crossover (GPX/GPX2) over LK-optimized parent tours. | [Whitley et al. 2009](https://doi.org/10.1145/1569901.1569987), [Tinós et al. 2020](https://doi.org/10.1162/evco_a_00254) | O(n), no population tuning, but conceptually close to `eax`; benchmark GPX against `eax` first. GPX2's extra fusion steps add complexity, so start with plain GPX. |
-| `softassign-sinkhorn` | relaxation | hold | Relax the tour permutation matrix into the doubly stochastic Birkhoff polytope via Sinkhorn normalization and annealing, then round. | [Gold & Rangarajan 1996](https://proceedings.neurips.cc/paper_files/paper/1995/file/b1563a78ec59337587f6ab6397699afc-Paper.pdf), [Rangarajan et al. 1996](https://doi.org/10.1162/neco.1996.8.5.1041) | Genuinely orthogonal: relaxes permutations directly and works on EXPLICIT matrices without an embedding. O(n²) memory/step, annealing-sensitive, and rounded matrices still need subtour patching; quality trails 2opt/lk. Needs a relaxation-family ADR. |
 | `portfolio` | strategy | hold | Run a small portfolio under one budget and return the best. | [Algorithm selection](https://en.wikipedia.org/wiki/Algorithm_selection) | Not a published algorithm; needs a fairness/budget ADR before it belongs in the benchmark. |
 | `si-tsp` | matheuristic | hold | Spatially informed MIP: Voronoi-based variable pruning before a MILP. | [paper](https://www.tandfonline.com/doi/full/10.1080/00330124.2025.2565474) | Niche hybrid exact/heuristic; no obvious pure-Rust path. |
 
