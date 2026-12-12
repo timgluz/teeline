@@ -335,3 +335,17 @@ code.
 report node counts and wall time together. When a tighter bound also changes the child
 ordering, it changes the implementation cost; a node win is an upgrade only when the wall
 time wins.
+
+## 29. Change one variable at a time in the control
+
+The assignment B&B failed on Teeline's metric instances but solved a random asymmetric 20-city
+control in 26 nodes. That looked like a symmetry effect. Symmetrizing the same matrix produced
+a 7.4% root gap and 144 nodes, so symmetry alone was not the cause; the metric structure was.
+The AP bound was also tighter than `branch_bound`'s MST bound on five of seven instances, so
+"weak bound" was the wrong explanation too; the `O(n^3)` solve per child was.
+
+**Rule:** when a candidate passes a control but fails the repo instances, make the control
+change one property at a time, and measure the baseline's own bound and per-node cost, not only
+its wall time. A control that changes symmetry and metric structure together, or a failure
+attributed to "the bound" without comparing the baseline's bound, records the wrong cause even
+when the verdict is right.
