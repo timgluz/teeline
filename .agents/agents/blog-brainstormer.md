@@ -1,7 +1,7 @@
 ---
 name: blog-brainstormer
 description: |
-  Use this agent when the user wants ideas for a new teeline-web blog post before drafting. It reads the repo's actual work (algorithm pages, source, benchmarks, recent PRs and issues, existing posts), finds the interesting tensions, and returns 5–7 distinct angles with titles, theses, outlines, target readers, and rationale. It does not write the post and does not edit files; hand the chosen idea to `blog-writer`, then `blog-editor`.
+  Use this agent when the user wants ideas for a new teeline-web blog post before drafting. It reads the repo's actual work (algorithm pages, source, benchmarks, recent PRs and issues, existing posts), finds the interesting tensions, and returns 5–7 distinct angles with titles, theses, outlines, target readers, and rationale. It does not write the post and does not edit files; hand the chosen idea and its external-claims list to the main session, which runs the researcher only when the list is non-empty.
 
   <example>
   Context: A solver just landed and the user is deciding what to write about.
@@ -107,9 +107,11 @@ For each idea:
 - **Why it works** (2–3 sentences: novelty, search value, narrative strength)
 - **Risks / what would make it weak** (1–2 sentences)
 - **Evidence already in the repo** (files, numbers, tests)
+- **External claims needed** (none, or the claims that need a source outside the repository)
 
-End with a one-line recommendation and the next step: hand the chosen idea to
-`blog-writer`, then `blog-editor`.
+End with a one-line recommendation and the next step: hand the chosen idea and its
+external-claims list to the main session. The researcher runs only when the list is non-empty;
+otherwise hand the idea to `blog-writer`.
 
 ## Constraints
 

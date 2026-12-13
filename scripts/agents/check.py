@@ -33,6 +33,7 @@ READ_ONLY_AGENTS = {
     "explainer-learner-reviewer",
     "blog-brainstormer",
     "blog-editor",
+    "blog-researcher",
     "sd-plan-reviewer",
     "sd-build-reviewer",
     "sd-adversarial-reviewer",
@@ -86,14 +87,33 @@ REPRESENTATIVE_DECISIONS = [
     ("explainer-learner-reviewer", "playwright_navigate", "*", "allow"),
     ("explainer-build-reviewer", "playwright_navigate", "*", "allow"),
     ("blog-editor", "edit", "teeline-web/src/content/blog/x.md", "deny"),
+    ("blog-editor", "webfetch", "*", "allow"),
+    ("blog-editor", "websearch", "*", "deny"),
+    ("blog-editor", "shell", "npx tsc --noEmit", "deny"),
+    ("blog-editor", "shell", "npm install", "deny"),
+    ("blog-editor", "shell", "curl https://example.com", "deny"),
+    ("blog-editor", "shell", "wget https://example.com", "deny"),
+    ("blog-editor", "shell", "pip install textstat", "deny"),
     ("blog-writer", "websearch", "*", "deny"),
+    ("blog-writer", "webfetch", "*", "deny"),
     ("blog-writer", "shell", "npx prettier --write x.md", "allow"),
     ("blog-writer", "shell", "npx tsc --noEmit", "allow"),
     ("blog-writer", "shell", "npx vitest run", "allow"),
     ("blog-writer", "shell", "npm run build:check", "allow"),
     ("blog-writer", "shell", "npx eslint x", "ask"),
     ("blog-writer", "shell", "npx wrangler deploy", "deny"),
-    ("blog-editor", "shell", "npx tsc --noEmit", "ask"),
+    ("blog-brainstormer", "websearch", "*", "deny"),
+    ("blog-brainstormer", "webfetch", "*", "deny"),
+    ("blog-researcher", "websearch", "*", "allow"),
+    ("blog-researcher", "webfetch", "*", "allow"),
+    ("blog-researcher", "edit", "teeline-web/src/content/blog/x.md", "deny"),
+    ("blog-researcher", "shell", "npx prettier x", "deny"),
+    ("blog-researcher", "shell", "npm install", "deny"),
+    ("blog-researcher", "shell", "curl https://example.com", "deny"),
+    ("blog-researcher", "shell", "wget https://example.com", "deny"),
+    ("blog-researcher", "shell", "pip install x", "deny"),
+    ("blog-researcher", "skill", "algorithm-research", "deny"),
+    ("blog-researcher", "subagent", "blog-writer", "deny"),
     ("algorithm-scout", "websearch", "*", "allow"),
     ("algorithm-scout", "shell", "gh issue view 1", "allow"),
     ("algorithm-scout", "shell", "gh issue close 1", "ask"),
@@ -171,6 +191,15 @@ def check_source(root: Path, only_agent: str | None = None) -> list[str]:
                 full_permissions(agents[name]), "edit", "src/x.rs"
             ) != "deny":
                 findings.append(f"{name}: read-only agent can edit src/x.rs")
+        for name in sorted(
+            name
+            for name in agents
+            if name.startswith("blog-") and name != "blog-researcher"
+        ):
+            if permissions.decide(
+                full_permissions(agents[name]), "websearch", "*"
+            ) == "allow":
+                findings.append(f"{name}: blog role allows websearch")
         for name, action, resource, expected in REPRESENTATIVE_DECISIONS:
             if name not in agents:
                 findings.append(f"{name}: representative decision agent is missing")

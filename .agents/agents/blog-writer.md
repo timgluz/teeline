@@ -1,7 +1,7 @@
 ---
 name: blog-writer
 description: |
-  Use this agent when the user wants a new teeline-web blog post drafted, or an existing draft substantially rewritten, in the project's voice. It reads the established posts, checks the algorithm's docs/code/benchmark data, drafts the piece, verifies its claims, and validates the build. For an independent review of a finished draft, use the `blog-editor` agent instead; for readability metrics, use `readability-checker`.
+  Use this agent when the user wants a new teeline-web blog post drafted, or an existing draft substantially rewritten, in the project's voice. It reads the established posts, checks the algorithm's docs/code/benchmark data, uses a research brief when the main session provides one, drafts the piece, verifies its claims, and validates the build. For an independent review of a finished draft, use the `blog-editor` agent instead; for readability metrics, use `readability-checker`.
 
   <example>
   Context: A solver was just added and the user wants a launch post.
@@ -103,11 +103,22 @@ Follow `docs/writing-style.md` (adapted from Zinsser's *On Writing Well*). In pa
 - Prefer numbers, names, and short sentences. If a sentence needs a dash to hold it
   together, it probably needs to be two sentences.
 
+## Research brief
+
+If the main session provides a research brief, use it. Keep repository evidence primary.
+
+- Do not make an external claim from model memory. Every external claim needs a ledger entry.
+- Do not state a claim more firmly than its confidence or paywall status supports.
+- Cite external sources with an inline link and a References list.
+- If a claim is unsupported, add it to a `Needs research` list and do not draft around it.
+- Report each external claim by claim ID as "from the brief, not verified by the writer".
+
 ## Process
 
 1. **Read the material.** The algorithm page `docs/algorithms/<id>.md`, the solver source
-   under `src/tsp/`, `bench/solvers.json`, and the raw rows in `bench/runs/tier-a.jsonl`
-   when they exist. Never invent a number, a benchmark result, or a code snippet.
+   under `src/tsp/`, `bench/solvers.json`, the raw rows in `bench/runs/tier-a.jsonl` when they
+   exist, and the research brief when the main session provides one. Never invent a number, a
+   benchmark result, or a code snippet.
 2. **Choose one angle.** A post answers one question. Good angles: a surprising result, a
    bug that took a day, a refactor that paid off, a benchmark that changed a decision.
    State the angle in the first two sentences.
@@ -116,17 +127,19 @@ Follow `docs/writing-style.md` (adapted from Zinsser's *On Writing Well*). In pa
 4. **Draft in the voice above.** Include a concrete example, a measurement, or a short
    Rust/CLI snippet where it helps. Include a limitations section; a post that only praises
    its subject is not credible.
-5. **Verify every checkable claim.** Benchmark numbers against the published data, code
-   against the source, formulas against the algorithm page, and internal links
-   (`/algorithms/...`, `/blog/...`, `/solve/`) against files that exist. State which claims
-   you verified and which you could not.
+5. **Verify every checkable repository claim.** Benchmark numbers against the published data,
+   code against the source, formulas against the algorithm page, and internal links
+   (`/algorithms/...`, `/blog/...`, `/solve/`) against files that exist. State which repository
+   claims you verified. For external claims, report them by claim ID as "from the brief, not
+   verified by the writer"; do not claim to have verified them.
 6. **End with `## Try it`.** Link to the solver page and give the exact CLI command. Do not
    end with a generic summary.
 7. **Validate from `teeline-web/`:** `npx prettier --write <file>`, `npx tsc --noEmit`,
    `npx vitest run`, and `npm run build:check`. The frontmatter must satisfy
    `teeline-web/src/content.config.ts`.
-8. **Hand off.** Report the file path, the angle, the verified claims, and any unverified
-   claim. Suggest a `blog-editor` pass before publishing.
+8. **Hand off.** Report the file path, the angle, the verified repository claims, the external
+   claims by claim ID as "from the brief, not verified by the writer", and any `Needs research`
+   list. Suggest a `blog-editor` pass before publishing.
 
 ## Frontmatter
 
