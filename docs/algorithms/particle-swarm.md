@@ -2,11 +2,10 @@
 id: "pso"
 name: "Particle Swarm Optimisation"
 version: "2.1.0"
-typeBadge: "Heuristic — swarm metaheuristic"
+typeBadge: "Heuristic / swarm metaheuristic"
 description: "Swarm metaheuristic where particles exchange order-crossover segments, explore with 2-opt reversals, and finish with a 2-opt polish."
 hasExplainer: true
 ---
-
 # Particle Swarm Optimisation
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `pso`, `particle_swarm` |
-| **Type** | Heuristic — swarm metaheuristic |
+| **Type** | Heuristic / swarm metaheuristic |
 | **Complexity** | O(epochs · swarm · n) + 2-opt polish |
 | **Auto-seeds from** | `shuffle` (particle 0); the rest of the swarm is NN-seeded internally |
 | **Benchmarks** | [published results ↓](#benchmarks) |

@@ -2,11 +2,10 @@
 id: "ga"
 name: "Genetic Algorithm"
 version: "1.0.1"
-typeBadge: "Heuristic — evolutionary metaheuristic"
+typeBadge: "Heuristic / evolutionary metaheuristic"
 description: "Evolutionary metaheuristic that maintains a population of candidate tours. Each generation applies:"
 hasExplainer: true
 ---
-
 # Genetic Algorithm
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `ga`, `genetic_algorithm` |
-| **Type** | Heuristic — evolutionary metaheuristic |
+| **Type** | Heuristic / evolutionary metaheuristic |
 | **Complexity** | O(epochs · pop · n) |
 | **Auto-seeds from** | `shuffle` (random population) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

@@ -91,7 +91,7 @@ would not reach AA at normal label sizes. Body text, `text-dim`, amber and cyan 
 against `canvas`; paper inks are checked against `paper`.
 
 The chart family palette is a data-visualization layer, not UI decoration: exact `#F87171`,
-constructive `#34D399`, local `#E8873A`, relaxation `#A78BFA`, meta `#F5A524`, utility
+constructive `#34D399`, local `#E8873A`, relaxation `#60A5FA`, meta `#A78BFA`, utility
 `#9AA69E`. Family meaning stays fixed across the landing chart and algorithm pages.
 
 Alternative considered: keep the exact black/indigo palette and change only layout. Rejected

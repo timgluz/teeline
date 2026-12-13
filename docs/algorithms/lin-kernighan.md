@@ -2,11 +2,10 @@
 id: "lk"
 name: "Lin-Kernighan ILS"
 version: "1.0.1"
-typeBadge: "Heuristic — iterated local search"
+typeBadge: "Heuristic / iterated local search"
 description: "Iterated Local Search (ILS) built around a candidate-list 2-opt move with the Lin-Kernighan gain criterion."
 hasExplainer: true
 ---
-
 # Lin-Kernighan ILS
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `lk`, `lin_kernighan` |
-| **Type** | Heuristic — iterated local search |
+| **Type** | Heuristic / iterated local search |
 | **Complexity** | O(epochs · n²) |
 | **Auto-seeds from** | `nn` (nearest neighbor) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

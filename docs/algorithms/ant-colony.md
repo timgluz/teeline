@@ -2,11 +2,10 @@
 id: "aco"
 name: "Ant Colony Optimization"
 version: "1.0.1"
-typeBadge: "Heuristic — nature-inspired metaheuristic"
+typeBadge: "Heuristic / nature-inspired metaheuristic"
 description: "Nature-inspired metaheuristic (Ant System, Dorigo 1996) that models pheromone-trail foraging in ant colonies. Maintains a shared pheromone matrix across a colony of ants. Each epoch:"
 hasExplainer: true
 ---
-
 # Ant Colony Optimization
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `aco`, `ant_colony` |
-| **Type** | Heuristic — nature-inspired metaheuristic |
+| **Type** | Heuristic / nature-inspired metaheuristic |
 | **Complexity** | O(epochs · ants · n²) |
 | **Auto-seeds from** | `shuffle` (random ants); a warm-start tour also bootstraps the initial pheromone level (see below) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

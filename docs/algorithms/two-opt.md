@@ -2,11 +2,10 @@
 id: "2opt"
 name: "2-opt"
 version: "1.1.0"
-typeBadge: "Heuristic — local search"
+typeBadge: "Heuristic / local search"
 description: "Local search that iteratively improves a tour by reversing the segment between two removed edges. Full-scan mode reaches a 2-opt local optimum; candidate-list mode always evaluates the closing-edge move."
 hasExplainer: true
 ---
-
 # 2-opt
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `2opt`, `two_opt` |
-| **Type** | Heuristic — local search |
+| **Type** | Heuristic / local search |
 | **Complexity** | O(n²) / pass |
 | **Auto-seeds from** | `nn` (nearest neighbor) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

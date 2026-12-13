@@ -1,91 +1,86 @@
 ---
-import { berlin52 } from '../lib/hero-cities'
+import { routePath, scaledRoute } from '../lib/route-glyph'
 import { ALGORITHM_COUNT } from '../nav-data'
+
+const route = scaledRoute(1800, 1200, 110, 52)
+const routeD = routePath(route, true)
 ---
 
-<header class="relative overflow-hidden">
-  <!-- Faint route motif in the background -->
-  <div aria-hidden="true" class="pointer-events-none absolute inset-0 opacity-[0.06]">
-    <svg class="h-full w-full" viewBox="0 0 1800 1200" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="3">
-      {berlin52.map((c, i) => {
-        const next = berlin52[(i + 1) % berlin52.length]
-        // No `key`: Astro renders this to HTML, so there is no keyed diffing to key for.
-        return <line x1={c.x} y1={c.y} x2={next.x} y2={next.y} />
-      })}
+<header class="relative overflow-hidden border-b border-border">
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 text-route opacity-[0.045]">
+    <svg class="h-full w-full" viewBox="0 0 1800 1200" preserveAspectRatio="xMidYMid slice" fill="none">
+      <path d={routeD} stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
     </svg>
   </div>
 
-  <div class="relative mx-auto grid max-w-content gap-12 px-6 py-16 lg:grid-cols-2 lg:py-24">
-    <!-- Left column: copy -->
+  <div class="relative mx-auto grid max-w-content gap-12 px-6 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
     <div class="flex flex-col justify-center">
-      <p class="mb-4 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-accent">
-        <span class="relative flex h-2 w-2">
-          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75"></span>
-          <span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
-        </span>
-        live · 2-opt running
-      </p>
-      <h1 class="max-w-xl text-3xl font-semibold tracking-tight lg:text-5xl">
-        Solve the Traveling Salesman Problem, in your browser.
+      <h1 class="max-w-xl font-display text-3xl font-semibold tracking-tight text-text lg:text-4xl">
+        Solve the traveling salesman problem, in your browser.
       </h1>
-      <p class="mt-5 max-w-lg text-base text-text-dim">
+      <p class="mt-5 max-w-lg text-text-dim">
         {ALGORITHM_COUNT} algorithms from Held-Karp to Ant Colony, compiled to WebAssembly.
-        Nothing leaves your machine — watch 2-opt untangle a fresh random tour.
+        Nothing leaves your machine. Watch 2-opt untangle a fresh random tour.
       </p>
       <div class="mt-8 flex flex-wrap gap-4">
-        <a href="/solve/" class="inline-flex items-center gap-2 rounded-md bg-accent px-5 py-2.5 font-medium text-white transition-colors hover:bg-accent/90">
-          Open the solver
-          <span aria-hidden="true">→</span>
-        </a>
-        <a href="#algorithms" class="inline-flex items-center gap-2 rounded-md border border-border px-5 py-2.5 font-medium text-text transition-colors hover:border-border-hover hover:bg-surface">
-          Read the algorithm guide
-        </a>
+        <a href="/solve/" class="btn btn--primary">Open the solver</a>
+        <a href="#algorithms" class="btn btn--secondary">Read the algorithm guide</a>
       </div>
-      <dl class="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-border pt-6">
+      <dl class="mt-10 grid max-w-md grid-cols-1 gap-6 border-t border-border pt-6 sm:grid-cols-3">
         <div>
-          <dt class="font-mono text-xs uppercase tracking-wider text-text-dim">Largest instance</dt>
+          <dt class="font-mono text-xs text-text-dim">Largest instance</dt>
           <dd class="mt-1 font-mono text-sm text-text">pr1002 · 1002 cities</dd>
         </div>
         <div>
-          <dt class="font-mono text-xs uppercase tracking-wider text-text-dim">Algorithms</dt>
+          <dt class="font-mono text-xs text-text-dim">Algorithms</dt>
           <dd class="mt-1 font-mono text-sm text-text">{ALGORITHM_COUNT}</dd>
         </div>
         <div>
-          <dt class="font-mono text-xs uppercase tracking-wider text-text-dim">Runtime</dt>
+          <dt class="font-mono text-xs text-text-dim">Runtime</dt>
           <dd class="mt-1 font-mono text-sm text-text">WASM · no server</dd>
         </div>
       </dl>
     </div>
 
-    <!-- Right column: live solver canvas -->
     <div class="flex items-center justify-center">
-      <div class="w-full max-w-lg rounded-lg border border-border bg-surface p-4">
-        <div class="mb-3 flex items-center justify-between">
+      <div class="plate w-full max-w-lg p-4">
+        <div class="mb-3 flex items-start justify-between gap-4">
           <div>
             <p class="font-mono text-sm text-text">berlin52</p>
             <p class="font-mono text-xs text-text-dim">2-opt · random seed</p>
           </div>
-          <span id="hero-solve-status" class="font-mono text-xs text-accent">solving</span>
+          <div class="flex items-center gap-3">
+            <span id="hero-solve-status" class="status text-accent">solving</span>
+            <button
+              type="button"
+              id="hero-pause"
+              class="btn btn--secondary min-h-11 px-3 py-1 text-xs"
+              aria-pressed="false"
+              aria-label="Pause the live tour"
+            >
+              Pause
+            </button>
+          </div>
         </div>
         <svg
           id="hero-canvas"
           viewBox="0 0 1800 1200"
           class="h-auto w-full touch-none select-none"
           role="img"
-          aria-label="Live TSP solver tour"
+          aria-label="Live 2-opt tour over the berlin52 instance"
         ></svg>
         <div class="mt-4 grid grid-cols-3 gap-4 border-t border-border pt-3">
           <div>
-            <p class="font-mono text-xs uppercase tracking-wider text-text-dim">tour length</p>
-            <p id="hero-tour-length" class="mt-0.5 font-mono text-lg text-text">—</p>
+            <p class="font-mono text-xs text-text-dim">tour length</p>
+            <p id="hero-tour-length" class="mt-0.5 font-mono text-lg text-text">n/a</p>
           </div>
           <div>
-            <p class="font-mono text-xs uppercase tracking-wider text-text-dim">iterations</p>
-            <p id="hero-iterations" class="mt-0.5 font-mono text-lg text-text">—</p>
+            <p class="font-mono text-xs text-text-dim">iterations</p>
+            <p id="hero-iterations" class="mt-0.5 font-mono text-lg text-text">n/a</p>
           </div>
           <div>
-            <p class="font-mono text-xs uppercase tracking-wider text-text-dim">best</p>
-            <p id="hero-best" class="mt-0.5 font-mono text-lg text-positive">—</p>
+            <p class="font-mono text-xs text-text-dim">best</p>
+            <p id="hero-best" class="mt-0.5 font-mono text-lg text-positive">n/a</p>
           </div>
         </div>
       </div>

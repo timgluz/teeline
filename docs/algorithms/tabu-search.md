@@ -1,12 +1,11 @@
 ---
 id: "tabu"
 name: "Tabu Search"
-typeBadge: "Heuristic — local search"
+typeBadge: "Heuristic / local search"
 description: "2-opt tabu search with edge memory, best improvement, and new-best aspiration. Runs until a stagnation plateau or a wall-clock deadline."
 hasExplainer: true
 version: "2.1.0"
 ---
-
 # Tabu Search
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ version: "2.1.0"
 | | |
 | --- | --- |
 | **Alias** | `tabu_search` |
-| **Type** | Heuristic — local search |
+| **Type** | Heuristic / local search |
 | **Complexity** | O(epochs · n²) |
 | **Auto-seeds from** | `nn` (nearest neighbor) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

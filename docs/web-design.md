@@ -76,8 +76,8 @@ Rules:
 - The working palette is neutral surfaces plus one amber action accent and one route-cyan
   data accent. Positive and negative are reserved for state.
 - The chart family palette is a categorical data layer, not UI decoration:
-  exact `#F87171`, constructive `#34D399`, local `#E8873A`, relaxation `#A78BFA`,
-  meta `#F5A524`, utility `#9AA69E`. Family meaning must stay constant across charts.
+  exact `#F87171`, constructive `#34D399`, local `#E8873A`, relaxation `#60A5FA`,
+  meta `#A78BFA`, utility `#9AA69E`. Family meaning must stay constant across charts.
 - No indigo brand color. No blue-to-purple or purple-to-pink gradient. No neon glow.
 - Every text and control combination meets WCAG AA: 4.5:1 for normal text and 3:1 for large
   text, in both the dark shell and the paper plate.
@@ -214,8 +214,9 @@ plate inside the Night atlas shell. This is a deliberate inset, not a second the
   claims. If an example needs output, label it as illustrative or leave it out.
 - No bare version string in the footer.
 - Hand-written site copy uses no em dashes. Existing blog and algorithm body prose keeps its
-  author voice; do not mechanically rewrite it in a design change. Structural frontmatter,
-  duplicate H1 lines and displayed metadata may change when the page shell moves them.
+  author voice; do not mechanically rewrite it in a design change. Structural frontmatter and
+  displayed metadata may change when the page shell moves them. A duplicate source H1
+  may stay for readers of the raw markdown and be hidden by the docs shell.
 - Avoid AI marketing words: seamless, powerful, next generation, revolutionary, cutting edge,
   effortless.
 

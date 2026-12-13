@@ -2,11 +2,10 @@
 id: "stochastic_hill"
 name: "Stochastic Hill Climbing"
 version: "1.0.1"
-typeBadge: "Heuristic — local search"
+typeBadge: "Heuristic / local search"
 description: "Iterative improvement with random restarts. Each step applies a random perturbation to the current tour; the new tour is accepted if it is better."
 hasExplainer: true
 ---
-
 # Stochastic Hill Climbing
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `stochastic_hill` |
-| **Type** | Heuristic — local search |
+| **Type** | Heuristic / local search |
 | **Complexity** | O(epochs · n) |
 | **Auto-seeds from** | `shuffle` (random tour) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

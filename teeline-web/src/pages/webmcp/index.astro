@@ -1,85 +1,78 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import PageHeader from '../../components/PageHeader.astro'
 
 const description =
-  'Solve TSP problems from an AI agent — in the browser via the WebMCP declarative API, or natively inside Claude via a Wassette MCP component.'
+  'Solve TSP problems from an AI agent: in the browser via the WebMCP declarative API, or natively inside Claude via a Wassette MCP component.'
 const canonicalUrl = 'https://tspsolver.com/webmcp/'
 
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Article',
-  headline: 'AI agent access',
+  headline: 'Agent access',
   description,
   url: canonicalUrl,
   mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
 }
 ---
-<BaseLayout
-  title="AI agent access — Teeline"
-  description={description}
-  path="/webmcp/"
-  ogType="article"
->
+<BaseLayout title="Agent access | Teeline" description={description} path="/webmcp/" ogType="article">
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </Fragment>
-  <main class="prose-dark mx-auto max-w-content px-6 py-8">
-    <p class="mb-4 font-mono text-xs text-text-dim">
-      <a href="/" class="text-accent no-underline hover:underline">← Back to Teeline</a>
-    </p>
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
+    <PageHeader
+      title="Agent access"
+      standfirst="Teeline's solvers are reachable by an AI agent in two ways: in the browser via WebMCP, or natively inside Claude via a Wassette MCP component."
+      meta={['WebMCP', 'MCP', 'No API key']}
+    />
 
-    <h1>AI agent access</h1>
-    <p>
-      Teeline's solvers are reachable by an AI agent two ways: in the browser via WebMCP,
-      or natively inside Claude via a Wassette MCP component.
-    </p>
+    <div class="prose-dark max-w-3xl">
+      <h2>In the browser, via WebMCP</h2>
+      <p>
+        The <a href="https://tspsolver.com/">Teeline TSP solver</a> exposes its solver tools
+        via the
+        <a href="https://developer.chrome.com/docs/ai/webmcp" target="_blank" rel="noopener">WebMCP declarative API</a>,
+        allowing AI agents to call <code>solveTSP</code>, <code>listAlgorithms</code>,
+        <code>parseProblem</code> and <code>compareTours</code> directly in the browser. No
+        server round-trip and no API key.
+      </p>
+      <ol>
+        <li>
+          <strong>Chrome 149 or newer is required.</strong>
+          <span id="webmcp-chrome-badge"></span>
+          Check your version at <code>chrome://version</code>.
+        </li>
+        <li>
+          Enable the testing flag: open
+          <code>chrome://flags/#enable-webmcp-testing</code>, set it to <strong>Enabled</strong>
+          and relaunch Chrome.
+        </li>
+        <li>
+          Install the
+          <a href="https://chromewebstore.google.com/detail/gbpdfapgefenggkahomfgkhfehlcenpd?utm_source=item-share-cb" target="_blank" rel="noopener">WebMCP Inspector extension</a>
+          from the Chrome Web Store.
+        </li>
+        <li>
+          Follow
+          <a href="https://developer.chrome.com/docs/ai/webmcp#get_started" target="_blank" rel="noopener">Google's getting started guide</a>
+          to connect your AI agent.
+        </li>
+      </ol>
+      <p>
+        Once connected, open the <a href="/solve/">solver page</a>. The tool forms live there,
+        so an agent needs to be pointed at that page to call them.
+      </p>
 
-    <h2>In the browser, via WebMCP</h2>
-    <p>
-      The <a href="https://tspsolver.com/">Teeline TSP solver</a> exposes its solver tools via the
-      <a href="https://developer.chrome.com/docs/ai/webmcp" target="_blank" rel="noopener">WebMCP declarative API</a>,
-      allowing AI agents to call <code>solveTSP</code>, <code>listAlgorithms</code>,
-      <code>parseProblem</code>, and <code>compareTours</code> directly in the browser — no
-      server round-trip, no API key.
-    </p>
-    <ol>
-      <li>
-        <strong>Chrome ≥ 149 required</strong>
-        <span id="webmcp-chrome-badge"></span>
-        — check your version at <code>chrome://version</code>.
-      </li>
-      <li>
-        Enable the testing flag: open
-        <code>chrome://flags/#enable-webmcp-testing</code>,
-        set it to <strong>Enabled</strong>, and relaunch Chrome.
-      </li>
-      <li>
-        Install the
-        <a href="https://chromewebstore.google.com/detail/gbpdfapgefenggkahomfgkhfehlcenpd?utm_source=item-share-cb"
-           target="_blank" rel="noopener">WebMCP Inspector extension</a>
-        from the Chrome Web Store.
-      </li>
-      <li>
-        Follow
-        <a href="https://developer.chrome.com/docs/ai/webmcp#get_started"
-           target="_blank" rel="noopener">Google's official getting started guide</a>
-        to connect your AI agent.
-      </li>
-    </ol>
-    <p>
-      Once connected, open the <a href="/solve/">solver page</a> — that's where the tool forms
-      actually live, so an agent needs to be pointed there to call them.
-    </p>
-
-    <h2>Natively in Claude, via MCP</h2>
-    <p>
-      The solver component can also be loaded as a native MCP tool inside Claude via
-      <a href="https://microsoft.github.io/wassette/latest/" target="_blank" rel="noopener">Wassette</a> —
-      paste a <code>.tsp</code> file, ask Claude to list algorithms, pick one, and get a
-      tour back without leaving the chat. See the
-      <a href="https://github.com/timgluz/teeline/blob/master/docs/wassette.md" target="_blank" rel="noopener">Wassette setup guide</a>
-      for details.
-    </p>
+      <h2>Natively in Claude, via MCP</h2>
+      <p>
+        The solver component can also be loaded as a native MCP tool inside Claude via
+        <a href="https://microsoft.github.io/wassette/latest/" target="_blank" rel="noopener">Wassette</a>.
+        Paste a <code>.tsp</code> file, ask Claude to list algorithms, pick one, and get a tour
+        back without leaving the chat. See the
+        <a href="https://github.com/timgluz/teeline/blob/master/docs/wassette.md" target="_blank" rel="noopener">Wassette setup guide</a>
+        for details.
+      </p>
+    </div>
   </main>
 
   <script>

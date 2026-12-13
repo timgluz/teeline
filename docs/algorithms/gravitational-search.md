@@ -2,11 +2,10 @@
 id: "gsa"
 name: "Gravitational Search Algorithm"
 version: "2.1.0"
-typeBadge: "Heuristic — swarm metaheuristic"
+typeBadge: "Heuristic / swarm metaheuristic"
 description: "Physics-inspired swarm metaheuristic where each agent is a candidate tour with a mass proportional to its fitness. Agents are pulled toward a mass-weighted Kbest attractor by an order crossover, explore with 2-opt reversals, and finish with a 2-opt polish."
 hasExplainer: true
 ---
-
 # Gravitational Search Algorithm
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `gsa`, `gravitational_search` |
-| **Type** | Heuristic — swarm metaheuristic |
+| **Type** | Heuristic / swarm metaheuristic |
 | **Complexity** | O(epochs · pop · n) + 2-opt polish |
 | **Auto-seeds from** | `shuffle` (agent 0); the rest of the population is NN-seeded internally |
 | **Benchmarks** | [published results ↓](#benchmarks) |

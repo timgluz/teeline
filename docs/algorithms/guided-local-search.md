@@ -2,10 +2,9 @@
 id: "gls"
 name: "Guided Local Search"
 version: "1.0.0"
-typeBadge: "Heuristic — penalty-guided metaheuristic"
+typeBadge: "Heuristic / penalty-guided metaheuristic"
 description: "Penalizes frequently used tour edges to escape 2-opt local optima, then returns the best tour seen under the true cost. Deterministic."
 ---
-
 # Guided Local Search
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -13,7 +12,7 @@ description: "Penalizes frequently used tour edges to escape 2-opt local optima,
 | | |
 | --- | --- |
 | **Aliases** | `gls`, `guided_local_search`, `guided-local-search` |
-| **Type** | Heuristic — penalty-guided metaheuristic |
+| **Type** | Heuristic / penalty-guided metaheuristic |
 | **Complexity** | O(n³ + epochs · n²) |
 | **Warm start** | Consumes the previous pipeline stage's tour; falls back to `nn` |
 | **Benchmarks** | [published results ↓](#benchmarks) |

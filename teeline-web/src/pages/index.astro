@@ -1,34 +1,20 @@
 ---
-import LandingLayout from '../layouts/LandingLayout.astro'
+import BaseLayout from '../layouts/BaseLayout.astro'
 import LandingHero from '../components/LandingHero.astro'
 import LandingAlgorithms from '../components/LandingAlgorithms.astro'
 import LandingBenchmarks from '../components/LandingBenchmarks.tsx'
 import LandingAccess from '../components/LandingAccess.astro'
+import { ALGORITHM_COUNT } from '../nav-data'
+
+const title = 'Teeline: Traveling Salesman Problem Solver'
+const description = `Solve the Traveling Salesman Problem in your browser. ${ALGORITHM_COUNT} algorithms from Held-Karp to Ant Colony, compiled to WebAssembly. Nothing leaves your machine.`
 ---
 
-<LandingLayout>
-  <LandingHero />
-  <LandingAlgorithms />
-  <LandingBenchmarks
-    instance="berlin52"
-    dev={import.meta.env.DEV}
-    client:visible
-  />
-  <LandingAccess />
-
-  <footer class="border-t border-border">
-    <div class="mx-auto flex max-w-content flex-wrap items-center justify-between gap-4 px-6 py-8">
-      <span class="font-mono text-sm text-text">teeline</span>
-      <nav class="flex items-center gap-6 font-mono text-xs">
-        <a href="/solve/" class="text-text-dim transition-colors hover:text-text">solver</a>
-        <a href="/algorithms/" class="text-text-dim transition-colors hover:text-text">algorithms</a>
-        <a href="/problems/" class="text-text-dim transition-colors hover:text-text">problems</a>
-        <a href="/blog/" class="text-text-dim transition-colors hover:text-text">blog</a>
-        <a href="https://github.com/timgluz/teeline" target="_blank" rel="noopener noreferrer" class="text-text-dim transition-colors hover:text-text">
-          github ↗
-        </a>
-      </nav>
-      <span class="font-mono text-xs text-text-dim">v0.2.1 · MIT</span>
-    </div>
-  </footer>
-</LandingLayout>
+<BaseLayout title={title} description={description} path="/">
+  <main id="main">
+    <LandingHero />
+    <LandingAlgorithms />
+    <LandingBenchmarks instance="berlin52" dev={import.meta.env.DEV} client:visible />
+    <LandingAccess />
+  </main>
+</BaseLayout>

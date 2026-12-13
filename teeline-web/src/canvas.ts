@@ -103,19 +103,38 @@ export function renderTour(
   legend.setAttribute('class', 'tour-legend')
   legend.setAttribute('transform', `translate(${PAD}, ${H - PAD})`)
 
+  const solverSwatch = el('line')
+  solverSwatch.setAttribute('x1', '0')
+  solverSwatch.setAttribute('y1', '-3')
+  solverSwatch.setAttribute('x2', '16')
+  solverSwatch.setAttribute('y2', '-3')
+  solverSwatch.setAttribute('stroke', 'var(--color-accent)')
+  solverSwatch.setAttribute('stroke-width', '2')
+  legend.appendChild(solverSwatch)
+
   const solverLabel = el('text')
   solverLabel.setAttribute('class', 'legend-solver')
-  solverLabel.setAttribute('x', '0')
+  solverLabel.setAttribute('x', '22')
   solverLabel.setAttribute('y', '0')
-  solverLabel.textContent = '— solver'
+  solverLabel.textContent = 'solver tour'
   legend.appendChild(solverLabel)
 
   if (optimalRoute && optimalRoute.length > 0) {
+    const optSwatch = el('line')
+    optSwatch.setAttribute('x1', '100')
+    optSwatch.setAttribute('y1', '-3')
+    optSwatch.setAttribute('x2', '116')
+    optSwatch.setAttribute('y2', '-3')
+    optSwatch.setAttribute('stroke', 'var(--color-text-dim)')
+    optSwatch.setAttribute('stroke-width', '1.5')
+    optSwatch.setAttribute('stroke-dasharray', '4 3')
+    legend.appendChild(optSwatch)
+
     const optLabel = el('text')
     optLabel.setAttribute('class', 'legend-optimal')
-    optLabel.setAttribute('x', '80')
+    optLabel.setAttribute('x', '122')
     optLabel.setAttribute('y', '0')
-    optLabel.textContent = '┄ optimal'
+    optLabel.textContent = 'optimal tour'
     legend.appendChild(optLabel)
   }
 

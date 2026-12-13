@@ -2,11 +2,10 @@
 id: "insertion"
 name: "Insertion"
 version: "1.0.0"
-typeBadge: "Heuristic — constructive"
+typeBadge: "Heuristic / constructive"
 description: "Builds a tour by repeatedly inserting a city, using nearest, farthest, or cheapest insertion; farthest is the default."
 hasExplainer: false
 ---
-
 # Insertion
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: false
 | | |
 | --- | --- |
 | **Aliases** | `insertion`, `ins` |
-| **Type** | Heuristic — constructive |
+| **Type** | Heuristic / constructive |
 | **Complexity** | Nearest/farthest: O(n²) time, O(n) auxiliary space; cheapest: O(n² log n) time, O(n²) auxiliary space |
 | **Benchmarks** | [measured results ↓](#benchmarks) |
 

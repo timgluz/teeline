@@ -6,7 +6,7 @@ tags: ["algorithms", "fourier", "ai-collaboration", "tsp"]
 draft: false
 ---
 
-[teeline](/) ships 18 TSP algorithms. Most of them look the way you'd expect a heuristic to look: a permutation, a neighbourhood move, a repair step for when the move breaks validity. One of them doesn't. The [Fourier-basis constructive solver](/algorithms/fourier/) never touches a permutation until the very last line. It optimises a handful of complex numbers instead, and the tour falls out as a side effect of sorting them.
+[teeline](/) ships a catalogue of TSP algorithms. Most of them look the way you'd expect a heuristic to look: a permutation, a neighbourhood move, a repair step for when the move breaks validity. One of them doesn't. The [Fourier-basis constructive solver](/algorithms/fourier/) never touches a permutation until the very last line. It optimises a handful of complex numbers instead, and the tour falls out as a side effect of sorting them.
 
 It's also the only solver in the codebase with no penalty term, no validity repair, and no population bookkeeping anywhere in it. I didn't derive it from a paper; I brainstormed it with Claude Opus, and I'll get to that. First, the idea itself.
 
