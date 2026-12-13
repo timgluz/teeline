@@ -12,6 +12,26 @@ and benchmark runs, never in a CI test.
 - [ ] 1.3 Add the full-scan blinked cheapest insertion with lowest-edge-index tie-breaks and the unblinked fallback, behind a private `solve_inner(..., blink_rate: f64)`. `solve` calls it with `BLINK_RATE`. Verify that `insertion_delta_matches_recomputed_cost`, `zero_blink_insertion_is_cheapest_insertion` (brute force, rate forced to 0), and `blink_fallback_uses_unblinked_minimum` (rate forced to 1) pass.
 - [ ] 1.4 Add the SA loop: `T0`/`Tf` from the seed cost, exponential cooling over `epochs`, acceptance of `delta <= 0` or `rand < exp(-delta / T)`, greedy acceptance whenever `T <= 0`, best-tour tracking, an iteration-only stop with no wall-clock `break`, a `PathUpdate` on each new best, and one `Done`. Verify that `returns_best_not_last`, `never_worse_than_seed`, `incremental_cost_matches_tour_length` (after at least 10,000 iterations, within `f64` tolerance), and `all_zero_explicit_no_nan` pass.
 - [ ] 1.5 Fix the RNG draw order from design D4 (length, start, Fisher-Yates shuffle, per-edge blink draws in scan order, acceptance draw only when `delta > 0`) with one `StdRng` from `rng::seeded_rng`. Verify that `same_seed_same_tour` and `different_seeds_can_differ` pass.
+
+Implementation note for 1.4 and 1.5 (annealing reuse):
+
+- Reuse these shared primitives:
+  - `probability::metropolis` for the Boltzmann probability. It is `f32`, and design D3 keeps
+    costs and deltas in `f64` (dsj1000 tours are about 2·10^7, where `f32` loses unit
+    precision). If the `f64` deltas need it, add a small `f64` variant next to it in
+    `src/tsp/probability.rs` and leave `metropolis` unchanged.
+  - `probability::bernoulli` for the per-edge blink and the acceptance draw. It consumes one
+    draw per call, which keeps the draw order in design D4.
+  - `rng::seeded_rng` for the generator.
+  - The existing `Route`, `Solution`, and `ProgressMessage` plumbing.
+- Do not use `SAOptions`, `schedule_length`, `usable_epochs`, `cooling`, `Budget`,
+  `SolveStats`, or `simulated_annealing::is_acceptable`. The new module owns its normalized
+  exponential schedule `T0 * (Tf / T0)^(k / epochs)` and a five-line acceptance helper,
+  because this plan accepts `delta <= 0`, treats `T <= 0` as greedy, and must not change SA's
+  published behaviour.
+- Do not change `src/tsp/simulated_annealing.rs` in this change. Verify with
+  `git diff --stat origin/master -- src/tsp/simulated_annealing.rs`, which must print nothing.
+
 - [ ] 1.6 Add seeding and degenerate handling: use a valid `init_tour`, fall back to `nearest_neighbor::solve` with a logged warning when `init_tour` fails `validate_tour`, return empty for `n = 0` with `Done`, and return the seed for `n = 1..3`. Verify that `respects_init_tour`, `invalid_init_tour_falls_back_to_nn` (wrong length, duplicate, and unknown ID cases), `empty_input`, `tiny_n_returns_seed`, `small_n_runs` (`n = 4..7`, valid Hamiltonian cycle, finite cost), `duplicate_points_no_nan`, and `collinear_points_valid` pass.
 - [ ] 1.7 Add the `#[ignore]`d `blink_ablation` harness from design D7. It reads `TEELINE_RR_ABLATION_INSTANCES` (comma-separated paths), runs `gamma = 0` and `gamma = 0.01` for seeds 1 to 5 at the default `epochs`, prints `instance arm seed cost wall_s` rows, and returns early when the variable is unset. Verify that plain `cargo test --lib ruin_recreate` skips it and that `cargo test --release --lib ruin_recreate::tests::blink_ablation -- --ignored --nocapture` with the variable set to `tests/fixtures/berlin52.tsp` prints 10 rows.
 
