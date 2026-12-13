@@ -1457,7 +1457,7 @@ dependencies = [
 
 [[package]]
 name = "teeline-wasm"
-version = "0.3.8"
+version = "0.3.9"
 dependencies = [
  "teeline",
  "wasmtime",

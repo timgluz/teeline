@@ -10,8 +10,8 @@ use teeline::tsp::comparison;
 use teeline::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, DistanceType, EaxStrategy, FPAOptions,
     FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
-    MemeticEaxOptions, SAOptions, SfcOptions, SoftassignOptions, Solvers, TabuOptions, TspProblem,
-    VnsOptions, kdtree::KDPoint,
+    MemeticEaxOptions, RuinRecreateOptions, SAOptions, SfcOptions, SoftassignOptions, Solvers,
+    TabuOptions, TspProblem, VnsOptions, kdtree::KDPoint,
 };
 
 struct Component;
@@ -145,6 +145,12 @@ fn build_opts(solver: Solvers, o: &SolveOptions) -> Result<AppOptions, String> {
             vns: Some(VnsOptions::default()),
             ..AppOptions::default()
         },
+        Solvers::RuinRecreate => AppOptions {
+            // Like VNS and GLS: the browser gets the measured 300,000-iteration defaults and
+            // system entropy (seed `None`). No WIT change for this version.
+            ruin_recreate: Some(RuinRecreateOptions::default()),
+            ..AppOptions::default()
+        },
         Solvers::Softassign => AppOptions {
             // WASM v1 uses the measured two-knob schedule defaults.
             softassign: Some(SoftassignOptions::default()),
@@ -213,6 +219,7 @@ fn recommendation_for(info: &teeline::tsp::SolverInfo) -> String {
         "popmusic"        => "Exact window re-optimization; best piped: pipeline(nn,popmusic) or pipeline(sfc,popmusic)",
         "gls"             => "Deterministic penalty-guided metaheuristic; strong and reproducible, best with an NN start",
         "vns"             => "GVNS: escalating-shake 2-opt and or-opt descent; strong on large instances, best with an NN start",
+        "rr"              => "String ruin and recreate: teaching-tier ruin-and-recreate solver; below vns, gls and eax",
         "softassign"      => "Sinkhorn relaxation rounded to a cycle cover and patched; education-oriented, best as a pipeline seed",
         _                 => info.category,
     }
@@ -392,6 +399,9 @@ fn params_for_solver(solver: Solvers) -> Vec<ParamSpec> {
         Solvers::GuidedLocalSearch => vec![],
         // VNS v1 exposes nothing either: the browser uses the measured defaults.
         Solvers::VariableNeighborhoodSearch => vec![],
+        // Ruin-and-recreate v1 likewise: the browser uses the measured defaults and system
+        // entropy, with no solver-specific parameters.
+        Solvers::RuinRecreate => vec![],
         // Softassign v1 uses the measured schedule defaults; the WIT options are fixed.
         Solvers::Softassign => vec![],
         _ => vec![],

@@ -1,7 +1,7 @@
 use teeline::tsp::{
     AcoOptions, AppOptions, CSOptions, FPAOptions, GAOptions, HeuristicOptions, LKOptions,
-    SAOptions, SOMOptions, Solvers, TabuOptions, TspProblem, VnsOptions, distance_matrix, kdtree,
-    solve_with_context,
+    RuinRecreateOptions, SAOptions, SOMOptions, Solvers, TabuOptions, TspProblem, VnsOptions,
+    distance_matrix, kdtree, solve_with_context,
 };
 
 fn problem() -> TspProblem {
@@ -157,6 +157,21 @@ fn seeded_vns_reproduces() {
         ..AppOptions::default()
     };
     assert_reproducible(Solvers::VariableNeighborhoodSearch, &options);
+}
+
+#[test]
+fn seeded_ruin_recreate_reproduces() {
+    let options = AppOptions {
+        ruin_recreate: Some(RuinRecreateOptions {
+            heuristic: HeuristicOptions {
+                seed: Some(7),
+                epochs: 20,
+                ..HeuristicOptions::default()
+            },
+        }),
+        ..AppOptions::default()
+    };
+    assert_reproducible(Solvers::RuinRecreate, &options);
 }
 
 #[test]

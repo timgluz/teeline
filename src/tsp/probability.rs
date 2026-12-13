@@ -26,6 +26,16 @@ pub fn metropolis(t: f32, e1: f32, e2: f32) -> f32 {
     (-(e2 - e1) / t).exp()
 }
 
+/// f64 Boltzmann acceptance for solvers that accumulate costs and deltas in `f64`.
+///
+/// Kept as a companion to [`metropolis`] (which stays `f32`): a large tour such as
+/// dsj1000 (about 2·10^7) loses unit precision when its deltas round through `f32`,
+/// so ruin-and-recreate tracks deltas in `f64` and needs the same precision here.
+/// The caller still guards `e2 <= e1` (accept without a draw) and `t <= 0` (greedy).
+pub fn metropolis_f64(t: f64, e1: f64, e2: f64) -> f64 {
+    (-(e2 - e1) / t).exp()
+}
+
 /// Geometric cooling: temperature × (1 - cooling_rate).
 pub fn cooling(temperature: f32, cooling_rate: f32) -> f32 {
     temperature - cooling_rate * temperature

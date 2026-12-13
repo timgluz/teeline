@@ -120,6 +120,11 @@ export const SOLVER_META: Record<string, SolverMeta> = {
     name: 'Variable Neighborhood Search',
     complexity: 'O(epochs · n · k)',
   },
+  ruin_recreate: {
+    id: 'ruin_recreate',
+    name: 'String Ruin and Recreate',
+    complexity: 'O(epochs · L · n)',
+  },
   softassign: {
     id: 'softassign',
     name: 'Softassign',
@@ -178,6 +183,7 @@ export const SOLVER_GROUPS: SolverGroup[] = [
       'popmusic',
       'gls',
       'vns',
+      'ruin_recreate',
     ],
   },
 ]
