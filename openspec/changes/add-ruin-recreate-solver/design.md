@@ -90,9 +90,30 @@ the RNG. Reordering these draws requires re-running the determinism evidence.
 `validate()` calls `HeuristicOptions::validate` and rejects `epochs == 0`. `from_cli` builds
 from `RuinRecreateOptions::default()` field by field, never from a `HeuristicOptions::from_cli`
 spread, so the generic defaults do not leak in. The `[ruin_recreate]` TOML table accepts
-`epochs`, `seed`, and `verbose` and rejects the others as unknown keys. The API exposes a flat
-`RuinRecreateConfig { epochs, seed }`, and omitted fields keep the defaults. The WASM bridge
-uses the defaults with seed `None` and needs no WIT change.
+`epochs`, `seed`, and `verbose` and rejects the others as unknown keys, including the legacy
+`platoo_epochs` spelling. The API exposes a flat `RuinRecreateConfig { epochs, seed }`, and
+omitted fields keep the defaults. The WASM bridge uses the defaults with seed `None` and needs
+no WIT change.
+
+**API work bound.** `make_app_options` rejects a `ruin_recreate` request whose resolved
+`epochs` is outside `1..=MAX_API_EPOCHS`, with `MAX_API_EPOCHS = 300_000`. The error message is
+`ruin_recreate.epochs must be in 1..=300000 (got N)`. This follows the `memetic_eax` pattern in
+`teeline-api/src/services/tsp_service.rs`, which bounds `epochs <= 100_000`. `softassign`
+bounds its schedule work, `tabu` bounds `max_seconds <= 30.0`, and `gls` freezes `max_cities`
+at the default. All of them follow the same rule: the API has no solve timeout, so
+client-supplied work is bounded where the options are built.
+
+- The cap equals the CLI and TOML default, so an omitted field and the largest accepted value
+  run the same measured budget, about 30 s per stage on dsj1000 in the prototype. Clients may
+  lower the budget but not raise it. A separate, lower API default (the `tabu` pattern) is not
+  used, because no budget other than 300,000 was measured and the API would then publish
+  results at an unmeasured setting.
+- The cap is a separate constant in `tsp_service.rs`, not derived from
+  `RuinRecreateOptions::default()`. If gate 1 raises the library default, a unit test
+  (`ruin_recreate_api_cap_matches_default`) fails until the cap is reviewed and moved in the
+  same PR. The cap therefore never silently diverges from the measured default.
+- The bound is on iterations only. Work also scales with `n`, and the API has no city cap for
+  any solver. That cross-solver gap is pre-existing and out of scope here.
 
 ### D7. Test-only blink hook, no public blink option
 
@@ -156,6 +177,8 @@ new-solver mixed-tree exception recorded, because registration changes `src/tsp/
   `gamma = 0` wins at least 3 of 4 medians, open a follow-up behaviour change.
 - [Publishing one solver after `src/tsp/mod.rs` changed mixes builds in the tree] → Record the
   new-solver exception and get `sd-build-reviewer` approval before `sd-publisher` uploads.
+- [An API client pins a worker with a huge `epochs`] → `make_app_options` rejects `epochs`
+  above 300,000 (D6), and a unit test covers the rejection.
 - [`f64` incremental cost drifts from the recomputed tour length] → A unit test checks the
   drift after many iterations, and the final `Solution` always recomputes its cost.
 

@@ -197,8 +197,9 @@ invalid warm-start tour.
 ### Requirement: Options and validation
 
 The system SHALL expose `epochs` (default 300,000) and an optional `seed` through the CLI, a
-`[ruin_recreate]` TOML table, and the API. It SHALL reject `epochs = 0` before solving. String
-length, blink rate, and temperature factors SHALL NOT be configurable.
+`[ruin_recreate]` TOML table, and the API. It SHALL reject `epochs = 0` before solving. The API
+SHALL also reject `epochs` above 300,000. String length, blink rate, and temperature factors
+SHALL NOT be configurable.
 
 #### Scenario: Defaults apply
 
@@ -224,6 +225,11 @@ length, blink rate, and temperature factors SHALL NOT be configurable.
 
 - **WHEN** an API request selects the solver and omits `epochs`
 - **THEN** the service applies `epochs = 300,000`
+
+#### Scenario: API epochs above the cap rejected
+
+- **WHEN** an API request selects the solver with `epochs` greater than 300,000, such as 300,001 or the maximum `usize`
+- **THEN** the service returns a validation error that names `ruin_recreate.epochs` and the allowed range `1..=300000`, and no solve starts
 
 ### Requirement: Solver registration and aliases
 
