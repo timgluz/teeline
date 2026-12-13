@@ -21,7 +21,7 @@ OpenRouter; the rest use their configured provider.
 
 | Role family | Model | Used for |
 | --- | --- | --- |
-| Explore | `google/gemini-4-hydrogen` | Scouting, brainstorming |
+| Explore | `google/gemini-4-hydrogen` | Scouting, brainstorming, blog research |
 | Review with a second Google model | `google/gemini-4-carbon` | Plan reviews and educational/novelty review |
 | Build | `deepseek/deepseek-v4-pro` | Prototypes and implementation |
 | Mechanical and close | `deepseek/deepseek-flash` | Benchmark measurement, retrospectives, publication, readability metrics |
@@ -53,7 +53,8 @@ the source allows followed by its role-specific denies. The shared hard-deny blo
 publish, deploy, `wrangler`, `fly`, `cf *`, `gh pr merge`, and pushes to `master`.
 
 Web search and fetch are role allows for the research agents (`algorithm-scout`,
-`algorithm-prototyper`, `algorithm-reviewer`, and `algorithm-education-reviewer`).
+`algorithm-prototyper`, `algorithm-reviewer`, and `algorithm-education-reviewer`) and
+`blog-researcher`; `blog-editor` gets fetch only. The blog writer and brainstormer have no web.
 `external_directory` is a role allow only for the scratch roles (`algorithm-prototyper`,
 `algorithm-evidence-verifier`, `explainer-plan-reviewer`, and `sd-plan-reviewer`). The blog
 writer has no web search; it validates with the exact `npx prettier`, `npx tsc`, `npx vitest`,
@@ -86,18 +87,21 @@ control.
   agent instruction that should prevent a repeated failure.
 - **Conditional depth.** Evidence verification is always-on for research. Learner review runs
   after a build review passes. Adversarial review runs only for user-facing or cross-surface
-  changes.
+  changes. Blog research runs only when the chosen angle needs an external claim that is not in
+  the brainstormer's evidence list; repository-native posts skip it.
 
 ## Blog posts
 
 | Agent | Model | Role |
 | --- | --- | --- |
-| `blog-brainstormer` | Gemini Hydrogen | Generate 5–7 post angles with outlines, readers, evidence, and risks |
-| `blog-writer` | Opus 5.5 | Draft or rewrite a post, verify claims, validate the build |
-| `blog-editor` | Opus 5.5 | Independent editorial review; fact-checks and checks voice; no edits |
+| `blog-brainstormer` | Gemini Hydrogen | Generate 5–7 post angles with outlines, readers, evidence, and external-claims needs |
+| `blog-researcher` | Gemini Hydrogen | Ground a chosen angle in cited sources; return a claim ledger, not prose |
+| `blog-writer` | Opus 5.5 | Draft or rewrite a post, use a research brief, stay repository-first, validate the build |
+| `blog-editor` | Opus 5.5 | Independent editorial review; fact-checks repository and external claims; no edits |
 | `readability-checker` | DeepSeek Flash | Quantitative readability metrics only |
 
-Flow: `blog-brainstormer` → pick an angle → `blog-writer` → `blog-editor`. The prose rules
+Flow: `blog-brainstormer` → pick an angle → `blog-researcher` when external claims are needed →
+`blog-writer` → `blog-editor`. Repository-native angles skip the researcher. The prose rules
 are in [`docs/writing-style.md`](writing-style.md).
 
 ## Explainers
