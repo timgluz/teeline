@@ -316,6 +316,34 @@ test.describe('Lin-Kernighan explainer', () => {
     await expect(page.locator('.lk-compare')).toContainText('857.56')
   })
 
+  test('stage 2 copy explains the forced break and stages 1 and 6 the roots', async ({
+    page,
+  }) => {
+    // Frame 1: this is one root of 14 cities x 2 orientations = 28.
+    await expect(page.locator('.lk-callout')).toContainText(
+      '14 cities x 2 orientations = 28',
+    )
+
+    // Frame 2: the full gain arithmetic.
+    await page.getByRole('button', { name: 'Step forward' }).click()
+    await expect(page.locator('.lk-callout')).toContainText(
+      'g1 = +13.38 after adding (10, 13)',
+    )
+    await expect(page.locator('.lk-callout')).toContainText(
+      'forced break (13, 1) adds +42.54',
+    )
+    await expect(page.locator('.lk-callout')).toContainText(
+      'running gain is +55.92',
+    )
+
+    // Frame 20: the roots explanation in the depth-1 comparison.
+    await page.getByRole('button', { name: '6. Apply & Compare' }).click()
+    await page.getByRole('button', { name: 'Step forward' }).click()
+    await expect(page.locator('.lk-callout')).toContainText(
+      '28 roots (14 cities x 2 orientations)',
+    )
+  })
+
   test('skipped probes are drawn from the open end and named in the copy', async ({
     page,
   }) => {

@@ -769,6 +769,26 @@ describe('review fixes', () => {
     const depthLimit = lk1.find((f) => f.event === 'depth-limit')!
     expect(depthLimit.callout).toContain('Depth limit 1 reached')
   })
+
+  it('the accepted-candidate copy spells out the full gain arithmetic', () => {
+    const frame2 = lk5[1]
+    expect(frame2.callout).toContain('g1 = +13.38 after adding (10, 13)')
+    expect(frame2.callout).toContain('forced break (13, 1) adds +42.54')
+    expect(frame2.callout).toContain('running gain is +55.92')
+    expect(frame2.summary).toContain('forced break (13, 1) adds +42.54')
+    expect(frame2.summary).toContain('running gain is +55.92')
+  })
+
+  it('the break frame and stage 6 name the two orientations', () => {
+    const breakFrame = lk5[0]
+    expect(breakFrame.callout).toContain('14 cities x 2 orientations = 28')
+    const compare = lk5.find((f) => f.event === 'compare')!
+    expect(compare.callout).toContain('28 roots (14 cities x 2 orientations)')
+    const lk1Summary = lk1[lk1.length - 1]
+    expect(lk1Summary.callout).toContain(
+      '28 roots (14 cities x 2 orientations)',
+    )
+  })
 })
 
 describe('chainIsValidTour crash guard', () => {

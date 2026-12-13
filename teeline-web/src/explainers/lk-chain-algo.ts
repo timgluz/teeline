@@ -841,8 +841,9 @@ function makeBreakFrame(ctx: FrameCtx, ev: RootEvent): ChainFrame {
     ctx.startLength,
     ctx.counters,
   )
-  f.callout = `Break edge (${ev.t1}, ${ev.t2}). Gain budget g0 = d(${ev.t1}, ${ev.t2}) = ${fmtSigned(ev.g0)}. Start tour length ${fmt(ctx.startLength)}.`
-  f.summary = `Stage 1 of 6, Break Edge. Break edge (${ev.t1}, ${ev.t2}), running gain ${fmtSigned(ev.g0)}, depth 0.`
+  const roots = ctx.start.length * 2
+  f.callout = `Break edge (${ev.t1}, ${ev.t2}). Gain budget g0 = d(${ev.t1}, ${ev.t2}) = ${fmtSigned(ev.g0)}. Start tour length ${fmt(ctx.startLength)}. This is one root of ${ctx.start.length} cities x 2 orientations = ${roots}.`
+  f.summary = `Stage 1 of 6, Break Edge. Break edge (${ev.t1}, ${ev.t2}), running gain ${fmtSigned(ev.g0)}, depth 0. One root of ${ctx.start.length} cities x 2 orientations = ${roots}.`
   return f
 }
 
@@ -869,8 +870,11 @@ function makeAcceptFrame(
   f.probeG1 = ev.g1
   f.probeVerdict = 'accept'
   f.skipped = skips
-  f.callout = `Candidate ${ev.candidate} (rank ${ev.rank}) accepted from ${ev.openEnd}: g1 = ${fmtSigned(ev.g1)}. Forced break (${ev.candidate}, ${push.b}).${skipSuffix(skips)}`
-  f.summary = `Stage ${stage} of 6, ${f.stageName}. Candidate ${ev.candidate} accepted, forced break (${ev.candidate}, ${push.b}), running gain ${fmtSigned(push.gain)}, depth ${push.depth}.${skipSuffix(skips)}`
+  // The running gain (push.gain) differs from g1 because the forced break
+  // refills the budget by its edge length, so spell out the full arithmetic.
+  const breakAdd = push.gain - ev.g1
+  f.callout = `Candidate ${ev.candidate} (rank ${ev.rank}) accepted from ${ev.openEnd}: g1 = ${fmtSigned(ev.g1)} after adding (${ev.openEnd}, ${ev.candidate}). The forced break (${ev.candidate}, ${push.b}) adds ${fmtSigned(breakAdd)}, so the running gain is ${fmtSigned(push.gain)}.${skipSuffix(skips)}`
+  f.summary = `Stage ${stage} of 6, ${f.stageName}. Candidate ${ev.candidate} accepted: g1 = ${fmtSigned(ev.g1)} after adding (${ev.openEnd}, ${ev.candidate}); the forced break (${ev.candidate}, ${push.b}) adds ${fmtSigned(breakAdd)}, so the running gain is ${fmtSigned(push.gain)}, depth ${push.depth}.${skipSuffix(skips)}`
   return f
 }
 
@@ -1234,8 +1238,9 @@ function buildLk5Frames(
   compare.compare = compareInfo
   const depth1Found = depth1.chain !== null
   const rescanFound = rescan.chain !== null
-  compare.callout = `Depth-1 on the same tour: ${depth1Found ? 'found a move' : `${depth1.totals.roots} roots, no move`}. Depth-5 rescan of the new tour: ${rescanFound ? 'found a further move' : 'no further move'}.`
-  compare.summary = `Stage 6 of 6, Apply & Compare. Depth-1 ${depth1Found ? 'found a move' : 'found no move'}; depth-5 rescan of the new tour ${rescanFound ? 'found a further move' : 'found no further move'}.`
+  const rootsLabel = `${depth1.totals.roots} roots (${start.length} cities x 2 orientations)`
+  compare.callout = `Depth-1 on the same tour: ${depth1Found ? 'found a move' : `${rootsLabel}, no move`}. Depth-5 rescan of the new tour: ${rescanFound ? 'found a further move' : 'no further move'}.`
+  compare.summary = `Stage 6 of 6, Apply & Compare. Depth-1 ${depth1Found ? 'found a move' : `found no move after ${rootsLabel}`}; depth-5 rescan of the new tour ${rescanFound ? 'found a further move' : 'found no further move'}.`
   frames.push(compare)
 
   return finalize(frames)
@@ -1398,8 +1403,8 @@ function buildLk1Frames(
     depth5: computeDepth5Result(start, dist, cand, startLength),
     depth5Rescan: depth5RescanFound(start, dist, cand),
   }
-  summary.callout = `${found ? 'Found a move' : 'No move'}: ${counters.rootsTried} roots, ${counters.prunes} prunes, ${counters.backtracks} backtracks, ${counters.rejectedCloses} rejected closes. Length stays ${fmt(startLength)}.`
-  summary.summary = `Stage 6 of 6, Apply & Compare. Depth-1 ${found ? 'found a move' : 'found no move'}: ${counters.rootsTried} roots, ${counters.prunes} prunes, ${counters.backtracks} backtracks, ${counters.rejectedCloses} rejected closes. Length ${fmt(startLength)}.`
+  summary.callout = `${found ? 'Found a move' : 'No move'}: ${counters.rootsTried} roots (${start.length} cities x 2 orientations), ${counters.prunes} prunes, ${counters.backtracks} backtracks, ${counters.rejectedCloses} rejected closes. Length stays ${fmt(startLength)}.`
+  summary.summary = `Stage 6 of 6, Apply & Compare. Depth-1 ${found ? 'found a move' : 'found no move'}: ${counters.rootsTried} roots (${start.length} cities x 2 orientations), ${counters.prunes} prunes, ${counters.backtracks} backtracks, ${counters.rejectedCloses} rejected closes. Length ${fmt(startLength)}.`
   frames.push(summary)
 
   return finalize(frames)
