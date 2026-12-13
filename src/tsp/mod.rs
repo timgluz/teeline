@@ -935,7 +935,7 @@ impl FromStr for Solvers {
     type Err = &'static str;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s {
+        match s.to_ascii_lowercase().as_str() {
             "aco" | "ant_colony" => Ok(Solvers::AntColony),
             "bhk" | "bellman_karp" => Ok(Solvers::BellmanKarp),
             "branch_bound" => Ok(Solvers::BranchBound),
@@ -4271,6 +4271,18 @@ mod tests {
         for alias in ["ruin_recreate", "ruin-recreate", "rr"] {
             assert_eq!(Solvers::from_str(alias).unwrap(), Solvers::RuinRecreate);
         }
+    }
+
+    #[test]
+    fn solver_names_and_aliases_are_case_insensitive() {
+        use std::str::FromStr;
+        assert_eq!(Solvers::from_str("RR").unwrap(), Solvers::RuinRecreate);
+        assert_eq!(
+            Solvers::from_str("Ruin-Recreate").unwrap(),
+            Solvers::RuinRecreate
+        );
+        assert_eq!(Solvers::from_str("NN").unwrap(), Solvers::NearestNeighbor);
+        assert_eq!(Solvers::from_str("2OPT").unwrap(), Solvers::TwoOpt);
     }
 
     #[test]
