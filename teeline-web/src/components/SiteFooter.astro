@@ -1,0 +1,35 @@
+---
+import RouteGlyph from './RouteGlyph.astro'
+
+const links = [
+  { href: '/solve/', label: 'solver' },
+  { href: '/algorithms/', label: 'algorithms' },
+  { href: '/problems/', label: 'problems' },
+  { href: '/blog/', label: 'blog' },
+  { href: 'https://github.com/timgluz/teeline', label: 'github', external: true },
+]
+---
+
+<footer class="mt-16 border-t border-border">
+  <div class="mx-auto flex max-w-content flex-col gap-5 px-6 py-8 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-center gap-3">
+      <span class="text-route"><RouteGlyph size={18} /></span>
+      <span class="font-mono text-sm text-text">teeline</span>
+      <span class="font-mono text-xs text-text-dim">TSP solver · MIT</span>
+    </div>
+    <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs">
+      {
+        links.map((link) => (
+          <a
+            href={link.href}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noopener noreferrer' : undefined}
+            class="text-text-dim no-underline transition-colors hover:text-text"
+          >
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</footer>

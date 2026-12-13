@@ -99,7 +99,7 @@ test.describe('algorithm benchmark section', () => {
     // a zero that would read as "reached the optimum".
     const berlin = section.locator('tbody tr', { hasText: 'Berlin 52' })
     await expect(berlin).toBeVisible()
-    await expect(berlin).toContainText('—')
+    await expect(berlin).toContainText('n/a')
 
     // Provenance names the commit the numbers came from, not the manifest's date.
     await expect(section).toContainText('e4588d6f (jsonl)')
@@ -110,7 +110,7 @@ test.describe('algorithm benchmark section', () => {
       'one point per instance',
     )
     await expect(section.locator('figcaption')).toContainText(
-      'not plotted — a gap and a tour length are not the same axis',
+      'not plotted, because a gap and a tour length are not the same axis',
     )
 
     // The prose carries the reading of the table, not the aggregates: those belong to the
@@ -126,7 +126,7 @@ test.describe('algorithm benchmark section', () => {
     await expect(summaryRow).toContainText('7.62%')
     // Runs and lost runs are totals in that row, not medians.
     await expect(summaryRow).toContainText('15')
-    await expect(summaryRow.locator('td').last()).toHaveText('—')
+    await expect(summaryRow.locator('td').last()).toHaveText('n/a')
   })
 
   test('an all-optimal shard keeps a tight gap axis instead of an empty 0–1% frame', async ({

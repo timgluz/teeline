@@ -1,47 +1,85 @@
 ---
 import { getCollection } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import PageHeader from '../../components/PageHeader.astro'
+import RouteRule from '../../components/RouteRule.astro'
 import BenchmarkMarker from '../../components/BenchmarkMarker.astro'
 import BenchmarkMarkers from '../../components/BenchmarkMarkers.astro'
 
 const problems = await getCollection('problems')
-const groups = { small: [] as typeof problems, medium: [] as typeof problems, large: [] as typeof problems, xl: [] as typeof problems }
-for (const p of problems) groups[p.data.sizeGroup].push(p)
-const groupLabels = { small: 'Small (≤100)', medium: 'Medium (101–500)', large: 'Large (501–2000)', xl: 'XL (>2000)' }
-const groupIcons = { small: '🟢', medium: '🟡', large: '🟠', xl: '🔴' }
+const groups = {
+  small: [] as typeof problems,
+  medium: [] as typeof problems,
+  large: [] as typeof problems,
+  xl: [] as typeof problems,
+}
+for (const problem of problems) groups[problem.data.sizeGroup].push(problem)
 
-const title = 'Problems — Teeline'
-const description = 'Browse TSP problem instances from TSPLIB95. Each instance includes city count, edge weight type, known optimal tour cost, and a download link.'
+const groupLabels = {
+  small: 'Small (up to 100 cities)',
+  medium: 'Medium (101 to 500 cities)',
+  large: 'Large (501 to 2000 cities)',
+  xl: 'XL (more than 2000 cities)',
+}
+const groupOrder = ['small', 'medium', 'large', 'xl'] as const
+
+const title = 'Problems | Teeline'
+const description = `Browse ${problems.length} TSP problem instances from TSPLIB95. Each instance includes city count, edge weight type, known optimal tour cost and a download link.`
 ---
 
 <BaseLayout title={title} description={description} path="/problems/">
-  <main class="mx-auto max-w-content px-6 py-8">
-    <h1 class="text-2xl font-semibold tracking-tight lg:text-3xl">TSP Problem Instances</h1>
-    <p class="mt-3 text-text-dim">{description}</p>
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
+    <PageHeader
+      title="Problems"
+      standfirst={description}
+      meta={[`${problems.length} instances`, 'TSPLIB95', 'Optimal costs where published']}
+    >
+      <a slot="actions" href="/solve/" class="btn btn--primary">Open the solver</a>
+    </PageHeader>
+
     <BenchmarkMarkers kind="dataset" />
+    <RouteRule class="mt-6 text-border-hover" />
 
     {
-      (Object.entries(groups) as [keyof typeof groups, typeof problems][]).map(([key, items]) => (
-        items.length > 0 && (
-          <section class="mt-6">
-            <h2 class="text-xl font-semibold tracking-tight">{groupIcons[key]} {groupLabels[key]} ({items.length})</h2>
-            <div class="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
-              <table class="w-full border-collapse text-sm">
+      groupOrder.map((key) => {
+        const items = groups[key]
+        if (items.length === 0) return null
+        return (
+          <section id={key} class="mt-10 scroll-mt-24">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 class="flex items-center gap-3 font-display text-xl font-semibold tracking-tight text-text">
+                <span class="inline-block h-2.5 w-2.5 rounded-full bg-route" aria-hidden="true" />
+                {groupLabels[key]}
+              </h2>
+              <p class="font-mono text-xs text-text-dim">{items.length} instances</p>
+            </div>
+
+            <div class="table-scroll mt-4">
+              <table class="data-table">
                 <thead>
-                  <tr class="border-b border-border">
-                    <th class="px-4 py-2 text-left font-semibold text-text-dim">Name</th>
-                    <th class="px-4 py-2 text-left font-semibold text-text-dim">Cities</th>
-                    <th class="px-4 py-2 text-left font-semibold text-text-dim">Type</th>
-                    <th class="px-4 py-2 text-left font-semibold text-text-dim">Optimal</th>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Cities</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Optimal</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((p) => (
-                    <tr class="border-b border-border last:border-b-0" data-dataset={p.data.id}>
-                      <td class="px-4 py-2"><a href={`/problems/${p.data.id}/`} class="text-accent no-underline hover:underline">{p.data.name}</a><BenchmarkMarker id={p.data.id} kind="dataset" /></td>
-                      <td class="px-4 py-2">{p.data.cities.toLocaleString()}</td>
-                      <td class="px-4 py-2"><code>{p.data.edgeWeightType}</code></td>
-                      <td class="px-4 py-2">{p.data.optimalCost !== null ? p.data.optimalCost.toLocaleString() : '—'}</td>
+                  {items.map((problem) => (
+                    <tr data-dataset={problem.data.id}>
+                      <td>
+                        <a href={`/problems/${problem.data.id}/`} class="text-route no-underline hover:underline">
+                          {problem.data.name}
+                        </a>
+                        <BenchmarkMarker id={problem.data.id} kind="dataset" />
+                      </td>
+                      <td class="font-mono tabular-nums">{problem.data.cities.toLocaleString()}</td>
+                      <td class="font-mono text-xs text-text-dim">{problem.data.edgeWeightType}</td>
+                      <td class="font-mono tabular-nums">
+                        {problem.data.optimalCost !== null
+                          ? problem.data.optimalCost.toLocaleString()
+                          : 'Not published'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -49,7 +87,7 @@ const description = 'Browse TSP problem instances from TSPLIB95. Each instance i
             </div>
           </section>
         )
-      ))
+      })
     }
   </main>
 </BaseLayout>

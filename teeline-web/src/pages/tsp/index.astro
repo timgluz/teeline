@@ -1,8 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import PageHeader from '../../components/PageHeader.astro'
+import { ALGORITHM_COUNT } from '../../nav-data'
 
 const description =
-  "What the Traveling Salesman Problem is, why it's hard, where it shows up in the real world, and where to read more."
+  'What the Traveling Salesman Problem is, why it is hard, where it shows up in the real world, and where to read more.'
 const canonicalUrl = 'https://tspsolver.com/tsp/'
 
 const jsonLd = {
@@ -14,82 +16,83 @@ const jsonLd = {
   mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
 }
 ---
-<BaseLayout
-  title="The Traveling Salesman Problem — Teeline"
-  description={description}
-  path="/tsp/"
-  ogType="article"
->
+<BaseLayout title="The Traveling Salesman Problem | Teeline" description={description} path="/tsp/" ogType="article">
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </Fragment>
-  <main class="prose-dark mx-auto max-w-content px-6 py-8">
-    <p class="mb-4 font-mono text-xs text-text-dim">
-      <a href="/" class="text-accent no-underline hover:underline">← Back to Teeline</a>
-    </p>
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
+    <PageHeader
+      title="The Traveling Salesman Problem"
+      standfirst="A short guide to the problem, why it is hard, and where the same structure appears outside the toy version."
+      meta={['Guide', `${ALGORITHM_COUNT} algorithms`, 'NP-hard']}
+    >
+      <a slot="actions" href="/solve/" class="btn btn--primary">Open the solver</a>
+    </PageHeader>
 
-    <h1>The Traveling Salesman Problem</h1>
-    <p>
-      Given a list of cities and the distances between them, find the shortest possible
-      route that visits every city exactly once and returns to the start. That's the
-      whole problem — easy to state to a child, and still, after decades of research, one
-      of the most studied problems in computer science.
-    </p>
+    <article class="prose-dark max-w-3xl">
+      <p>
+        Given a list of cities and the distances between them, find the shortest possible
+        route that visits every city exactly once and returns to the start. That is the whole
+        problem: easy to state to a child, and still, after decades of research, one of the
+        most studied problems in computer science.
+      </p>
 
-    <h2>Why it's hard</h2>
-    <p>
-      The number of possible routes grows factorially with the number of cities: 10
-      cities have 181,440 distinct tours; 20 cities have over 60 quadrillion. Checking
-      every one isn't an option, so exact algorithms
-      (like the <a href="/algorithms/bhk/">Bellman-Held-Karp</a> and
-      <a href="/algorithms/branch_bound/">Branch and Bound</a> solvers here) only stay
-      practical for a few dozen cities. TSP is
-      <a href="https://en.wikipedia.org/wiki/NP-hardness" target="_blank" rel="noopener">NP-hard</a>:
-      no known algorithm solves every instance quickly, and most researchers believe none
-      exists. Beyond that scale, the field turns to heuristics and metaheuristics —
-      <a href="/algorithms/2opt/">local search</a>,
-      <a href="/algorithms/sa/">simulated annealing</a>,
-      <a href="/algorithms/ga/">genetic algorithms</a>, and more — that trade the guarantee
-      of optimality for a solution that's good enough, fast enough. Teeline implements 18
-      of them; see <a href="/#algorithms-index-heading">the algorithm docs</a> for how each one works.
-    </p>
+      <h2>Why it is hard</h2>
+      <p>
+        The number of possible routes grows factorially with the number of cities. Ten cities
+        have 181,440 distinct tours; twenty cities have more than 60 quadrillion. Checking
+        every one is not an option, so exact algorithms (like the{' '}
+        <a href="/algorithms/bhk/">Bellman-Held-Karp</a>{' '}
+        and <a href="/algorithms/branch_bound/">Branch &amp; Bound</a> solvers here) only
+        stay practical for a few dozen cities. TSP is{' '}
+        <a href="https://en.wikipedia.org/wiki/NP-hardness" target="_blank" rel="noopener">NP-hard</a>:
+        no known algorithm solves every instance quickly, and most researchers believe none
+        exists. Beyond that scale, the field turns to heuristics and metaheuristics such as{' '}
+        <a href="/algorithms/2opt/">local search</a>,{' '}
+        <a href="/algorithms/sa/">simulated annealing</a> and{' '}
+        <a href="/algorithms/ga/">genetic algorithms</a>, which trade the guarantee of
+        optimality for a solution that is good enough, fast enough. Teeline implements{' '}
+        {ALGORITHM_COUNT} of them. See the{' '}
+        <a href="/algorithms/">algorithm guide</a> for how each one works.
+      </p>
 
-    <h2>Where it shows up</h2>
-    <p>
-      Despite the toy-sounding name, the same structure appears anywhere something has to
-      visit a set of points in the best order: delivery and courier route planning,
-      drilling holes in a circuit board, positioning a telescope or a robotic arm,
-      picking items in a warehouse, even sequencing DNA fragments. Any time "visit all of
-      these, minimize the cost of moving between them" comes up, it's a TSP variant
-      underneath.
-    </p>
+      <h2>Where it shows up</h2>
+      <p>
+        Despite the toy-sounding name, the same structure appears anywhere something has to
+        visit a set of points in the best order: delivery and courier route planning,
+        drilling holes in a circuit board, positioning a telescope or a robotic arm, picking
+        items in a warehouse, even sequencing DNA fragments. Any time the task is to visit
+        all of these points while minimizing the cost of moving between them, it is a TSP
+        variant underneath.
+      </p>
 
-    <h2>Further reading</h2>
-    <ul>
-      <li>
-        <a href="https://en.wikipedia.org/wiki/Travelling_salesman_problem" target="_blank" rel="noopener">Travelling salesman problem</a>
-        (Wikipedia) — formulations, algorithms, and complexity, with a full reference list.
-      </li>
-      <li>
-        <a href="https://www.math.uwaterloo.ca/tsp/" target="_blank" rel="noopener">The Traveling Salesman Problem</a>
-        (University of Waterloo) — history, applications, and record-setting tours, maintained
-        by researcher William Cook.
-      </li>
-      <li>
-        <a href="https://www.math.uwaterloo.ca/tsp/concorde.html" target="_blank" rel="noopener">Concorde</a>
-        — the reference exact TSP solver, which has proven optimality on instances with
-        tens of thousands of cities.
-      </li>
-      <li>
-        <a href="http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/" target="_blank" rel="noopener">TSPLIB</a>
-        — the benchmark instance library Teeline reads (<code>.tsp</code> files), with problems
-        sourced from real applications and research.
-      </li>
-    </ul>
+      <h2>Further reading</h2>
+      <ul>
+        <li>
+          <a href="https://en.wikipedia.org/wiki/Travelling_salesman_problem" target="_blank" rel="noopener">Travelling salesman problem</a>
+          (Wikipedia): formulations, algorithms and complexity, with a full reference list.
+        </li>
+        <li>
+          <a href="https://www.math.uwaterloo.ca/tsp/" target="_blank" rel="noopener">The Traveling Salesman Problem</a>
+          (University of Waterloo): history, applications and record-setting tours, maintained
+          by researcher William Cook.
+        </li>
+        <li>
+          <a href="https://www.math.uwaterloo.ca/tsp/concorde.html" target="_blank" rel="noopener">Concorde</a>:
+          the reference exact TSP solver, which has proven optimality on instances with tens
+          of thousands of cities.
+        </li>
+        <li>
+          <a href="http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/" target="_blank" rel="noopener">TSPLIB</a>:
+          the benchmark instance library Teeline reads (<code>.tsp</code> files), with problems
+          sourced from real applications and research.
+        </li>
+      </ul>
 
-    <p>
-      Ready to see it solved? <a href="/solve/">Open the solver</a> and try a few algorithms
-      against each other.
-    </p>
+      <p>
+        Ready to see it solved? <a href="/solve/">Open the solver</a> and try a few algorithms
+        against each other.
+      </p>
+    </article>
   </main>
 </BaseLayout>

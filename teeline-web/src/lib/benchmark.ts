@@ -1142,7 +1142,7 @@ function bestPerFamily(
 // Formatting
 // ---------------------------------------------------------------------------
 
-export const DASH = '—'
+export const DASH = 'n/a'
 
 export function formatGapPct(value: number | null): string {
   return value === null ? DASH : `${value.toFixed(2)}%`

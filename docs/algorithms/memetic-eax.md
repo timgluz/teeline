@@ -1,11 +1,10 @@
 ---
 id: "eax"
 name: "Memetic EAX"
-typeBadge: "Heuristic — memetic evolutionary search"
+typeBadge: "Heuristic / memetic evolutionary search"
 description: "Memetic Edge Assembly Crossover: a population of locally optimised tours recombined through alternating A/B edge cycles, with subtour patching and 2-opt polish."
 hasExplainer: true
 ---
-
 # Memetic EAX
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -13,7 +12,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `eax`, `memetic`, `memetic_eax` |
-| **Type** | Heuristic — memetic evolutionary search |
+| **Type** | Heuristic / memetic evolutionary search |
 | **Complexity** | O(epochs · pop · children · n²) |
 | **Warm start** | Consumes the previous pipeline stage's tour as one population member |
 | **Benchmarks** | [published results ↓](#benchmarks) |

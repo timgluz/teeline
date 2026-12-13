@@ -2,11 +2,10 @@
 id: "popmusic"
 name: "POPMUSIC"
 version: "1.0.1"
-typeBadge: "Heuristic — decomposition"
+typeBadge: "Heuristic / decomposition"
 description: "Decomposition template that re-optimizes short contiguous tour windows with fixed endpoints using an exact Held–Karp path DP, splicing improvements until a pass stops improving."
 hasExplainer: true
 ---
-
 # POPMUSIC
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Aliases** | `popmusic`, `pop-music` |
-| **Type** | Heuristic — decomposition |
+| **Type** | Heuristic / decomposition |
 | **Complexity** | O(passes · n · R · 2^R) |
 | **Warm start** | Consumes the previous pipeline stage's tour; falls back to `nn` |
 | **Benchmarks** | [published results ↓](#benchmarks) |

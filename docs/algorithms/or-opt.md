@@ -1,17 +1,18 @@
 ---
 id: "or_opt"
 name: "Or-opt"
-typeBadge: "Heuristic — local search"
+typeBadge: "Heuristic / local search"
 description: "Local search algorithm that relocates segments of 1, 2, or 3 consecutive cities to a better position elsewhere in the tour."
 hasExplainer: true
 ---
-
 # Or-opt
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `or_opt`, `or-opt` |
-| **Type** | Heuristic — local search |
+| **Type** | Heuristic / local search |
 | **Complexity** | O(n²) / pass |
 | **Auto-seeds from** | `nn` (nearest neighbor) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

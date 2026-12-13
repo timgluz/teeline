@@ -5,7 +5,6 @@ version: "1.0.0"
 typeBadge: "Heuristic - variable-neighborhood metaheuristic"
 description: "Alternates a 2-opt and or-opt descent with escalating shakes, resetting the radius on improvement and widening it on failure."
 ---
-
 # Variable Neighborhood Search
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->

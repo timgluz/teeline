@@ -7,11 +7,10 @@ export const HOLD_AT_OPTIMUM_MS = 5000
 /** A shorter look at the random seed before the improvements start. */
 export const HOLD_AT_SEED_MS = 900
 
-const ROUTE_FROM = '#6366f1'
-const ROUTE_TO = '#22d3a5'
-const CITY_FILL = '#6366f1'
-const CITY_STROKE = '#0a0a0b'
-const CITY_DRAGGING = '#22d3a5'
+const ROUTE_COLOR = '#5eead4'
+const CITY_FILL = '#e8873a'
+const CITY_STROKE = '#0c100e'
+const CITY_DRAGGING = '#5eead4'
 
 /**
  * The dwell for a frame before the loop advances.
@@ -114,32 +113,25 @@ export function initHeroCanvas(): void {
 
   const reduceMotion =
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  const pauseButton = document.getElementById(
+    'hero-pause',
+  ) as HTMLButtonElement | null
+  let paused = reduceMotion
+  let frameRequest = 0
 
-  // The gradient spans the viewBox rather than the path's bounding box, so the colours stay put
-  // as the tour changes shape between frames.
-  const defs = document.createElementNS(NS, 'defs')
-  const gradient = document.createElementNS(NS, 'linearGradient')
-  gradient.setAttribute('id', 'hero-route-gradient')
-  gradient.setAttribute('gradientUnits', 'userSpaceOnUse')
-  gradient.setAttribute('x1', '0')
-  gradient.setAttribute('y1', '0')
-  gradient.setAttribute('x2', '1800')
-  gradient.setAttribute('y2', '1200')
-  for (const [offset, colour] of [
-    ['0%', ROUTE_FROM],
-    ['100%', ROUTE_TO],
-  ] as const) {
-    const stop = document.createElementNS(NS, 'stop')
-    stop.setAttribute('offset', offset)
-    stop.setAttribute('stop-color', colour)
-    gradient.appendChild(stop)
+  function syncPauseButton(): void {
+    if (!pauseButton) return
+    pauseButton.textContent = paused ? 'Resume' : 'Pause'
+    pauseButton.setAttribute('aria-pressed', String(paused))
+    pauseButton.setAttribute(
+      'aria-label',
+      paused ? 'Resume the live tour' : 'Pause the live tour',
+    )
   }
-  defs.appendChild(gradient)
-  root.appendChild(defs)
 
   const pathEl = document.createElementNS(NS, 'path')
   pathEl.setAttribute('fill', 'none')
-  pathEl.setAttribute('stroke', 'url(#hero-route-gradient)')
+  pathEl.setAttribute('stroke', ROUTE_COLOR)
   pathEl.setAttribute('stroke-width', '3')
   pathEl.setAttribute('stroke-linecap', 'round')
   pathEl.setAttribute('stroke-linejoin', 'round')
@@ -216,8 +208,11 @@ export function initHeroCanvas(): void {
     bestNode.textContent = best.toLocaleString('en-US', {
       maximumFractionDigits: 0,
     })
-    frameIdx = reduceMotion ? optimumIndex : 0
-    iterationCount = reduceMotion ? optimumIndex : 0
+    // A paused drag should land on the settled tour, not a tangled seed that
+    // then claims to be solving while no frame advances.
+    const settle = reduceMotion || paused
+    frameIdx = settle ? optimumIndex : 0
+    iterationCount = settle ? optimumIndex : 0
     lastFrame = frames[frameIdx].cost
     lastAdvance = performance.now()
     renderRoute(frames[frameIdx].route)
@@ -225,7 +220,7 @@ export function initHeroCanvas(): void {
       'en-US',
     )
     iterations.textContent = String(iterationCount)
-    setStatus(reduceMotion)
+    setStatus(settle)
   })
 
   function onUp(): void {
@@ -239,6 +234,8 @@ export function initHeroCanvas(): void {
   root.addEventListener('pointercancel', onUp)
 
   function step(now: number): void {
+    frameRequest = 0
+    if (paused) return
     if (
       dragging === null &&
       now - lastAdvance >= frameDwell(frameIdx, optimumIndex)
@@ -276,13 +273,31 @@ export function initHeroCanvas(): void {
       }
       lastAdvance = now
     }
-    requestAnimationFrame(step)
+    frameRequest = requestAnimationFrame(step)
   }
+
+  function startLoop(): void {
+    if (paused || frameRequest !== 0) return
+    lastAdvance = performance.now()
+    frameRequest = requestAnimationFrame(step)
+  }
+
+  pauseButton?.addEventListener('click', () => {
+    paused = !paused
+    syncPauseButton()
+    if (paused) {
+      if (frameRequest !== 0) cancelAnimationFrame(frameRequest)
+      frameRequest = 0
+      return
+    }
+    startLoop()
+  })
 
   renderRoute(frames[frameIdx].route)
   length.textContent = Math.round(frames[frameIdx].cost).toLocaleString('en-US')
   bestNode.textContent = Math.round(best).toLocaleString('en-US')
   iterations.textContent = String(iterationCount)
   setStatus(frameIdx === optimumIndex)
-  if (!reduceMotion) requestAnimationFrame(step)
+  syncPauseButton()
+  if (!paused) startLoop()
 }

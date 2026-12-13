@@ -1,65 +1,98 @@
 ---
-// Index page for all algorithms — replaces the topbar's algorithms
-// drop-down with a browsable destination, mirroring the Problems page.
+// Index page for the solver catalogue. The family order and ids match the
+// landing guide anchors and the sidebar groups.
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import PageHeader from '../../components/PageHeader.astro'
+import RouteRule from '../../components/RouteRule.astro'
 import BenchmarkMarker from '../../components/BenchmarkMarker.astro'
 import BenchmarkMarkers from '../../components/BenchmarkMarkers.astro'
-import { SOLVER_GROUPS, SOLVER_META } from '../../nav-data'
+import { ALGORITHM_COUNT, SOLVER_GROUPS, SOLVER_META } from '../../nav-data'
 import { EXPLAINER_META } from '../../explainers/registry'
 
-const title = 'Algorithms — Teeline'
-const description =
-  'Browse the TSP solvers implemented in teeline: exact algorithms, constructive heuristics, local search and metaheuristics — each with docs and, where available, an interactive explainer.'
+const title = 'Algorithms | Teeline'
+const description = `Browse the ${ALGORITHM_COUNT} TSP solvers implemented in teeline: exact algorithms, constructive heuristics, local search, relaxation and metaheuristics. Each has a guide and, where available, an interactive explainer.`
 
-// Short blurb for each solver group (shown under the section heading).
-const groupDesc: Record<string, string> = {
+const groupDescriptions: Record<string, string> = {
   Exact:
-    'Guarantee the mathematically optimal tour at exponential cost. Use for small instances (roughly ≤ 30 cities) or as ground truth to benchmark heuristics.',
+    'Guarantee the mathematically optimal tour at exponential cost. Use for small instances, up to 24 cities, or as ground truth for heuristics.',
   Constructive:
-    'Build a tour from scratch in a single pass — greedy, spanning-tree or clustering-based. Fast and deterministic, they produce a good first tour for local search to polish.',
+    'Build a tour from scratch in a single pass. Fast and deterministic, these produce a good first tour for local search to polish.',
   'Local search':
-    'Start from a tour and keep applying small changes — swaps, relocations, reversals — until no improvement remains. Simple, fast, and the building block of most practical solvers.',
+    'Start from a tour and keep applying small changes until no improvement remains. Simple, fast and the building block of practical solvers.',
   Relaxation:
-    'Relax the discrete tour into a continuous assignment, optimize it, then round and repair. The mechanism is a teaching bridge between linear programming and combinatorial search.',
+    'Relax the discrete tour into a continuous assignment, optimize it, then round and repair. A teaching bridge between linear programming and combinatorial search.',
   Metaheuristic:
-    'Escape local optima with higher-level strategies — populations, simulated annealing, ant colonies, evolutionary pressure — trading more computation for tours that are usually far better than a single local search.',
+    'Escape local optima with populations, annealing, ant colonies or evolutionary pressure. More computation for a better tour.',
+}
+
+const anchors: Record<string, string> = {
+  Exact: 'exact',
+  Constructive: 'constructive',
+  'Local search': 'local-search',
+  Relaxation: 'relaxation',
+  Metaheuristic: 'metaheuristic',
 }
 ---
+
 <BaseLayout title={title} description={description} path="/algorithms/">
-  <main class="mx-auto max-w-content px-6 py-8">
-    <h1 class="text-2xl font-semibold tracking-tight lg:text-3xl">Algorithms</h1>
-    <p class="mt-3 text-text-dim">{description}</p>
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
+    <PageHeader
+      title="Algorithms"
+      standfirst={description}
+      meta={[`${ALGORITHM_COUNT} solvers`, 'Grouped by intent', 'TSPLIB benchmarks']}
+    >
+      <a slot="actions" href="/solve/" class="btn btn--primary">Open the solver</a>
+    </PageHeader>
+
     <BenchmarkMarkers kind="solver" />
+    <RouteRule class="mt-6 text-border-hover" />
 
     {
-      SOLVER_GROUPS.map((g) => (
-        <section class="mt-6">
-          <h2 class="text-xl font-semibold tracking-tight">{g.label}</h2>
-          {groupDesc[g.label] && <p class="mt-1 max-w-3xl text-sm leading-relaxed text-text-dim">{groupDesc[g.label]}</p>}
-          <div class="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
-            <table class="w-full border-collapse text-sm">
+      SOLVER_GROUPS.map((group) => (
+        <section id={anchors[group.label]} class="mt-12 scroll-mt-24">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 class="font-display text-2xl font-semibold tracking-tight text-text">{group.label}</h2>
+              {groupDescriptions[group.label] && (
+                <p class="mt-2 max-w-3xl text-sm leading-relaxed text-text-dim">{groupDescriptions[group.label]}</p>
+              )}
+            </div>
+            <p class="font-mono text-xs text-text-dim">{group.ids.length} algorithms</p>
+          </div>
+
+          <div class="table-scroll mt-4">
+            <table class="data-table">
               <thead>
-                <tr class="border-b border-border">
-                  <th class="px-4 py-2 text-left font-semibold text-text-dim">Name</th>
-                  <th class="px-4 py-2 text-left font-semibold text-text-dim">Complexity</th>
-                  <th class="px-4 py-2 text-left font-semibold text-text-dim">Interactive explainer</th>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Complexity</th>
+                  <th scope="col">Interactive explainer</th>
                 </tr>
               </thead>
               <tbody>
-                {g.ids.map((id) => {
+                {group.ids.map((id) => {
                   const meta = SOLVER_META[id]
                   if (!meta) return null
                   return (
-                    <tr class="border-b border-border last:border-b-0" data-solver={id}>
-                      <td class="px-4 py-2">
-                        <a href={`/algorithms/${id}/`} class="text-accent no-underline hover:underline">{meta.name}</a><BenchmarkMarker id={id} kind="solver" />
+                    <tr data-solver={id}>
+                      <td>
+                        <a href={`/algorithms/${id}/`} class="text-route no-underline hover:underline">
+                          {meta.name}
+                        </a>
+                        <BenchmarkMarker id={id} kind="solver" />
                       </td>
-                      <td class="px-4 py-2 font-mono text-xs text-text-dim">{meta.complexity}</td>
-                      <td class="px-4 py-2">
+                      <td class="font-mono text-xs text-text-dim">{meta.complexity}</td>
+                      <td>
                         {id in EXPLAINER_META ? (
-                          <a href={`/algorithms/${id}/explainer/`} class="text-accent no-underline hover:underline" aria-label={`Open interactive explainer for ${meta.name}`}>▶ interactive</a>
+                          <a
+                            href={`/algorithms/${id}/explainer/`}
+                            class="whitespace-nowrap text-route no-underline hover:underline"
+                            aria-label={`Open interactive explainer for ${meta.name}`}
+                          >
+                            Open interactive explainer
+                          </a>
                         ) : (
-                          '—'
+                          <span class="text-text-dim">No explainer</span>
                         )}
                       </td>
                     </tr>

@@ -6,7 +6,6 @@ typeBadge: "Exact"
 description: "Exact depth-first enumeration of candidate tours, pruned by a minimum-spanning-tree lower bound on the unvisited cities."
 hasExplainer: true
 ---
-
 # Branch and Bound
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->

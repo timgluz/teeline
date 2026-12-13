@@ -2,11 +2,10 @@
 id: "sa"
 name: "Simulated Annealing"
 version: "1.0.1"
-typeBadge: "Heuristic — local search (stochastic)"
+typeBadge: "Heuristic / local search (stochastic)"
 description: "Probabilistic local search inspired by the annealing process in metallurgy. Each iteration proposes a random tour modification."
 hasExplainer: true
 ---
-
 # Simulated Annealing
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `sa`, `simulated_annealing` |
-| **Type** | Heuristic — local search (stochastic) |
+| **Type** | Heuristic / local search (stochastic) |
 | **Complexity** | O(epochs · n) |
 | **Auto-seeds from** | `shuffle` (random tour) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

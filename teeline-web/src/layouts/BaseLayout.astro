@@ -1,10 +1,13 @@
 ---
-import '@fontsource/inter/400.css'
-import '@fontsource/inter/500.css'
-import '@fontsource/inter/600.css'
-import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource-variable/fraunces/standard.css'
+import '@fontsource/ibm-plex-sans/400.css'
+import '@fontsource/ibm-plex-sans/500.css'
+import '@fontsource/ibm-plex-sans/600.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/500.css'
 import '../styles/global.css'
 import Topbar from '../components/Topbar.astro'
+import SiteFooter from '../components/SiteFooter.astro'
 
 // The site's own card, in one place: the props default to it and the dimensions below are only
 // known to be right for it.
@@ -37,7 +40,7 @@ const {
   ogDescription,
   ogTitle,
   ogImage = DEFAULT_OG_IMAGE,
-  ogImageAlt = 'teeline — TSPSolver, find your path',
+  ogImageAlt = 'teeline route glyph and wordmark',
   ogImageWidth,
   ogImageHeight,
 } = Astro.props
@@ -72,7 +75,9 @@ const canonicalUrl = path ? `https://tspsolver.com${path}` : undefined
     <slot name="head" />
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <Topbar />
     <slot />
+    <SiteFooter />
   </body>
 </html>

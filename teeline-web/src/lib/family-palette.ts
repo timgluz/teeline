@@ -11,11 +11,11 @@ import type { SolverFamily } from './solver-index'
 
 export const FAMILY_COLORS: Record<SolverFamily, string> = {
   exact: '#F87171',
-  constructive: '#22D3A5',
-  local: '#6366F1',
-  relaxation: '#A78BFA',
-  meta: '#F5A524',
-  utility: '#8A8A92',
+  constructive: '#34D399',
+  local: '#E8873A',
+  relaxation: '#60A5FA',
+  meta: '#A78BFA',
+  utility: '#9AA69E',
 }
 
 export const FAMILY_LABELS: Record<SolverFamily, string> = {

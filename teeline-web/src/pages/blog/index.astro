@@ -1,22 +1,20 @@
 ---
-// Blog listing page. The plan's Phase 2 only called for a placeholder post
-// to prove the `blog` content collection resolves — building the actual
-// /blog/ and /blog/[slug]/ routes wasn't assigned to any phase, even though
-// shipping a working blog was the original motivation for this whole
-// migration. Filling that gap here in Phase 7 alongside RSS/sitemap work.
 import { getCollection } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import PageHeader from '../../components/PageHeader.astro'
+import RouteRule from '../../components/RouteRule.astro'
 
-// Standard Astro draft handling: `astro dev` shows drafts (for preview),
-// production builds (`astro build`/preview) exclude them.
 const allPosts = await getCollection('blog', ({ data }) => !data.draft || !import.meta.env.PROD)
 const posts = allPosts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+
+const title = 'Blog | Teeline'
+const description = 'Notes on TSP algorithms, teeline development and the occasional deep dive.'
 
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Blog',
   name: 'teeline Blog',
-  description: 'Notes on TSP algorithms, teeline development, and the occasional deep dive.',
+  description,
   url: 'https://tspsolver.com/blog/',
   blogPost: posts.map((post) => ({
     '@type': 'BlogPosting',
@@ -26,29 +24,47 @@ const jsonLd = {
   })),
 }
 ---
-<BaseLayout
-  title="Blog — Teeline"
-  description="Notes on TSP algorithms, teeline development, and the occasional deep dive."
-  path="/blog/"
->
+<BaseLayout title={title} description={description} path="/blog/">
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </Fragment>
-  <main class="mx-auto max-w-content px-6 py-8">
-    <p class="mb-4 font-mono text-xs text-text-dim">
-      <a href="/" class="text-accent no-underline hover:underline">← Back to Teeline</a>
-    </p>
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
+    <PageHeader
+      title="Blog"
+      standfirst="Notes on TSP algorithms, teeline development and the occasional deep dive."
+      meta={[`${posts.length} ${posts.length === 1 ? 'post' : 'posts'}`, 'Algorithms', 'Development']}
+    />
 
-    <h1 class="text-2xl font-semibold tracking-tight lg:text-3xl">Blog</h1>
+    {posts.length === 0 && <p class="text-text-dim">No posts yet. Check back soon.</p>}
 
-    {posts.length === 0 && <p class="text-text-dim">No posts yet — check back soon.</p>}
-
-    <ul class="mt-6 list-none space-y-6 p-0">
+    <RouteRule class="mt-6 text-border-hover" />
+    <ul class="mt-0 list-none divide-y divide-border p-0">
       {
         posts.map((post) => (
-          <li class="border-b border-border pb-6">
-            <a href={`/blog/${post.id}/`} class="text-lg font-medium text-accent no-underline hover:underline">{post.data.title}</a>
-            <p class="mt-1 text-text-dim">{post.data.description}</p>
+          <li class="py-6">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+              <h2 class="font-display text-xl font-semibold tracking-tight text-text">
+                <a href={`/blog/${post.id}/`} class="text-text no-underline hover:text-route">
+                  {post.data.title}
+                </a>
+              </h2>
+              <time
+                datetime={post.data.pubDate.toISOString()}
+                class="font-mono text-xs text-text-dim"
+              >
+                {post.data.pubDate.toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </time>
+            </div>
+            <p class="mt-2 max-w-3xl text-text-dim">{post.data.description}</p>
+            {post.data.tags.length > 0 && (
+              <p class="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-text-dim">
+                {post.data.tags.map((tag) => <span>{tag}</span>)}
+              </p>
+            )}
           </li>
         ))
       }

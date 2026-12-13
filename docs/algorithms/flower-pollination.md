@@ -2,11 +2,10 @@
 id: "fpa"
 name: "Flower Pollination Algorithm"
 version: "2.1.0"
-typeBadge: "Heuristic — nature-inspired metaheuristic"
+typeBadge: "Heuristic / nature-inspired metaheuristic"
 description: "Nature-inspired metaheuristic modelling pollination: flowers exchange order-crossover segments (global Lévy-scaled toward the best, local ε-scaled toward a neighbour), explore with 2-opt reversals, and finish with a 2-opt polish."
 hasExplainer: true
 ---
-
 # Flower Pollination Algorithm
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `fpa`, `flower_pollination` |
-| **Type** | Heuristic — nature-inspired metaheuristic |
+| **Type** | Heuristic / nature-inspired metaheuristic |
 | **Complexity** | O(epochs · pop · n) + 2-opt polish |
 | **Auto-seeds from** | `shuffle` (flower 0); the rest of the population is NN-seeded internally |
 | **Benchmarks** | [published results ↓](#benchmarks) |

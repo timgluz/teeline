@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
+import PageHeader from '../../../components/PageHeader.astro'
 
 export async function getStaticPaths() {
   // Standard Astro draft handling: `astro dev` shows drafts (for preview),
@@ -11,7 +12,11 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props
 const { Content } = await render(post)
-const dateLabel = post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+const dateLabel = post.data.pubDate.toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+})
 const canonicalUrl = `https://tspsolver.com/blog/${post.id}/`
 
 const jsonLd = {
@@ -27,7 +32,7 @@ const jsonLd = {
 }
 ---
 <BaseLayout
-  title={`${post.data.title} — Teeline`}
+  title={`${post.data.title} | Teeline`}
   description={post.data.description}
   ogTitle={post.data.socialTitle ?? post.data.title}
   path={`/blog/${post.id}/`}
@@ -40,13 +45,18 @@ const jsonLd = {
     )}
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </Fragment>
-  <main class="prose-dark mx-auto max-w-content px-6 py-8">
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
     <p class="mb-4 font-mono text-xs text-text-dim">
-      <a href="/blog/" class="text-accent no-underline hover:underline">← Back to Blog</a>
+      <a href="/blog/" class="text-route no-underline hover:underline">Blog</a>
+      <span aria-hidden="true"> / </span>
+      <span>{post.data.title}</span>
     </p>
-    <article>
-      <h1>{post.data.title}</h1>
-      <p class="text-sm text-text-dim">{dateLabel}</p>
+    <PageHeader
+      title={post.data.title}
+      standfirst={post.data.description}
+      meta={[dateLabel, ...post.data.tags]}
+    />
+    <article class="prose-dark max-w-3xl">
       <Content />
     </article>
   </main>

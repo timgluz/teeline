@@ -70,12 +70,12 @@ type CompareState =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; shard: AlgorithmShard }
 
-const AXIS_COLOR = '#232327'
-const LABEL_COLOR = '#8A8A92'
-const TEXT_COLOR = '#F5F5F6'
-const POINT_COLOR = '#22D3A5'
+const AXIS_COLOR = '#2A3530'
+const LABEL_COLOR = '#9AA69E'
+const TEXT_COLOR = '#F0ECE2'
+const POINT_COLOR = '#5EEAD4'
 /** The comparator's series, distinct from the primary's at a glance. */
-const COMPARED_COLOR = '#6366F1'
+const COMPARED_COLOR = '#F0ECE2'
 /** The data contract, which lives in the repo rather than on the site. */
 const SCHEMA_URL =
   'https://github.com/timgluz/teeline/blob/master/docs/benchmarks/schema.md'
@@ -290,7 +290,7 @@ export default function AlgorithmBenchmarks({
     return (
       <section
         id="benchmarks"
-        class="mt-10 rounded-lg border border-border bg-surface p-4 lg:p-6"
+        class="mt-10 rounded-md border border-border bg-surface p-4 lg:p-6"
         aria-labelledby="benchmarks-heading"
       >
         <h2
@@ -450,7 +450,7 @@ export default function AlgorithmBenchmarks({
         </p>
       )}
 
-      <div class="mt-4 overflow-x-auto rounded-lg border border-border bg-surface">
+      <div class="mt-4 overflow-x-auto rounded-md border border-border bg-surface">
         <table class="w-full border-collapse text-sm">
           <caption class="sr-only">
             Published benchmark results per instance
@@ -605,7 +605,7 @@ export default function AlgorithmBenchmarks({
       </div>
 
       {chartData.length > 0 && (
-        <figure class="mt-6 rounded-lg border border-border bg-surface p-4 lg:p-6">
+        <figure class="mt-6 rounded-md border border-border bg-surface p-4 lg:p-6">
           <Scatter
             data={chartData}
             axis={chartAxis}
@@ -625,7 +625,7 @@ export default function AlgorithmBenchmarks({
                     chartOmitted.noOptimum > 0
                       ? `${chartOmitted.noOptimum} point${
                           chartOmitted.noOptimum === 1 ? '' : 's'
-                        } without a published optimum ${chartOmitted.noOptimum === 1 ? 'is' : 'are'} not plotted — a gap and a tour length are not the same axis.`
+                        } without a published optimum ${chartOmitted.noOptimum === 1 ? 'is' : 'are'} not plotted, because a gap and a tour length are not the same axis.`
                       : ''
                   }`
               : 'Tour length against instance size, because none of these instances has a published optimum. Lower is better for a given size, but the values are not comparable across instances.'}
@@ -920,7 +920,7 @@ function Scatter({
             text-anchor="end"
             font-size="10"
             fill={LABEL_COLOR}
-            font-family="JetBrains Mono, monospace"
+            font-family="IBM Plex Mono, monospace"
           >
             {yFormat(value)}
           </text>
@@ -934,7 +934,7 @@ function Scatter({
             text-anchor="middle"
             font-size="10"
             fill={LABEL_COLOR}
-            font-family="JetBrains Mono, monospace"
+            font-family="IBM Plex Mono, monospace"
           >
             {Math.round(value)}
           </text>
@@ -982,7 +982,7 @@ function Scatter({
           text-anchor={placement.anchor}
           font-size="10"
           fill={TEXT_COLOR}
-          font-family="JetBrains Mono, monospace"
+          font-family="IBM Plex Mono, monospace"
         >
           {placement.text}
         </text>

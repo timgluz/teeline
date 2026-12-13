@@ -14,15 +14,17 @@
     "test:e2e": "playwright test",
     "test:e2e:auth": "playwright test --config playwright.auth.config.ts",
     "deploy": "npm run build && wrangler pages deploy dist/",
-    "og:images": "node scripts/gen-og-images.mjs"
+    "og:images": "node scripts/gen-og-images.mjs",
+    "og:brand": "node scripts/gen-brand-og.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
     "@bytecodealliance/preview2-shim": "^0.32.0",
-    "@fontsource/inter": "^5.3.0",
-    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@sentry/browser": "^11.23.0",
     "@sentry/vite-plugin": "^11.23.0",
     "@simplewebauthn/browser": "13.3.0",

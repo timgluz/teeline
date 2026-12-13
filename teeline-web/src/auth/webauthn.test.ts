@@ -100,7 +100,7 @@ describe('registerPasskey', () => {
   it('maps unexpected failures to a generic error', async () => {
     stubAuthFetch()
     mocks.startRegistration.mockRejectedValue(new Error('boom'))
-    await expect(registerPasskey()).rejects.toThrow('please try again')
+    await expect(registerPasskey()).rejects.toThrow('Please try again')
   })
 })
 

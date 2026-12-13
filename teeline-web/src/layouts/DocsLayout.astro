@@ -39,29 +39,27 @@ const {
   ogImageHeight={ogImageHeight}
 >
   <Fragment slot="head"><slot name="head" /></Fragment>
-  <div class="mx-auto grid w-full max-w-content grid-cols-1 md:grid-cols-[220px_1fr]">
+  <div class="mx-auto grid w-full max-w-content grid-cols-1 md:grid-cols-[240px_1fr]">
     <aside class="hidden border-r border-border md:block">
       <nav aria-label="Documentation" class="sticky top-14 max-h-[calc(100vh-56px)] overflow-y-auto py-4">
         <Sidebar currentId={currentId} currentType={currentType} />
       </nav>
     </aside>
-    <main class="docs-main min-w-0 px-6 py-8 md:px-10">
-      <nav aria-label="breadcrumb">
-        <ul class="mb-6 flex list-none gap-2 p-0 font-mono text-xs text-text-dim">
-          <li><a href="/" class="no-underline hover:text-accent">teeline</a></li>
+    <main id="main" class="docs-main min-w-0 px-6 py-8 md:px-10">
+      <nav aria-label="Breadcrumb">
+        <ul class="mb-6 flex list-none flex-wrap gap-2 p-0 font-mono text-xs text-text-dim">
+          <li><a href="/" class="text-text-dim no-underline hover:text-route">teeline</a></li>
           <li aria-hidden="true">/</li>
           {currentType === 'problem' ? (
-            <li><a href="/problems/" class="no-underline hover:text-accent">Problems</a></li>
+            <li><a href="/problems/" class="text-text-dim no-underline hover:text-route">problems</a></li>
           ) : (
-            <li>Algorithms</li>
+            <li><a href="/algorithms/" class="text-text-dim no-underline hover:text-route">algorithms</a></li>
           )}
           <li aria-hidden="true">/</li>
-          <li class="text-text">{name}</li>
+          <li class="text-text" aria-current="page">{name}</li>
         </ul>
       </nav>
-      <div class="prose-dark">
-        <slot />
-      </div>
+      <slot />
     </main>
   </div>
 </BaseLayout>

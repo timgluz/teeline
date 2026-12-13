@@ -29,7 +29,7 @@ function messageOf(err: unknown): string {
 }
 
 function formatDate(ms: number | null): string {
-  if (!ms) return '—'
+  if (!ms) return 'Never'
   return new Date(ms).toLocaleString()
 }
 
@@ -145,17 +145,16 @@ export default function ApiKeyManager() {
       setCopied(true)
     } catch {
       setError(
-        'Could not copy automatically — select and copy the key manually.',
+        'Could not copy automatically. Select and copy the key manually.',
       )
     }
   }
 
   if (view === 'loading') {
-    return <p class="text-text-dim">Loading…</p>
+    return <p class="text-text-dim">Loading</p>
   }
 
-  const btnBase =
-    'inline-flex items-center justify-center rounded-md px-5 py-2 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+  const btnBase = 'btn disabled:cursor-not-allowed disabled:opacity-50'
 
   return (
     <section class="my-6 max-w-2xl">
@@ -169,25 +168,25 @@ export default function ApiKeyManager() {
       )}
 
       {view === 'anonymous' && (
-        <div class="rounded-lg border border-border bg-surface p-6">
-          <h2 class="mb-1 text-xl font-semibold text-text">
+        <div class="rounded-md border border-border bg-surface p-6">
+          <h2 class="mb-1 font-display text-xl font-semibold text-text">
             Sign in with a passkey
           </h2>
           <p class="mb-4 text-sm text-text-dim">
             No account or password needed. First time here?{' '}
-            <strong class="text-text">Create a passkey</strong> — your browser
-            or password manager stores it. Later visits are a single tap.
+            <strong class="text-text">Create a passkey</strong>. Your browser or
+            password manager stores it. Later visits are a single tap.
           </p>
           <div class="flex flex-wrap gap-3">
             <button
-              class={`${btnBase} bg-accent text-white hover:bg-accent/90`}
+              class={`${btnBase} btn--primary`}
               onClick={onRegister}
               disabled={busy}
             >
               {busy ? 'Working…' : 'Create a passkey'}
             </button>
             <button
-              class={`${btnBase} border border-border bg-transparent text-text hover:border-accent hover:text-accent`}
+              class={`${btnBase} btn--secondary`}
               onClick={onLogin}
               disabled={busy}
             >
@@ -198,10 +197,12 @@ export default function ApiKeyManager() {
       )}
 
       {view === 'signedin' && user && (
-        <div class="rounded-lg border border-border bg-surface p-6">
+        <div class="rounded-md border border-border bg-surface p-6">
           <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-xl font-semibold text-text">API keys</h2>
+              <h2 class="font-display text-xl font-semibold text-text">
+                API keys
+              </h2>
               <p class="text-sm text-text-dim">
                 Signed in as{' '}
                 <span class="font-mono text-accent">
@@ -210,7 +211,7 @@ export default function ApiKeyManager() {
               </p>
             </div>
             <button
-              class={`${btnBase} border border-border px-3 py-1 text-sm text-text-dim hover:text-text`}
+              class={`${btnBase} btn--secondary px-3 py-1 text-sm text-text-dim`}
               onClick={onLogout}
               disabled={busy}
             >
@@ -224,7 +225,7 @@ export default function ApiKeyManager() {
               role="status"
             >
               <p class="mb-2 text-sm font-semibold text-positive">
-                Your new API key — shown once
+                Your new API key, shown once
               </p>
               <code
                 class="block break-all rounded bg-surface-2 px-3 py-2 font-mono text-sm text-text"
@@ -234,12 +235,12 @@ export default function ApiKeyManager() {
               </code>
               <p class="mt-2 text-sm text-text">
                 <strong>Copy it into your password manager now.</strong> It
-                won't be shown again — after you refresh or leave this page it's
+                won't be shown again. After you refresh or leave this page it's
                 gone for good.
               </p>
               <div class="mt-3 flex flex-wrap gap-2">
                 <button
-                  class={`${btnBase} bg-accent px-4 py-1 text-sm text-white hover:bg-accent/90`}
+                  class={`${btnBase} btn--primary px-4 py-1 text-sm`}
                   onClick={onCopySecret}
                 >
                   {copied ? 'Copied!' : 'Copy to clipboard'}
@@ -250,7 +251,7 @@ export default function ApiKeyManager() {
                   </span>
                 )}
                 <button
-                  class={`${btnBase} border border-border px-4 py-1 text-sm text-text hover:border-accent hover:text-accent`}
+                  class={`${btnBase} btn--secondary px-4 py-1 text-sm`}
                   onClick={() => setFresh(null)}
                 >
                   I've saved it
@@ -260,7 +261,7 @@ export default function ApiKeyManager() {
           )}
 
           <button
-            class={`${btnBase} mb-5 bg-accent text-white hover:bg-accent/90`}
+            class={`${btnBase} btn--primary mb-5`}
             onClick={onGenerate}
             disabled={busy}
           >
@@ -269,7 +270,7 @@ export default function ApiKeyManager() {
 
           {keys.length === 0 ? (
             <p class="text-sm text-text-dim">
-              No keys yet — generate one above.
+              No keys yet. Generate one above.
             </p>
           ) : (
             <table class="w-full border-collapse text-sm">
@@ -306,7 +307,7 @@ export default function ApiKeyManager() {
                         <span class="text-xs text-text-dim">revoked</span>
                       ) : (
                         <button
-                          class="rounded px-2 py-1 text-xs text-negative hover:bg-negative/10 disabled:opacity-50"
+                          class="btn btn--quiet min-h-11 px-2 py-1 text-xs text-negative"
                           onClick={() => onRevoke(k.id)}
                           disabled={busy}
                           aria-label={`Revoke key ${k.name ?? k.id.slice(0, 10)}`}

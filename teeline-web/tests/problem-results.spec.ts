@@ -78,7 +78,7 @@ test.describe('problem page leaderboard', () => {
     // A leaderboard mixes families, so the allowances are stated rather than assumed equal.
     await expect(section).toContainText('Local search 300 s (provisional)')
     await expect(section).toContainText(
-      'cross-family gaps are not like-for-like',
+      'Cross-family gaps are not like-for-like',
     )
 
     // Ranked from 1, and the best of the runs is beside the median.
@@ -127,7 +127,7 @@ test.describe('problem page leaderboard', () => {
     // rather than a fabricated result.
     const last = section.locator('tbody tr').last()
     await expect(last).toContainText('5 timeouts')
-    await expect(last.locator('td').first()).toHaveText('—')
+    await expect(last.locator('td').first()).toHaveText('n/a')
     await expect(section.locator('figcaption')).toContainText('not plotted')
   })
 

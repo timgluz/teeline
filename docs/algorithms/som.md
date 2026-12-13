@@ -2,11 +2,10 @@
 id: "som"
 name: "Kohonen Self-Organizing Map"
 version: "1.0.1"
-typeBadge: "Heuristic — constructive"
-description: "Uses a 1-D ring of neurons — a neural network — that learns a topology-preserving mapping from 2-D city space onto a cyclic ordering. Each neuron holds a position in the same plane as the cities."
+typeBadge: "Heuristic / constructive"
+description: "Uses a 1-D ring of neurons, a neural network, that learns a topology-preserving mapping from 2-D city space onto a cyclic ordering. Each neuron holds a position in the same plane as the cities."
 hasExplainer: true
 ---
-
 # Kohonen Self-Organizing Map
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `som`, `kohonen` |
-| **Type** | Heuristic — constructive |
+| **Type** | Heuristic / constructive |
 | **Complexity** | O(epochs · N · n) per run |
 | **Benchmarks** | [published results ↓](#benchmarks) |
 

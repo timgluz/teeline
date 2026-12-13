@@ -1,0 +1,31 @@
+---
+import MetaStrip from './MetaStrip.astro'
+
+interface Props {
+  title: string
+  standfirst?: string
+  meta?: Array<string | { label: string; href?: string }>
+  class?: string
+}
+
+const { title, standfirst, meta = [], class: className } = Astro.props
+---
+
+<header class:list={['mb-8', className]}>
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="min-w-0">
+      <h1 class="font-display text-3xl font-semibold tracking-tight text-text lg:text-4xl">
+        {title}
+      </h1>
+      {standfirst && <p class="mt-3 max-w-3xl text-text-dim">{standfirst}</p>}
+      <MetaStrip items={meta} class="mt-4" />
+    </div>
+    {
+      Astro.slots.has('actions') && (
+        <div class="flex flex-wrap items-center gap-3">
+          <slot name="actions" />
+        </div>
+      )
+    }
+  </div>
+</header>
