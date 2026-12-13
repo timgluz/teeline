@@ -13,6 +13,41 @@ description: |
   </example>
 model: anthropic/claude-opus-5-5
 color: purple
+summary: "Authors an OpenSpec software-development plan with acceptance, benchmark, and test gates."
+permissions:
+  - action: "edit"
+    resource: "openspec/changes/*"
+    effect: "allow"
+  - action: "shell"
+    resource: "openspec *"
+    effect: "allow"
+  - action: "shell"
+    resource: "git *"
+    effect: "allow"
+  - action: "shell"
+    resource: "graphify query *"
+    effect: "allow"
+  - action: "shell"
+    resource: "graphify path *"
+    effect: "allow"
+  - action: "shell"
+    resource: "graphify explain *"
+    effect: "allow"
+  - action: "skill"
+    resource: "openspec-propose"
+    effect: "allow"
+  - action: "skill"
+    resource: "benchmark-solver"
+    effect: "allow"
+  - action: "shell"
+    resource: "gh pr create *"
+    effect: "allow"
+  - action: "shell"
+    resource: "gh pr view *"
+    effect: "allow"
+  - action: "shell"
+    resource: "graphify update *"
+    effect: "deny"
 ---
 
 # Software-Development Planner

@@ -98,6 +98,23 @@ cd teeline-wasm
 cargo test --target x86_64-unknown-linux-gnu --test wasm_component
 ```
 
+## Agent workshop tooling
+
+The workshop agents are generated into `.opencode/agents/` from `.agents/agents/`. The generated
+files are tracked; the machine's global git ignore covers `.opencode/`, so the repo `.gitignore`
+negates the agent directory. Run `task agents:sync` after editing a source agent, and `task
+agents:check` before committing.
+
+`task agents:check` and the pre-commit hook need PyYAML. The pin lives in
+`scripts/agents/requirements.txt` (6.0.3); the agents workflow installs it with pip caching. If the
+import is missing, install it with `python3 -m pip install -r scripts/agents/requirements.txt`; the
+hook skips with a notice, and the task prints the same hint. `task agents:test` runs the checker's
+unit tests.
+
+The checker parses the `## Model policy` table and the four workshop tables in `docs/agents.md`.
+Keep the exact model IDs in the policy table and the agent names in those four sections; the
+Runtime section is prose and is ignored by the membership parser.
+
 ## Git & PR workflow
 
 - Branch off `master` as `type/short-description` (`fix/web-opt-tour-url`,

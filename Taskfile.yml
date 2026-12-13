@@ -224,6 +224,21 @@ tasks:
     deps: [build]
     cmds:
       - ./target/debug/teeline --usage-spec | usage generate completion -f - fish teeline
+  agents:sync:
+    desc: Regenerate the OpenCode agent runtime view from .agents/agents
+    cmds:
+      - python3 scripts/agents/sync.py {{.CLI_ARGS}}
+
+  agents:check:
+    desc: Check the workshop agent definitions and runtime view
+    cmds:
+      - python3 scripts/agents/check.py {{.CLI_ARGS}}
+
+  agents:test:
+    desc: Run the agent workshop tool tests
+    cmds:
+      - python3 -m unittest discover -s scripts/agents/tests -t scripts/agents
+
   setup:
     desc: Configure local dev environment (install git hooks)
     cmds:

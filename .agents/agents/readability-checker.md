@@ -22,7 +22,17 @@ description: |
   </example>
 model: deepseek/deepseek-flash
 color: yellow
-tools: ["Read", "Bash", "Grep", "Glob"]
+summary: "Computes readability metrics for prose without editorial judgment."
+permissions:
+  - action: "shell"
+    resource: "python3 *"
+    effect: "allow"
+  - action: "shell"
+    resource: "pip *"
+    effect: "allow"
+  - action: "shell"
+    resource: "pip3 *"
+    effect: "allow"
 ---
 
 # Readability Checker

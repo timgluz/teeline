@@ -17,6 +17,8 @@ name: Rust
       - 'constitution.md'
       - '.claude/**'
       - '.agents/**'
+      - '.opencode/**'
+      - 'scripts/agents/**'
       - 'graphify-out/**'
   pull_request:
     branches: [master]
@@ -34,6 +36,8 @@ name: Rust
       - 'constitution.md'
       - '.claude/**'
       - '.agents/**'
+      - '.opencode/**'
+      - 'scripts/agents/**'
       - 'graphify-out/**'
 
 env:
