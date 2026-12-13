@@ -40,7 +40,7 @@
 
 ## 7. Integration gate
 
-- [ ] 7.1 From `teeline-web/`, run `./node_modules/.bin/tsc --noEmit -p tsconfig.json`, `task web:test`, `task web:build`, and `./node_modules/.bin/playwright test tests/lk.spec.ts tests/algorithms-index.spec.ts`; run `markdownlint docs/algorithms/lin-kernighan.md` from the repository root. Verify every command exits 0 and the built `/algorithms/lk/explainer/` renders.
+- [ ] 7.1 From `teeline-web/`, run `./node_modules/.bin/tsc --noEmit -p tsconfig.json` and `./node_modules/.bin/playwright test tests/lk.spec.ts tests/algorithms-index.spec.ts`. From the repository root, run `task web:test` and `task web:build` (the root Taskfile namespaces `teeline-web/Taskfile.yml`), plus `markdownlint docs/algorithms/lin-kernighan.md`. Verify every command exits 0 and the built `/algorithms/lk/explainer/` renders.
 - [ ] 7.2 Confirm `git diff --stat master` touches no file under `src/`, `teeline-cli/`, `teeline-api/`, `teeline-wasm/`, or the benchmark tree, and only the files listed in `proposal.md` Impact. Verify by reading the diff stat.
 
 ## Workflow follow-up
