@@ -1,5 +1,12 @@
 // teeline-web/src/explainers/lk.ts
 
+import {
+  applyLkChain,
+  buildCandidates,
+  chainAddedEdges,
+  lkPass,
+} from './lk-chain-algo'
+
 // Fixed 15-city layout, 300×300 canvas.
 // Ring of 12 + 3 interior: NN tour creates crossing edges (2-opt fodder);
 // ring structure gives clean 4-segment double-bridge cuts.
@@ -95,127 +102,10 @@ export function doubleBridge(
   return { result, p1, p2, p3 }
 }
 
-// Each [from, to] pair is a city index pair forming one edge.
-export type EdgePair = [[number, number], [number, number]]
-
-export interface LSFrame {
-  tour: number[]
-  scanEdges: EdgePair | null // edges being considered (gray dashed in Step mode)
-  swapEdges: EdgePair | null // new edges just accepted (green flash)
-  dist: number
-  overlay: string | null // label overlaid on SVG ("Local optimum")
-  isScan: boolean // true → skip this frame in Run mode
-}
-
-// Pre-computes all 2-opt animation frames (first-improvement, single restart per swap).
-// scan events are interleaved so Step mode can show them; Run mode skips isScan frames.
-// How many non-improving "miss" scan frames to show before each accepted swap.
-const PREVIEW_SCANS = 2
-
-export function computeLocalSearchFrames(
-  initTour: number[],
-  dist: number[][],
-): LSFrame[] {
-  const frames: LSFrame[] = []
-  const tour = [...initTour]
-  const n = tour.length
-  let currentDist = tourDist(tour, dist)
-
-  let foundImprovement = true
-  while (foundImprovement) {
-    foundImprovement = false
-
-    // First pass: collect up to PREVIEW_SCANS non-improving pairs, then find the winner.
-    const misses: EdgePair[] = []
-    let winI = -1,
-      winJ = -1
-
-    outer: for (let i = 0; i < n - 1; i++) {
-      for (let j = i + 2; j < n; j++) {
-        if (i === 0 && j === n - 1) continue
-        const removed =
-          dist[tour[i]][tour[i + 1]] + dist[tour[j]][tour[(j + 1) % n]]
-        const added =
-          dist[tour[i]][tour[j]] + dist[tour[i + 1]][tour[(j + 1) % n]]
-        if (removed - added > 1e-10) {
-          winI = i
-          winJ = j
-          break outer
-        }
-        if (misses.length < PREVIEW_SCANS) {
-          misses.push([
-            [tour[i], tour[i + 1]],
-            [tour[j], tour[(j + 1) % n]],
-          ])
-        }
-      }
-    }
-
-    if (winI === -1) break // no improvement found in this pass
-
-    // Emit miss scan frames (showing "still looking...")
-    for (const edges of misses) {
-      frames.push({
-        tour: [...tour],
-        scanEdges: edges,
-        swapEdges: null,
-        dist: currentDist,
-        overlay: null,
-        isScan: true,
-      })
-    }
-
-    // Emit winning pair as scan frame (showing "found it!")
-    frames.push({
-      tour: [...tour],
-      scanEdges: [
-        [tour[winI], tour[winI + 1]],
-        [tour[winJ], tour[(winJ + 1) % n]],
-      ],
-      swapEdges: null,
-      dist: currentDist,
-      overlay: null,
-      isScan: true,
-    })
-
-    // Apply 2-opt reversal and emit swap frame
-    const newEdge1: [number, number] = [tour[winI], tour[winJ]]
-    const newEdge2: [number, number] = [tour[winI + 1], tour[(winJ + 1) % n]]
-    tour.splice(
-      winI + 1,
-      winJ - winI,
-      ...tour.slice(winI + 1, winJ + 1).reverse(),
-    )
-    currentDist = tourDist(tour, dist)
-    frames.push({
-      tour: [...tour],
-      scanEdges: null,
-      swapEdges: [newEdge1, newEdge2],
-      dist: currentDist,
-      overlay: null,
-      isScan: false,
-    })
-
-    foundImprovement = true
-  }
-
-  // Terminal frame
-  frames.push({
-    tour: [...tour],
-    scanEdges: null,
-    swapEdges: null,
-    dist: currentDist,
-    overlay: 'Local optimum',
-    isScan: false,
-  })
-
-  return frames
-}
-
 export interface ILSFrame {
   tour: number[]
   bestTour: number[]
-  swapEdges: EdgePair | null
+  swapEdges: [number, number][] | null // added edges of the applied chain
   bridgePoints: [number, number, number] | null // city indices at cut positions
   phase: string
   currentDist: number
@@ -246,42 +136,33 @@ export function computeILSFrames(
   let bestDist = currentDist
   let restarts = 0
   let plateauCount = 0
-  const n = currentTour.length
 
-  // Helper: run first-improvement 2-opt on `t` in place, emitting swap frames.
-  function runPass(t: number[], phase: string): void {
-    let improved = true
-    while (improved) {
-      improved = false
-      outer: for (let i = 0; i < n - 1; i++) {
-        for (let j = i + 2; j < n; j++) {
-          if (i === 0 && j === n - 1) continue
-          const removed = dist[t[i]][t[i + 1]] + dist[t[j]][t[(j + 1) % n]]
-          const added = dist[t[i]][t[j]] + dist[t[i + 1]][t[(j + 1) % n]]
-          if (removed - added > 1e-10) {
-            const e1: [number, number] = [t[i], t[j]]
-            const e2: [number, number] = [t[i + 1], t[(j + 1) % n]]
-            t.splice(i + 1, j - i, ...t.slice(i + 1, j + 1).reverse())
-            currentDist = tourDist(t, dist)
-            frames.push({
-              tour: [...t],
-              bestTour: [...bestTour],
-              swapEdges: [e1, e2],
-              bridgePoints: null,
-              phase,
-              currentDist,
-              bestDist,
-              restarts,
-              plateauCount,
-              overlay: null,
-              highlight: 'swap',
-            })
-            improved = true
-            break outer
-          }
-        }
-      }
+  // Candidate list for the chain pass (k = 5), shared by every pass.
+  const candidates = buildCandidates(dist, 5)
+
+  // Helper: run the depth-5 LK chain pass, emitting one move frame per applied
+  // chain (highlighting the chain's added edges). Returns the optimized tour.
+  function runPass(t: number[], phase: string): number[] {
+    const result = lkPass(t, dist, candidates, 5)
+    let running = [...t]
+    for (const chain of result.moves) {
+      running = applyLkChain(chain, running)
+      currentDist = tourDist(running, dist)
+      frames.push({
+        tour: [...running],
+        bestTour: [...bestTour],
+        swapEdges: chainAddedEdges(chain),
+        bridgePoints: null,
+        phase,
+        currentDist,
+        bestDist,
+        restarts,
+        plateauCount,
+        overlay: null,
+        highlight: 'swap',
+      })
     }
+    return running
   }
 
   // Initial pass
@@ -298,7 +179,7 @@ export function computeILSFrames(
     overlay: null,
     highlight: null,
   })
-  runPass(currentTour, 'LK pass')
+  currentTour = runPass(currentTour, 'LK pass')
   currentDist = tourDist(currentTour, dist)
 
   if (currentDist < bestDist) {
@@ -365,7 +246,7 @@ export function computeILSFrames(
       overlay: null,
       highlight: null,
     })
-    runPass(currentTour, 'LK pass')
+    currentTour = runPass(currentTour, 'LK pass')
     currentDist = tourDist(currentTour, dist)
 
     // Local optimum label
