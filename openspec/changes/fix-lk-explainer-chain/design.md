@@ -130,9 +130,9 @@ Depth-1 mode (`Depth-1 (2-opt baseline)`), 13 frames:
 | 13 | Apply & Compare | no move: 28 roots, 26 prunes, 13 backtracks, 2 rejected closes; length stays 924.99 |
 
 What changes between stages: stage 1 dims every tour edge except the broken one; stage 2
-adds the first candidate rays and the first green/red pair; stage 3 adds the `g <= 0` badge
+adds the first candidate rays and the first added/broken pair; stage 3 adds the `g <= 0` badge
 and the first `pop`; stage 4 grows the chain to depth 2 with two more dead ends; stage 5
-draws the blue closing edge and the validity panel; stage 6 restores full tour colour,
+draws the accent closing edge and the validity panel; stage 6 restores full tour colour,
 snaps to the new cycle, and opens the baseline comparison.
 
 Frame rule (both modes): one frame per non-skip trace event (`root`, accepted candidate with
@@ -315,6 +315,7 @@ hue:
 | --- | --- |
 | Tour edges | `--plate-ink` at 55% opacity, solid 1.8 |
 | Best-tour underlay (ILS) | `--plate-muted`, dashed, 50% opacity |
+| Best-tour emphasis (ILS) | `--plate-positive`, solid 1.8 |
 | City dots | `--plate-accent` fill, `--plate-bg` stroke |
 | Inactive tour edges during a chain | `--plate-ink` at 22% opacity |
 | Broken tour edge | `--plate-negative`, dashed `5 4`, `x` midpoint mark |
@@ -333,7 +334,10 @@ the depth-1 vs depth-5 comparison. Gains use `--plate-positive` for positive and
 
 No emoji and no text glyphs as icons. The controls read `Back`, `Step forward`,
 `Run`/`Pause`, `Reset`; status lines use words such as `improved`, `accepted`, `rejected`,
-`paused`. The SVG marks (`x`, `+`, pills) are shapes with adjacent text, not emoji.
+`paused`. The SVG marks (`x`, `+`, pills) are shapes with adjacent text, not emoji. The old
+gold best-tour colour becomes `--plate-positive`, and the ILS note changes from
+`Gold tour = new best found.` to `Highlighted tour = best found so far.` so no copy names a
+retired colour.
 
 Number formatting: the existing `StatsPanel` renders non-integer numbers with
 `toFixed(1)`, which would show 925.0 instead of 924.99. The chain tab therefore passes
@@ -420,7 +424,8 @@ measured ILS results. Playwright (`teeline-web/tests/lk.spec.ts`) covers the rou
 tab, depth toggle, stage stepping, docs CTA, index link, keyboard, narrow viewport, reduced
 motion, and the ILS statistics. The shared `teeline-web/tests/explainer-plates.spec.ts`
 continues to pass unchanged: one H1 per explainer page, no horizontal overflow at 390px,
-and caption contrast on the paper plate.
+and caption contrast on the paper plate. The site-wide `teeline-web/tests/design-system.spec.ts`
+also stays green.
 
 ### 12. Non-goals
 
