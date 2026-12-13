@@ -26,9 +26,14 @@ OpenRouter; the rest use their configured provider.
 | Build | `deepseek/deepseek-v4-pro` | Prototypes and implementation |
 | Mechanical and close | `deepseek/deepseek-flash` | Benchmark measurement, retrospectives, publication, readability metrics |
 | Plan, research review, and blog | `anthropic/claude-opus-5-5` | Plan authoring, research correctness review, and blog drafting |
-| Independent build, evidence, and learner review | `openrouter/openai/gpt-6.3-astra` | Build review, evidence reproduction, cold learner review, and blog source research |
+| Independent build and learner review | `openrouter/openai/gpt-6.3-astra` | Build review, cold learner review, and blog source research |
+| Research evidence reproduction | `openrouter/openai/gpt-6.2-sol` | Independent reproduction of the decisive research rows, provenance, and determinism claims |
 | Adversarial acceptance trial | `openrouter/x-ai/grok-4.7` | Outside-in failure discovery on cross-surface changes |
 | Adjudicate | `anthropic/claude-fable-5-2` | Research deadlocks only |
+
+Evidence reproduction uses GPT-6.2 Sol rather than Astra because it is a mechanical
+command-replay role, and Astra's higher output price is reserved for build, learner, and blog
+review.
 
 The Grok role is a trial on a pinned version so its results are comparable across runs. Review
 it after five activations: keep it only if at least two activations produced a confirmed,
@@ -134,7 +139,7 @@ Durable lessons live in [`docs/web-explainers/lessons.md`](web-explainers/lesson
 | --- | --- | --- | --- |
 | `algorithm-scout` | Gemini Hydrogen | Plan | Question, acceptance bar, options, expected quality/complexity |
 | `algorithm-prototyper` | DeepSeek V4 Pro | Do | Cheapest end-to-end prototype plus the measured comparison |
-| `algorithm-evidence-verifier` | GPT-6.3 Astra | Check | Independently reproduces the decisive rows, provenance, and determinism claims |
+| `algorithm-evidence-verifier` | GPT-6.2 Sol | Check | Independently reproduces the decisive rows, provenance, and determinism claims |
 | `algorithm-reviewer` | Opus 5.5 | Check | Independent correctness, fairness, repo-fit, and cost review after the reproduction report |
 | `algorithm-education-reviewer` | Gemini Carbon | Check | Educational value, explainer potential, and novelty/value-add review; advisory |
 | `algorithm-adjudicator` | Fable 5.2 | Act | Final decision when there is no majority |
