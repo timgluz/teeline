@@ -22,7 +22,8 @@ OpenRouter; the rest use their configured provider.
 | Role family | Model | Used for |
 | --- | --- | --- |
 | Explore | `google/gemini-4-hydrogen` | Scouting and brainstorming |
-| Review with a second Google model | `google/gemini-4-carbon` | Plan reviews, educational/novelty review, and blog editorial review |
+| SD plan review | `openrouter/moonshotai/kimi-k3.1-pro` | Software-development plan review |
+| Review with a second Google model | `google/gemini-4-carbon` | Explainer plan review, educational/novelty review, and blog editorial review |
 | Build | `deepseek/deepseek-v4-pro` | Prototypes and implementation |
 | Mechanical and close | `deepseek/deepseek-flash` | Benchmark measurement, retrospectives, publication, readability metrics |
 | Plan, research review, and blog | `anthropic/claude-opus-5-5` | Plan authoring, research correctness review, and blog drafting |
@@ -34,6 +35,10 @@ OpenRouter; the rest use their configured provider.
 Evidence reproduction uses GPT-6.2 Sol rather than Astra because it is a mechanical
 command-replay role, and Astra's higher output price is reserved for build, learner, and blog
 review.
+
+Software-development plan review uses Kimi K3.1 Pro: a trial on the SISR plan found nine
+issues, including the API cap and the WASM build gap, at a fraction of the cost. Carbon stays
+on the explainer plan review, educational/novelty review, and blog editorial review.
 
 The Grok role is a trial on a pinned version so its results are comparable across runs. Review
 it after five activations: keep it only if at least two activations produced a confirmed,
@@ -172,7 +177,7 @@ and an accepted candidate also leaves an implementation plan in
 | Agent | Model | Phase | Role |
 | --- | --- | --- | --- |
 | `sd-planner` | Opus 5.5 | Plan | Reads prior outcomes; authors the OpenSpec proposal, specs, design, and verifiable tasks |
-| `sd-plan-reviewer` | Gemini Carbon | Check | Validates the plan and its acceptance, benchmark, and test gates on the plan PR |
+| `sd-plan-reviewer` | Kimi K3.1 Pro | Check | Validates the plan and its acceptance, benchmark, and test gates on the plan PR |
 | `sd-implementor` | DeepSeek V4 Pro | Do | `openspec-apply-change`, code, tests, docs, benchmark metadata, and the implementation PR |
 | `sd-benchmarker` | DeepSeek Flash | Check | Pre-merge preview and post-merge publish candidate; comparability, Tier A rows, provenance, determinism |
 | `sd-build-reviewer` | GPT-6.3 Astra | Check | Pre-merge delivery verdict and post-merge publish gate |
