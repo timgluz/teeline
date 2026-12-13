@@ -96,16 +96,17 @@ the web framework and external systems are adapters, not the core.
 
 ## 6. Design Principles (teeline-web)
 
-The web frontend follows a strict dark, restrained aesthetic — "no AI slop". The TSP
-route/edge-line motif is the brand; colour comes from a fixed token palette; typography uses
-Inter (weight 600 maximum) with JetBrains Mono for numbers and tokens; motion is functional
-only; gradients, glassmorphism, decorative shadows, and count-up/parallax effects are
-banned.
+The web frontend follows a strict dark, restrained aesthetic, "no AI slop". The TSP
+route/edge-line motif is the brand; colour comes from a fixed token palette; typography
+pairs an editorial serif display face with a technical sans for body text and a mono for
+numbers and tokens; motion is functional only; gradients, glassmorphism, decorative
+shadows, and count-up/parallax effects are banned. Interactive explainers may use a framed
+paper field plate as the one deliberate light inset inside that dark shell.
 
-The full, exact rules (palette hex values, type scale, anti-pattern checklist) live in
-[`docs/web-design.md`](docs/web-design.md). This constitution fixes the *principle* — dark,
-restrained, route-motif, no decorative chrome — and defers the *exact values* to that
-reference.
+The full, exact rules (palette hex values, type families, type scale, anti-pattern
+checklist) live in [`docs/web-design.md`](docs/web-design.md). This constitution fixes the
+*principle* (dark, restrained, route-motif, no decorative chrome) and defers the *exact
+values* to that reference.
 
 ## 7. Relationship to ADRs
 
