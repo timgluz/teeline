@@ -298,6 +298,14 @@ test.describe('Lin-Kernighan explainer', () => {
     await expect(compare).toContainText(
       'rescan of the new tour: no further move',
     )
+    // The stats panel on frame 20 must agree: the improvement is +67.43, not
+    // "no move".
+    await expect(page.locator('.lk-chain-tab .lk-statgrid')).toContainText(
+      '+67.43',
+    )
+    await expect(page.locator('.lk-chain-tab .lk-statgrid')).not.toContainText(
+      'no move',
+    )
 
     // Depth-1 frame 13 must show the same depth-5 result, not a fabricated one.
     await page.getByRole('button', { name: 'Depth-1 (2-opt baseline)' }).click()

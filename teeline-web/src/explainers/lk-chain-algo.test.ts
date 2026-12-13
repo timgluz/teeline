@@ -16,6 +16,8 @@ import {
   lkPass,
   findLkMove,
   buildChainFrames,
+  skipSuffix,
+  type SkipInfo,
   type TraceEvent,
 } from './lk-chain-algo'
 
@@ -707,8 +709,13 @@ describe('review fixes', () => {
     expect(apply.gain).toBeCloseTo(67.43, 2)
     expect(apply.improvement).toBeCloseTo(67.43, 2)
     expect(apply.callout).toContain('at depth 2')
+    // The compare frame (depth-5 frame 20) must also carry the improvement, so
+    // the stage-6 stats panel does not say "no move" next to the +67.43 table.
     expect(compare.depth).toBe(2)
     expect(compare.gain).toBeCloseTo(67.43, 2)
+    expect(compare.improvement).toBeCloseTo(67.43, 2)
+    expect(compare.newLength).toBeCloseTo(857.56, 2)
+    expect(compare.newTour).toEqual(apply.newTour)
     expect(compare.callout).toContain('no further move')
   })
 
@@ -723,6 +730,30 @@ describe('review fixes', () => {
     })
     expect(frame2.callout).toContain('Skipped from 10: 9 (rank 0, tour edge)')
     expect(frame2.summary).toContain('Skipped from 10')
+  })
+
+  it('skipSuffix groups skips by their own open end', () => {
+    const skips: SkipInfo[] = [
+      { openEnd: 10, candidate: 9, rank: 0, reason: 'tour-edge' },
+      { openEnd: 7, candidate: 3, rank: 0, reason: 'used' },
+      { openEnd: 7, candidate: 11, rank: 3, reason: 'used' },
+    ]
+    const text = skipSuffix(skips)
+    expect(text).toContain('Skipped from 10: 9 (rank 0, tour edge)')
+    expect(text).toContain(
+      'Skipped from 7: 3 (rank 0, used), 11 (rank 3, used)',
+    )
+  })
+
+  it('each fixture skip is labelled with its own open end', () => {
+    // frame 4 (prune from 1): one used skip from 1.
+    expect(lk5[3].callout).toContain('Skipped from 1: 13 (rank 0, used)')
+    // frame 10 (prune from 7): four skips from 7.
+    expect(lk5[9].callout).toContain(
+      'Skipped from 7: 3 (rank 0, used), 0 (rank 1, tour edge), 1 (rank 2, used), 11 (rank 3, used)',
+    )
+    // frame 14 (prune from 0): one used skip from 0.
+    expect(lk5[13].callout).toContain('Skipped from 0: 7 (rank 0, used)')
   })
 
   it('validate frames are valid and reject frames are invalid, from data', () => {

@@ -790,13 +790,23 @@ function reasonWord(reason: ProbeVerdict): string {
 }
 
 // Names the skipped candidates folded into a frame, with their reason, e.g.
-// " Skipped from 10: 9 (rank 0, tour edge)."
-function skipSuffix(skips: SkipInfo[]): string {
+// " Skipped from 10: 9 (rank 0, tour edge)." Each skip is labelled with its own
+// open end, so a group that mixes open ends is still read correctly.
+export function skipSuffix(skips: SkipInfo[]): string {
   if (skips.length === 0) return ''
-  const parts = skips.map(
-    (s) => `${s.candidate} (rank ${s.rank}, ${reasonWord(s.reason)})`,
-  )
-  return ` Skipped from ${skips[0].openEnd}: ${parts.join(', ')}.`
+  const groups = new Map<number, SkipInfo[]>()
+  for (const s of skips) {
+    const list = groups.get(s.openEnd)
+    if (list) list.push(s)
+    else groups.set(s.openEnd, [s])
+  }
+  const sentences = [...groups.entries()].map(([openEnd, list]) => {
+    const items = list
+      .map((s) => `${s.candidate} (rank ${s.rank}, ${reasonWord(s.reason)})`)
+      .join(', ')
+    return `Skipped from ${openEnd}: ${items}.`
+  })
+  return ` ${sentences.join(' ')}`
 }
 
 function nextStopStage(state: WalkState): number {
@@ -1153,6 +1163,9 @@ function buildLk5Frames(
       counters.backtracks++
       state.stage = nextPopStage(state)
       frames.push(makePopFrame(ctx, state.stage, ev))
+      // A pop ends the branch, so any skips accumulated on the dead branch must
+      // not carry over to the next frame's (different) open end.
+      state.pendingSkips = []
       i++
       continue
     }
@@ -1214,6 +1227,10 @@ function buildLk5Frames(
     counters,
   )
   compare.fullTour = true
+  compare.applied = true
+  compare.newTour = newTour
+  compare.newLength = newLength
+  compare.improvement = improvement
   compare.compare = compareInfo
   const depth1Found = depth1.chain !== null
   const rescanFound = rescan.chain !== null
@@ -1343,6 +1360,9 @@ function buildLk1Frames(
       counters.backtracks++
       state.stage = nextPopStage(state)
       if (rootCount === 1) frames.push(makePopFrame(ctx, state.stage, ev))
+      // A pop ends the branch, so skips accumulated on the dead branch must not
+      // carry over to the next frame's (different) open end.
+      state.pendingSkips = []
       i++
       continue
     }

@@ -830,26 +830,15 @@ function ChainTab() {
   const [idx, setIdx] = useState(0)
   const [running, setRunning] = useState(false)
 
-  // The storyboard depends on the pinned fixture; if a future fixture change
-  // breaks it, render a short fallback instead of crashing on frames[-1].
-  if (frames.length === 0) {
-    return (
-      <div className="lk-chain-tab">
-        <p className="lk-note">
-          This storyboard could not be built for the pinned fixture.
-        </p>
-      </div>
-    )
-  }
-
-  const safeIndex = Math.min(idx, frames.length - 1)
+  const lastIndex = Math.max(0, frames.length - 1)
+  const safeIndex = Math.min(idx, lastIndex)
   const frame = frames[safeIndex]
-  const done = safeIndex >= frames.length - 1
+  const done = frames.length === 0 || safeIndex >= lastIndex
 
   const stepForward = useCallback(() => {
-    setIdx((i) => Math.min(i + 1, frames.length - 1))
+    setIdx((i) => Math.min(i + 1, lastIndex))
     setRunning(false)
-  }, [frames.length])
+  }, [lastIndex])
 
   const stepBack = useCallback(() => {
     setIdx((i) => Math.max(i - 1, 0))
@@ -886,7 +875,7 @@ function ChainTab() {
 
   useEffect(() => {
     if (!running) return
-    if (safeIndex >= frames.length - 1) {
+    if (frames.length === 0 || safeIndex >= lastIndex) {
       setRunning(false)
       return
     }
@@ -894,13 +883,26 @@ function ChainTab() {
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
-      setIdx(frames.length - 1)
+      setIdx(lastIndex)
       setRunning(false)
       return
     }
     const id = window.setTimeout(() => setIdx((i) => i + 1), 700)
     return () => window.clearTimeout(id)
-  }, [running, safeIndex, frames.length])
+  }, [running, safeIndex, lastIndex, frames.length])
+
+  // The storyboard depends on the pinned fixture; if a future fixture change
+  // breaks it, render a short fallback instead of crashing on frames[-1]. The
+  // hooks above run unconditionally so hook order never changes between renders.
+  if (frames.length === 0) {
+    return (
+      <div className="lk-chain-tab">
+        <p className="lk-note">
+          This storyboard could not be built for the pinned fixture.
+        </p>
+      </div>
+    )
+  }
 
   const stats: StatEntry[] = [
     { label: 'Stage', value: `${frame.stageName}` },
