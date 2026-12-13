@@ -1,6 +1,6 @@
 # SISR-TSP
 
-Status: accepted (2026-12-13). Candidate row: `sisr-tsp`, state `accepted`.
+Status: implemented (2026-12-13). Candidate row: `sisr-tsp`, state `implemented`.
 Implementation plan: [plans/sisr-tsp.md](plans/sisr-tsp.md).
 No research issue was opened; the software-development workshop opens one from the plan.
 
@@ -431,6 +431,30 @@ without the ablation.
   algorithm page must state the lineage and the `vns`/`gls`/`eax` dominance.
 - Consensus: **accept**. The prototyper and reviewer vote accept, the scout's bar is met, and
   the education reviewer advises proceed. No dissent, so no adjudicator.
+
+## Shipped outcome
+
+Merged as [#927](https://github.com/timgluz/teeline/pull/927) at `ff274060` and published to the
+live Tier A tree on 2026-12-13.
+
+**Live shard:** [ruin_recreate](https://static.tspsolver.com/bench/v2/algorithms/ruin_recreate.json)
+(measurement `git_commit: ff274060`, `git_commit_source: jsonl`, `dirty: false`,
+teeline 1.0.17, rustc 1.100.1).
+
+Post-merge run: 60/60 rows `ok`, 0 timeouts, 0 errors, 12 instances x 5 runs under the 300 s
+`meta` budget. The medians match the preview apart from the run-to-run spread.
+
+| instance | preview median | post-merge median | delta | gap to opt |
+| --- | ---: | ---: | ---: | ---: |
+| berlin52 | 7,542 | 7,542 | 0 | +0.00% |
+| kroA100 | 21,609 | 21,853 | +244 (+1.13%) | +2.68% |
+| a280 | 2,696 | 2,700 | +4 (+0.15%) | +4.69% |
+| dsj1000 | 19,883,792 | 20,143,798 | +260,006 (+1.31%) | +7.95% |
+
+The same-session floor check beat `or_opt` and `popmusic` on all four core instances (4/4),
+and both null controls lost 4/4. The largest preview-to-post-merge move is +1.31% on dsj1000,
+inside the observed spread and still 3.7% below the `or_opt` floor. The blink-removal follow-up
+stays open as [#925](https://github.com/timgluz/teeline/issues/925).
 
 ## Session requirements
 
