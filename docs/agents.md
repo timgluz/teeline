@@ -23,7 +23,7 @@ OpenRouter; the rest use their configured provider.
 | --- | --- | --- |
 | Explore | `google/gemini-4-hydrogen` | Scouting and brainstorming |
 | SD plan review | `openrouter/moonshotai/kimi-k3.1-pro` | Software-development plan review |
-| Review with a second Google model | `google/gemini-4-carbon` | Explainer plan review, educational/novelty review, and blog editorial review |
+| Review | `google/gemini-4-hydrogen` | Explainer plan review, educational/novelty review, and blog editorial review |
 | Build | `deepseek/deepseek-v4-pro` | Prototypes and implementation |
 | Mechanical and close | `deepseek/deepseek-flash` | Benchmark measurement, retrospectives, publication, readability metrics |
 | Plan, research review, and blog | `anthropic/claude-opus-5-5` | Plan authoring, research correctness review, and blog drafting |
@@ -37,8 +37,10 @@ command-replay role, and Astra's higher output price is reserved for build, lear
 review.
 
 Software-development plan review uses Kimi K3.1 Pro: a trial on the SISR plan found nine
-issues, including the API cap and the WASM build gap, at a fraction of the cost. Carbon stays
-on the explainer plan review, educational/novelty review, and blog editorial review.
+issues, including the API cap and the WASM build gap, at a fraction of the cost. The remaining
+Google reviews use Gemini Hydrogen, and Carbon is retired from the workshop roles on cost
+grounds. Hydrogen also covers exploration, so the SD plan reviewer stays a separate family to
+keep planning and plan review independent.
 
 The Grok role is a trial on a pinned version so its results are comparable across runs. Review
 it after five activations: keep it only if at least two activations produced a confirmed,
@@ -107,7 +109,7 @@ control.
 | `blog-brainstormer` | Gemini Hydrogen | Generate 5–7 post angles with outlines, readers, evidence, and external-claims needs |
 | `blog-researcher` | GPT-6.3 Astra | Ground a chosen angle in cited sources; return a claim ledger, not prose |
 | `blog-writer` | Opus 5.5 | Draft or rewrite a post, use a research brief, stay repository-first, validate the build |
-| `blog-editor` | Gemini Carbon | Independent editorial review; fact-checks repository and external claims; no edits |
+| `blog-editor` | Gemini Hydrogen | Independent editorial review; fact-checks repository and external claims; no edits |
 | `readability-checker` | DeepSeek Flash | Quantitative readability metrics only |
 
 Flow: `blog-brainstormer` → pick an angle → `blog-researcher` when external claims are needed →
@@ -120,14 +122,14 @@ are in [`docs/writing-style.md`](writing-style.md).
 | --- | --- | --- | --- |
 | `explainer-brainstormer` | Gemini Hydrogen | Plan | Reads prior lessons; returns 2–4 concepts with learning objective, aha, storyboard, fixture, interaction, risks |
 | `explainer-planner` | Opus 5.5 | Plan | Reads prior lessons; produces the OpenSpec change and the explainer checklist |
-| `explainer-plan-reviewer` | Gemini Carbon | Check | Validates the plan, checks it against the explainer checklist, and posts findings on the plan PR |
+| `explainer-plan-reviewer` | Gemini Hydrogen | Check | Validates the plan, checks it against the explainer checklist, and posts findings on the plan PR |
 | `explainer-implementor` | DeepSeek V4 Pro | Do | `openspec-apply-change` plus the built explainer |
 | `explainer-build-reviewer` | GPT-6.3 Astra | Check | Delivery review: tests, a11y, reduced motion, responsive, registration, honest stats |
 | `explainer-learner-reviewer` | GPT-6.3 Astra | Check | Fresh-session cold learner walkthrough after build review passes; targeted or fresh re-check |
 | `explainer-retrospective` | DeepSeek Flash | Act | Records lessons, updates the checklist when warranted, and opens the record PR |
 
 Flow: `explainer-brainstormer` → `explainer-planner` (OpenSpec propose) → plan PR + Gemini
-Carbon review → approve → `explainer-implementor` → `explainer-build-reviewer` →
+Hydrogen review → approve → `explainer-implementor` → `explainer-build-reviewer` →
 `explainer-learner-reviewer` → findings closed → merge → `explainer-retrospective` and its
 record PR.
 
@@ -146,7 +148,7 @@ Durable lessons live in [`docs/web-explainers/lessons.md`](web-explainers/lesson
 | `algorithm-prototyper` | DeepSeek V4 Pro | Do | Cheapest end-to-end prototype plus the measured comparison |
 | `algorithm-evidence-verifier` | GPT-6.2 Sol | Check | Independently reproduces the decisive rows, provenance, and determinism claims |
 | `algorithm-reviewer` | Opus 5.5 | Check | Independent correctness, fairness, repo-fit, and cost review after the reproduction report |
-| `algorithm-education-reviewer` | Gemini Carbon | Check | Educational value, explainer potential, and novelty/value-add review; advisory |
+| `algorithm-education-reviewer` | Gemini Hydrogen | Check | Educational value, explainer potential, and novelty/value-add review; advisory |
 | `algorithm-adjudicator` | Fable 5.2 | Act | Final decision when there is no majority |
 | `algorithm-plan-writer` | Opus 5.5 | Act | Implementation plan for the software-development workshop |
 

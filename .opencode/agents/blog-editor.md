@@ -3,7 +3,7 @@
 name: "blog-editor"
 description: "Reviews a blog draft as an independent editor and fact-checks its claims."
 mode: subagent
-model: "google/gemini-4-carbon"
+model: "google/gemini-4-hydrogen"
 permissions:
   - action: "*"
     resource: "*"

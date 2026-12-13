@@ -27,7 +27,6 @@ SKILL_PROSE_RE = re.compile(
 
 DISPLAY_ALIASES = {
     "Gemini Hydrogen": "google/gemini-4-hydrogen",
-    "Gemini Carbon": "google/gemini-4-carbon",
     "Kimi K3.1 Pro": "openrouter/moonshotai/kimi-k3.1-pro",
     "DeepSeek V4 Pro": "deepseek/deepseek-v4-pro",
     "DeepSeek Flash": "deepseek/deepseek-flash",
