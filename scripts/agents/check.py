@@ -149,6 +149,10 @@ def check_source(root: Path, only_agent: str | None = None) -> list[str]:
         for name in READ_ONLY_AGENTS:
             if name not in agents:
                 findings.append(f"missing read-only agent: {name}")
+            elif permissions.decide(
+                agents[name].permissions, "edit", "src/x.rs"
+            ) != "deny":
+                findings.append(f"{name}: read-only agent can edit src/x.rs")
         for name, action, resource, expected in REPRESENTATIVE_DECISIONS:
             if name not in agents:
                 findings.append(f"{name}: representative decision agent is missing")
@@ -210,10 +214,14 @@ def check_all(root: Path, only_agent: str | None = None) -> list[str]:
     findings = check_source(root, only_agent)
     if only_agent is not None:
         return findings
-    findings.extend(sync.check_all(root))
     try:
         agents = load_agents(root / ".agents" / "agents")
     except ValueError:
+        return findings
+    try:
+        findings.extend(sync.check_all(root))
+    except ValueError as error:
+        findings.append(str(error))
         return findings
     findings.extend(check_git_tracking(root, list(agents)))
     return findings

@@ -9,7 +9,6 @@ from pathlib import Path
 from model import build_runtime_document, load_agents
 
 ROOT = Path(__file__).resolve().parents[2]
-GENERATED_MARKER = "# Generated from .agents/agents/"
 
 
 def agents_dir(root: Path) -> Path:
@@ -34,17 +33,9 @@ def write_all(root: Path) -> dict[str, str]:
     for name, content in documents.items():
         (target / f"{name}.md").write_text(content, encoding="utf-8")
     for path in target.glob("*.md"):
-        if path.stem not in documents and is_generated(path):
+        if path.stem not in documents:
             path.unlink()
     return documents
-
-
-def is_generated(path: Path) -> bool:
-    try:
-        head = path.read_text(encoding="utf-8")[:400]
-    except OSError:
-        return False
-    return GENERATED_MARKER in head
 
 
 def check_all(root: Path) -> list[str]:

@@ -73,7 +73,10 @@ def split_frontmatter(text: str, path: Path | None = None) -> tuple[str, str]:
 def parse_agent(path: Path) -> Agent:
     text = path.read_text(encoding="utf-8")
     frontmatter, body = split_frontmatter(text, path)
-    data = yaml.safe_load(frontmatter) or {}
+    try:
+        data = yaml.safe_load(frontmatter) or {}
+    except yaml.YAMLError as error:
+        raise ValueError(f"{path}: invalid frontmatter YAML: {error}") from error
     if not isinstance(data, dict):
         raise ValueError(f"{path}: frontmatter must be a mapping")
 

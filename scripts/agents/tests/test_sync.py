@@ -50,17 +50,13 @@ class SyncTests(unittest.TestCase):
             self.assertTrue(any("missing runtime file" in finding for finding in findings))
             self.assertTrue(any("extra runtime file" in finding for finding in findings))
 
-    def test_write_prunes_generated_extra(self) -> None:
+    def test_write_prunes_extra(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             write_root(root)
             sync.write_all(root)
             extra = root / ".opencode/agents/extra.md"
-            extra.write_text(
-                "---\n# Generated from .agents/agents/extra.md by task agents:sync. "
-                "Do not edit.\n---\n# Extra\n",
-                encoding="utf-8",
-            )
+            extra.write_text("# Hand-written extra\n", encoding="utf-8")
             sync.write_all(root)
             self.assertFalse(extra.exists())
 
