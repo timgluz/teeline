@@ -33,7 +33,7 @@ DISPLAY_ALIASES = {
     "Opus 5.5": "anthropic/claude-opus-5-5",
     "GPT-6.3 Astra": "openrouter/openai/gpt-6.3-astra",
     "GPT-6.2 Sol": "openrouter/openai/gpt-6.2-sol",
-    "Grok 4.7 (trial)": "openrouter/x-ai/grok-4.7",
+    "Qwen4 Max": "openrouter/qwen/qwen4-max",
     "Fable 5.2": "anthropic/claude-fable-5-2",
 }
 
