@@ -23,6 +23,11 @@ use crate::models::{
 
 pub struct TspService;
 
+/// API work bound for `ruin_recreate`. The service has no solve timeout, so client-supplied
+/// iterations are bounded where the options are built. The cap equals the CLI/TOML default
+/// (300,000), which is the measured budget; a unit test asserts the two never diverge.
+const MAX_API_EPOCHS: usize = 300_000;
+
 // ---------------------------------------------------------------------------
 // Private helpers
 // ---------------------------------------------------------------------------
@@ -259,7 +264,6 @@ fn make_app_options(
     // RuinRecreateOptions::default(), and bound client-supplied epochs the same way
     // memetic_eax bounds its cost: the API has no solve timeout, so a caller could pin a
     // worker for an unbounded number of iterations otherwise.
-    const MAX_API_EPOCHS: usize = 300_000;
     let ruin_recreate = match cfg.ruin_recreate.as_ref() {
         Some(c) => {
             let d = RuinRecreateOptions::default();
@@ -1686,7 +1690,6 @@ EOF
 
     #[test]
     fn ruin_recreate_api_cap_matches_default() {
-        const MAX_API_EPOCHS: usize = 300_000;
         assert_eq!(
             MAX_API_EPOCHS,
             RuinRecreateOptions::default().heuristic.epochs,
