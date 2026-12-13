@@ -45,6 +45,10 @@ the depth-5 chain search finds a three-edge exchange that shortens the tour by 6
   and its 15-city fixture. Its inner pass becomes the same depth-5 chain pass so the
   `LK pass` label is true; the measured run changes from zero improving kicks to one.
 - Remove `computeLocalSearchFrames` and its tests; nothing else uses it.
+- Render the chain lesson on the Night atlas paper field plate. Keep the shared
+  `ExplainerPlate` wrapper and the page's single H1, use the scoped `--plate-*` tokens and
+  the `--font-*` families instead of hardcoded light hex values, replace emoji and text
+  glyphs with state words, and check contrast and overflow at 1440px and 390px.
 - Update the copy that still says "simplified 2-opt": the `lk` entry in `EXPLAINER_META`,
   the explainer header and footer, and `docs/algorithms/lin-kernighan.md` (description,
   opening paragraph, pseudocode, and the `Notes` timing sentence). The page gets a version
@@ -82,14 +86,17 @@ None.
 
 - New: `teeline-web/src/explainers/lk-chain-algo.ts`, `lk-chain-algo.test.ts`, and
   `teeline-web/tests/lk.spec.ts`.
-- Edited: `teeline-web/src/explainers/lk.tsx` (tabs, chain tab, ILS labels),
+- Edited: `teeline-web/src/explainers/lk.tsx` (tabs, chain tab, ILS labels, paper-plate
+  tokens, removal of the inline styles and text glyphs),
   `teeline-web/src/explainers/lk.ts` (ILS inner pass, removal of
   `computeLocalSearchFrames`), `teeline-web/src/explainers/lk.test.ts`,
   `teeline-web/src/explainers/registry.ts` (`lk` description), and
   `docs/algorithms/lin-kernighan.md` (copy, version, changelog).
-- Unchanged but verified: the static import and `id === 'lk'` branch in
+- Unchanged but verified: the `PageHeader` H1 and `ExplainerPlate` paper wrapper, the static
+  import and `id === 'lk'` branch in
   `teeline-web/src/pages/algorithms/[id]/explainer/index.astro`, `'lk'` in
   `EXPLAINER_SOLVERS` (`teeline-web/src/nav-data.ts`), `hasExplainer: true` on the docs page,
-  the docs CTA, and the algorithms-index link. The explainer count stays the same.
+  the docs CTA, and the algorithms-index link. The explainer count stays the same, and
+  `teeline-web/tests/explainer-plates.spec.ts` must keep passing.
 - No file under `src/`, `teeline-cli/`, `teeline-api/`, `teeline-wasm/`, or the benchmark
   tree changes.

@@ -37,6 +37,15 @@ frames on the 15-city ring) and `ILS` (`computeILSFrames`, the same 2-opt descen
 that fixture the ILS run has 47 frames, reaches best 1094.25 after its first pass, and no
 kick ever improves it. Registration already exists (see Decision 9).
 
+The Night atlas redesign changed the explainer shell after this plan was first written
+(PRs #901, #902, #903). `teeline-web/src/pages/algorithms/[id]/explainer/index.astro` now
+renders a single `PageHeader` H1 and wraps every explainer in `ExplainerPlate`, a paper
+field plate with a caption. `docs/web-design.md` section 8 requires explainer CSS to use the
+scoped `--plate-*` variables instead of hardcoded light hex values, plain state words
+instead of emoji, and checks at 1440px and 390px. The LK component still uses its old light
+palette, inline styles, and text glyphs, so this plan migrates them while adding the chain
+lesson.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -284,31 +293,47 @@ fallback if the reviewer wants the ILS numbers frozen.
 - Pinned: the fixture, `k = 5`, both depth values, the root order. Nothing is random in the
   chain tab.
 - Reduced motion: Run jumps to the last frame of the current mode; Step and Back are
-  unchanged; no stroke transitions.
-- ILS tab controls stay Back, Step, Reset.
+  unchanged. The chain tab has no stroke transitions; the preserved ILS tour-edge
+  transition is gated behind `@media (prefers-reduced-motion: no-preference)`.
+- ILS tab controls stay `Back`, `Step forward`, `Reset`, with no glyphs.
 
 ### 7. Visual language
 
-Scoped light palette inside `.lk-root`, reusing the current tokens: tour `#e0626b`, scan
-gold `#e8a000`, accepted green `#1a7f37`, best-tour dashed grey. Chain tab additions, each
-distinguished by stroke pattern and glyph as well as hue:
+Night atlas paper plate. The route already wraps the explainer in `ExplainerPlate`, which
+sets the scoped tokens on `.plate--paper`: `--plate-bg`, `--plate-ink`, `--plate-muted`,
+`--plate-rule`, `--plate-accent`, `--plate-positive`, `--plate-negative`
+(`teeline-web/src/styles/global.css`). The LK root stays transparent on the plate, drops its
+own background, border, radius and padding, and uses those tokens; the plate owns the outer
+frame while the canvas and statistics panels keep their inner surfaces. No hardcoded light
+hex value, no second white page. Typography uses `var(--font-sans)` for UI and
+`var(--font-mono)` for numbers.
+
+Chain tab visual states, each distinguished by stroke pattern and a text label as well as
+hue:
 
 | Element | Style |
 | --- | --- |
-| Inactive tour edges during a chain | tour colour at reduced opacity |
-| Broken tour edge | `#cf222e`, dashed `5 4`, `x` midpoint glyph |
-| Added chain edge | `#1a7f37`, solid 3 px, `+` midpoint glyph |
-| Candidate probe | `#e8a000`, dotted `2 4`, rank tag; skipped probes grey with reason tag |
-| Closing edge | `#0969da`, solid 3.2 px, `close` pill |
-| Pruned / popped | `#656d76`, short dash, `g <= 0` or `pop` badge |
-| Second cycle of a rejected close | `#8250df`, dashed, cycle-size label |
-| `t1` / open end | ring around `t1`, filled marker on the open end |
+| Tour edges | `--plate-ink` at 55% opacity, solid 1.8 |
+| Best-tour underlay (ILS) | `--plate-muted`, dashed, 50% opacity |
+| City dots | `--plate-accent` fill, `--plate-bg` stroke |
+| Inactive tour edges during a chain | `--plate-ink` at 22% opacity |
+| Broken tour edge | `--plate-negative`, dashed `5 4`, `x` midpoint mark |
+| Added chain edge | `--plate-positive`, solid 3 px, `+` midpoint mark |
+| Candidate probe | `--plate-accent`, dotted `2 4`, rank tag; skipped probes `--plate-muted` with reason tag |
+| Closing edge | `--plate-accent`, solid 3.2 px, `close` pill |
+| Pruned / popped | `--plate-muted`, short dash, `g <= 0` or `pop` badge |
+| Second cycle of a rejected close | `--plate-negative`, short dash, cycle-size label |
+| `t1` / open end | `--plate-accent` ring around `t1`, `--plate-ink` filled marker on the open end |
 
 The right column holds the stage header, a chain token strip (`2 -x- 10 -+- 1 -x- 11 ...`
 with signs as text), the one-sentence callout, controls, the statistics grid (stage, depth,
 running gain with sign, chain, tour length, prunes, backtracks, roots tried), and in stage 6
-the depth-1 vs depth-5 comparison. Gains use green for positive and red for `<= 0`, always
-with a sign.
+the depth-1 vs depth-5 comparison. Gains use `--plate-positive` for positive and
+`--plate-negative` for `<= 0`, always with a sign and a state word.
+
+No emoji and no text glyphs as icons. The controls read `Back`, `Step forward`,
+`Run`/`Pause`, `Reset`; status lines use words such as `improved`, `accepted`, `rejected`,
+`paused`. The SVG marks (`x`, `+`, pills) are shapes with adjacent text, not emoji.
 
 Number formatting: the existing `StatsPanel` renders non-integer numbers with
 `toFixed(1)`, which would show 925.0 instead of 924.99. The chain tab therefore passes
@@ -322,8 +347,12 @@ Accessibility: the chain tab's SVG is `aria-hidden`, and a `role="status"`
 existing `TourSVG` semantics (`role="img"`, `aria-label="TSP tour visualisation"`) and gets
 no live summary. At narrow widths: header, tabs, stage pills, depth toggle,
 callout, canvas, controls, chain strip, stats, legend in one column. Candidate rays never
-exceed the five candidates of one row. Follow `docs/web-design.md` (no gradients, no
-decorative motion, no inline `style=`), with the explainer's existing scoped palette.
+exceed the five candidates of one row. At 1440px and 390px the paper plate keeps normal text
+at 4.5:1 and large text at 3:1 on the `--plate-*` tokens, with no horizontal overflow and
+operable controls; the shared `teeline-web/tests/explainer-plates.spec.ts` covers one H1,
+390px overflow, and caption contrast. Follow `docs/web-design.md` section 8 and the
+`web-design-language` capability; a deviation updates that document in the same PR. No
+gradients, no decorative motion, no inline `style=`.
 
 ### 8. Honesty rule
 
@@ -352,10 +381,12 @@ All locations already exist for `lk` and were verified in this worktree:
 - `teeline-web/src/explainers/registry.ts`: `EXPLAINER_META.lk` (title, description,
   `backLabel: 'LK'`); `EXPLAINER_IDS` derives from it. **Change** the description, which
   says "simplified 2-opt local search", to the chain-search framing without em-dashes.
-  The shared title format stays.
-- `teeline-web/src/pages/algorithms/[id]/explainer/index.astro`: static
-  `import LkExplainer from '../../../../explainers/lk.tsx'` and
-  `{id === 'lk' && <LkExplainer client:visible />}`. Unchanged.
+  Keep the upstream colon title form (`Lin-Kernighan ILS: Interactive Explainer | Teeline`).
+- `teeline-web/src/pages/algorithms/[id]/explainer/index.astro`: `PageHeader` owns the
+  single H1, `ExplainerPlate` provides the paper surface and caption, and the static
+  `import LkExplainer from '../../../../explainers/lk.tsx'` plus
+  `{id === 'lk' && <LkExplainer client:visible />}` stay unchanged. The component must stay
+  an H2 inside the page, not add a second H1.
 - `teeline-web/src/nav-data.ts`: `'lk'` in `EXPLAINER_SOLVERS`. Unchanged.
 - `docs/algorithms/lin-kernighan.md`: `hasExplainer: true`. Unchanged.
 - Docs CTA: rendered by `teeline-web/src/pages/algorithms/[id]/index.astro` from
@@ -371,9 +402,10 @@ frontmatter `description` and its first Description paragraph, uses
 candidate-restricted 2-opt dominate" in Notes. Rewrite these to describe sequential LK chain
 search (candidate list, gain criterion, forced break, `max_depth`, single-tour closure,
 backtracking), keep every other section, bump the version to **1.0.2** (a correction with
-no solver behavior change), and add a changelog row. The explainer's labels use the page's
-terms: "sequential LK chain", "gain criterion", "candidate list", "`max_depth`",
-"double-bridge".
+no solver behavior change), and add a changelog row. Keep the Night atlas frontmatter
+changes (`typeBadge` uses the slash form) and leave the markdown H1 for the docs shell. The
+explainer's labels use the page's terms: "sequential LK chain", "gain criterion", "candidate
+list", "`max_depth`", "double-bridge".
 
 ### 11. Tests
 
@@ -386,7 +418,9 @@ parity with the solver's own unit tests, and the hand-built branches from Decisi
 `lk.test.ts` drops the `computeLocalSearchFrames` block and keeps the ILS block, adding the
 measured ILS results. Playwright (`teeline-web/tests/lk.spec.ts`) covers the route, default
 tab, depth toggle, stage stepping, docs CTA, index link, keyboard, narrow viewport, reduced
-motion, and the ILS statistics.
+motion, and the ILS statistics. The shared `teeline-web/tests/explainer-plates.spec.ts`
+continues to pass unchanged: one H1 per explainer page, no horizontal overflow at 390px,
+and caption contrast on the paper plate.
 
 ### 12. Non-goals
 
@@ -405,6 +439,11 @@ random instances, no `k` or depth slider, no claim of optimality in the UI.
   values are asserted in Vitest; Decision 5 records the fallback.
 - [Copy drift between the explainer and the docs page] -> one PR updates both and the
   Playwright spec checks that no "2-opt" text appears outside the baseline label.
+- [Paper plate contrast and 390px overflow] -> the chain tab uses only the `--plate-*`
+  tokens, and the shared `explainer-plates.spec.ts` checks one H1, 390px overflow, and
+  caption contrast.
+- [Palette migration touches the existing ILS classes] -> keep every class name the tests
+  use and change only declarations; the ILS behavior and frame data stay the same.
 
 ## Migration Plan
 
