@@ -179,4 +179,10 @@ describe('computeILSFrames', () => {
       prev = f.currentDist
     }
   })
+
+  it('the final frame tour equals the best tour at the best distance', () => {
+    const last = frames[frames.length - 1]
+    expect(last.tour).toEqual(last.bestTour)
+    expect(tourDist(last.tour, DIST)).toBeCloseTo(last.bestDist, 2)
+  })
 })

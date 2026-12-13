@@ -285,6 +285,68 @@ test.describe('Lin-Kernighan explainer', () => {
       expect(line.trim()).toBe('Depth-1 (2-opt baseline)')
     }
   })
+
+  test('comparison table shows the computed depth-5 improvement', async ({
+    page,
+  }) => {
+    // Depth-5 frame 20 (the default mode's last frame).
+    await page.getByRole('button', { name: '6. Apply & Compare' }).click()
+    await page.getByRole('button', { name: 'Step forward' }).click()
+    const compare = page.locator('.lk-compare')
+    await expect(compare).toContainText('improved by +67.43')
+    await expect(compare).toContainText('857.56')
+    await expect(compare).toContainText(
+      'rescan of the new tour: no further move',
+    )
+
+    // Depth-1 frame 13 must show the same depth-5 result, not a fabricated one.
+    await page.getByRole('button', { name: 'Depth-1 (2-opt baseline)' }).click()
+    await page.getByRole('button', { name: '6. Apply & Compare' }).click()
+    await expect(page.locator('.lk-compare')).toContainText(
+      'improved by +67.43',
+    )
+    await expect(page.locator('.lk-compare')).toContainText('857.56')
+  })
+
+  test('skipped probes are drawn from the open end and named in the copy', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Step forward' }).click()
+    // The real skip is (10, 9), so the dotted line starts at city 10.
+    const skipLine = page.locator('.lk-chain-canvas .lk-probe-skip').first()
+    await expect(skipLine).toHaveAttribute('x1', '199')
+    await expect(skipLine).toHaveAttribute('y1', '256')
+    await expect(skipLine).toHaveAttribute('x2', '232')
+    await expect(skipLine).toHaveAttribute('y2', '224')
+    await expect(page.locator('.lk-callout')).toContainText(
+      'Skipped from 10: 9 (rank 0, tour edge)',
+    )
+  })
+
+  test('footer shows the active tab city count', async ({ page }) => {
+    await expect(page.locator('.lk-footer')).toContainText('cities: 14')
+    await page.getByRole('tab', { name: 'Double-Bridge ILS' }).click()
+    await expect(page.locator('.lk-footer')).toContainText('cities: 15')
+  })
+
+  test('tabs respond to arrow keys', async ({ page }) => {
+    const chainTab = page.getByRole('tab', { name: 'LK Chain' })
+    const ilsTab = page.getByRole('tab', { name: 'Double-Bridge ILS' })
+    await chainTab.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(ilsTab).toHaveAttribute('aria-selected', 'true')
+    await expect(ilsTab).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(chainTab).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('Run is disabled on the last frame', async ({ page }) => {
+    await page.getByRole('button', { name: '6. Apply & Compare' }).click()
+    await page.getByRole('button', { name: 'Step forward' }).click()
+    await expect(
+      page.getByRole('button', { name: 'Run', exact: true }),
+    ).toBeDisabled()
+  })
 })
 
 test.describe('Lin-Kernighan explainer discoverability', () => {

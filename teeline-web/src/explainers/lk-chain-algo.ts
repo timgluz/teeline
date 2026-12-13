@@ -501,14 +501,24 @@ function decomposeCycles(adj: number[][], n: number): number[][] {
     cycle.push(cur)
     let guard = 0
     while (cur !== s && guard < n + 1) {
+      // A non-degree-2 city (or a missing neighbour) means the graph is not a
+      // union of cycles, so the partial walk is not a valid cycle to show.
+      if (adj[cur] === undefined || adj[cur].length !== 2) {
+        cycle.length = 0
+        break
+      }
       const next = adj[cur][0] !== prev ? adj[cur][0] : adj[cur][1]
       prev = cur
       cur = next
       cycle.push(cur)
       guard++
     }
-    for (const c of cycle) visited[c] = true
-    cycles.push(cycle)
+    if (cycle.length > 0) {
+      for (const c of cycle) visited[c] = true
+      cycles.push(cycle)
+    } else {
+      visited[s] = true
+    }
   }
   cycles.sort((a, b) => a.length - b.length)
   return cycles
@@ -560,24 +570,31 @@ export function applyLkChain(chain: number[], tour: number[]): number[] {
   return out
 }
 
+// One applied chain plus the tour it produced, so callers can highlight each
+// chain without re-applying it.
+export interface LkPassMove {
+  chain: number[]
+  tour: number[]
+}
+
 // A full local-search pass: repeat findLkMove + applyLkChain until no move, with
 // the root order fixed at the start of the pass. Returns the final tour and each
-// applied chain (in order), so callers can highlight the chains.
+// applied chain plus the intermediate tour it produced (in order).
 export function lkPass(
   tour: number[],
   dist: number[][],
   cand: number[][],
   maxDepth: number,
-): { tour: number[]; moves: number[][] } {
+): { tour: number[]; moves: LkPassMove[] } {
   if (tour.length < 4) return { tour: [...tour], moves: [] }
   const positions = [...tour]
   let current = [...tour]
-  const moves: number[][] = []
+  const moves: LkPassMove[] = []
   while (true) {
     const result = findLkMove(current, dist, cand, maxDepth, positions)
     if (result.chain === null) break
     current = applyLkChain(result.chain, current)
-    moves.push(result.chain)
+    moves.push({ chain: result.chain, tour: [...current] })
   }
   return { tour: current, moves }
 }
@@ -596,6 +613,7 @@ export const CHAIN_STAGES = [
 ] as const
 
 export interface SkipInfo {
+  openEnd: number
   candidate: number
   rank: number
   reason: ProbeVerdict
@@ -609,6 +627,11 @@ export interface CompareInfo {
     rejected: number
     length: number
     found: boolean
+  }
+  depth5: {
+    found: boolean
+    improvement: number | null
+    newLength: number | null
   }
   depth5Rescan: { found: boolean }
 }
@@ -653,7 +676,9 @@ function fmt(x: number): string {
   return x.toFixed(2)
 }
 
-function fmtSigned(x: number): string {
+// Signed two-decimal formatting, shared with the UI so frame callouts and the
+// stats panel always format numbers the same way.
+export function fmtSigned(x: number): string {
   if (Math.abs(x) < 0.005) return '0.00'
   return `${x > 0 ? '+' : '-'}${Math.abs(x).toFixed(2)}`
 }
@@ -724,6 +749,302 @@ function finalize(frames: ChainFrame[]): ChainFrame[] {
   return frames
 }
 
+// ── Shared frame builders ────────────────────────────────────────────────────
+//
+// Both storyboards walk the same trace and build the same per-event frames; only
+// the filtering (lk1 shows only the first root plus rejected closes) and the
+// final frames differ. Keeping one copy of each frame builder means a fix like
+// the `openEnd` or `valid` correction is made once instead of twice.
+
+interface FrameCtx {
+  mode: ChainMode
+  start: number[]
+  startLength: number
+  counters: Counters
+}
+
+interface WalkState {
+  stage: number
+  seenStop: boolean
+  seenPop: boolean
+  pendingSkips: SkipInfo[]
+}
+
+interface ChainState {
+  chain: number[]
+  depth: number
+  gain: number
+}
+
+function reasonWord(reason: ProbeVerdict): string {
+  switch (reason) {
+    case 'used':
+      return 'used'
+    case 'tour-edge':
+      return 'tour edge'
+    case 'break-used':
+      return 'break used'
+    default:
+      return reason
+  }
+}
+
+// Names the skipped candidates folded into a frame, with their reason, e.g.
+// " Skipped from 10: 9 (rank 0, tour edge)."
+function skipSuffix(skips: SkipInfo[]): string {
+  if (skips.length === 0) return ''
+  const parts = skips.map(
+    (s) => `${s.candidate} (rank ${s.rank}, ${reasonWord(s.reason)})`,
+  )
+  return ` Skipped from ${skips[0].openEnd}: ${parts.join(', ')}.`
+}
+
+function nextStopStage(state: WalkState): number {
+  if (!state.seenStop) {
+    state.stage = 3
+    state.seenStop = true
+  } else {
+    state.stage = 4
+  }
+  return state.stage
+}
+
+function nextPopStage(state: WalkState): number {
+  if (!state.seenPop) {
+    state.stage = 3
+    state.seenPop = true
+  } else {
+    state.stage = 4
+  }
+  return state.stage
+}
+
+function makeBreakFrame(ctx: FrameCtx, ev: RootEvent): ChainFrame {
+  const f = baseFrame(
+    ctx.mode,
+    1,
+    'break',
+    [ev.t1, ev.t2],
+    0,
+    ev.g0,
+    ctx.start,
+    ctx.startLength,
+    ctx.counters,
+  )
+  f.callout = `Break edge (${ev.t1}, ${ev.t2}). Gain budget g0 = d(${ev.t1}, ${ev.t2}) = ${fmtSigned(ev.g0)}. Start tour length ${fmt(ctx.startLength)}.`
+  f.summary = `Stage 1 of 6, Break Edge. Break edge (${ev.t1}, ${ev.t2}), running gain ${fmtSigned(ev.g0)}, depth 0.`
+  return f
+}
+
+function makeAcceptFrame(
+  ctx: FrameCtx,
+  stage: number,
+  ev: ProbeEvent,
+  push: PushEvent,
+  skips: SkipInfo[],
+): ChainFrame {
+  const f = baseFrame(
+    ctx.mode,
+    stage,
+    'accept',
+    push.chain,
+    push.depth,
+    push.gain,
+    ctx.start,
+    ctx.startLength,
+    ctx.counters,
+  )
+  f.probeEdge = [ev.openEnd, ev.candidate]
+  f.probeRank = ev.rank
+  f.probeG1 = ev.g1
+  f.probeVerdict = 'accept'
+  f.skipped = skips
+  f.callout = `Candidate ${ev.candidate} (rank ${ev.rank}) accepted from ${ev.openEnd}: g1 = ${fmtSigned(ev.g1)}. Forced break (${ev.candidate}, ${push.b}).${skipSuffix(skips)}`
+  f.summary = `Stage ${stage} of 6, ${f.stageName}. Candidate ${ev.candidate} accepted, forced break (${ev.candidate}, ${push.b}), running gain ${fmtSigned(push.gain)}, depth ${push.depth}.${skipSuffix(skips)}`
+  return f
+}
+
+function makePruneFrame(
+  ctx: FrameCtx,
+  stage: number,
+  ev: ProbeEvent,
+  state: ChainState,
+  skips: SkipInfo[],
+): ChainFrame {
+  const f = baseFrame(
+    ctx.mode,
+    stage,
+    'prune',
+    state.chain,
+    state.depth,
+    state.gain,
+    ctx.start,
+    ctx.startLength,
+    ctx.counters,
+  )
+  f.probeEdge = [ev.openEnd, ev.candidate]
+  f.probeRank = ev.rank
+  f.probeG1 = ev.g1
+  f.probeVerdict = 'prune'
+  f.skipped = skips
+  f.callout = `Candidate ${ev.candidate} (rank ${ev.rank}) from ${ev.openEnd}: g1 = ${fmtSigned(ev.g1)} <= 0. The row is distance-sorted, so later candidates cannot do better: stop.${skipSuffix(skips)}`
+  f.summary = `Stage ${stage} of 6, ${f.stageName}. Candidate ${ev.candidate} pruned with g1 ${fmtSigned(ev.g1)}, running gain ${fmtSigned(state.gain)}, depth ${state.depth}.${skipSuffix(skips)}`
+  return f
+}
+
+function makeCloseLoseFrame(
+  ctx: FrameCtx,
+  stage: number,
+  ev: CloseEvent,
+): ChainFrame {
+  const f = baseFrame(
+    ctx.mode,
+    stage,
+    'close',
+    ev.chain,
+    ev.depth,
+    ev.gain,
+    ctx.start,
+    ctx.startLength,
+    ctx.counters,
+  )
+  f.closingEdge = [ev.openEnd, ev.t1]
+  f.closeGain = ev.closeGain
+  f.closeOk = false
+  f.callout = `Close test: ${fmtSigned(ev.gain)} - d(${ev.openEnd}, ${ev.t1}) = ${fmtSigned(ev.closeGain)}. It loses, so keep searching.`
+  f.summary = `Stage ${stage} of 6, ${f.stageName}. Close test loses, closing gain ${fmtSigned(ev.closeGain)}, running gain ${fmtSigned(ev.gain)}, depth ${ev.depth}.`
+  return f
+}
+
+function makeCloseWinFrame(ctx: FrameCtx, ev: CloseEvent): ChainFrame {
+  const f = baseFrame(
+    ctx.mode,
+    5,
+    'close-win',
+    ev.chain,
+    ev.depth,
+    ev.gain,
+    ctx.start,
+    ctx.startLength,
+    ctx.counters,
+  )
+  f.closingEdge = [ev.openEnd, ev.t1]
+  f.closeGain = ev.closeGain
+  f.closeOk = true
+  f.callout = `Close test: ${fmtSigned(ev.gain)} - d(${ev.openEnd}, ${ev.t1}) = ${fmtSigned(ev.closeGain)} > 0. A candidate tour found.`
+  f.summary = `Stage 5 of 6, ${f.stageName}. Close edge (${ev.openEnd}, ${ev.t1}), closing gain ${fmtSigned(ev.closeGain)}.`
+  return f
+}
+
+function makeValidateFrame(
+  ctx: FrameCtx,
+  validate: ValidateEvent,
+  closeEv: CloseEvent,
+): ChainFrame {
+  const depth = Math.floor(validate.chain.length / 2) - 1
+  const f = baseFrame(
+    ctx.mode,
+    5,
+    'validate',
+    validate.chain,
+    depth,
+    closeEv.gain,
+    ctx.start,
+    ctx.startLength,
+    ctx.counters,
+  )
+  f.valid = true
+  f.cycles = validate.cycles
+  f.callout = `Single-cycle check: every city has degree 2, and a walk from ${validate.chain[0]} visits all ${ctx.start.length} cities. Valid.`
+  f.summary = `Stage 5 of 6, ${f.stageName}. Single-cycle check passed, ${ctx.start.length} cities in one cycle.`
+  return f
+}
+
+function makeRejectFrame(
+  ctx: FrameCtx,
+  ev: CloseEvent,
+  validate: ValidateEvent,
+): ChainFrame {
+  const f = baseFrame(
+    ctx.mode,
+    5,
+    'reject',
+    ev.chain,
+    ev.depth,
+    ev.gain,
+    ctx.start,
+    ctx.startLength,
+    ctx.counters,
+  )
+  f.closingEdge = [ev.openEnd, ev.t1]
+  f.closeGain = ev.closeGain
+  f.closeOk = true
+  f.valid = validate.valid
+  f.cycles = validate.cycles
+  const sizes = validate.cycles.map((c) => c.length)
+  f.callout = rejectCallout(ev.t1, ev.chain[1], ev.openEnd, ev.closeGain, sizes)
+  f.summary = `Stage 5 of 6, ${f.stageName}. Closing gain ${fmtSigned(ev.closeGain)}, but the close splits the tour into ${describeCycles(sizes)}. Root abandoned.`
+  return f
+}
+
+function makeDepthLimitFrame(
+  ctx: FrameCtx,
+  stage: number,
+  ev: DepthLimitEvent,
+  skips: SkipInfo[],
+): ChainFrame {
+  const f = baseFrame(
+    ctx.mode,
+    stage,
+    'depth-limit',
+    ev.chain,
+    ev.depth,
+    ev.gain,
+    ctx.start,
+    ctx.startLength,
+    ctx.counters,
+  )
+  f.skipped = skips
+  f.callout = `Depth limit ${ev.depth} reached: no extension past depth ${ev.depth}.${skipSuffix(skips)}`
+  f.summary = `Stage ${stage} of 6, ${f.stageName}. Depth limit reached, running gain ${fmtSigned(ev.gain)}, depth ${ev.depth}.${skipSuffix(skips)}`
+  return f
+}
+
+function makePopFrame(ctx: FrameCtx, stage: number, ev: PopEvent): ChainFrame {
+  const f = baseFrame(
+    ctx.mode,
+    stage,
+    'pop',
+    ev.chain,
+    ev.depth,
+    ev.gain,
+    ctx.start,
+    ctx.startLength,
+    ctx.counters,
+  )
+  f.poppedEdge = [ev.a, ev.b]
+  f.callout = `Pop (${ev.a}, ${ev.b}): the branch is dead, backtrack to open end ${ev.chain[ev.chain.length - 1] ?? ''}.`
+  f.summary = `Stage ${stage} of 6, ${f.stageName}. Pop (${ev.a}, ${ev.b}), running gain ${fmtSigned(ev.gain)}, depth ${ev.depth}.`
+  return f
+}
+
+// The depth-5 result on the pinned tour: the improvement the Apply & Compare
+// stage reports, so it never fabricates a "no move" verdict.
+function computeDepth5Result(
+  start: number[],
+  dist: number[][],
+  cand: number[][],
+  startLength: number,
+): CompareInfo['depth5'] {
+  const res = findLkMove(start, dist, cand, LK_MAX_DEPTH)
+  if (res.chain === null) {
+    return { found: false, improvement: null, newLength: null }
+  }
+  const newTour = applyLkChain(res.chain, start)
+  const newLength = tourDist(newTour, dist)
+  return { found: true, improvement: startLength - newLength, newLength }
+}
+
 // ── Depth-5 frames ───────────────────────────────────────────────────────────
 
 function buildLk5Frames(
@@ -744,11 +1065,13 @@ function buildLk5Frames(
     backtracks: 0,
     rejectedCloses: 0,
   }
-
-  let stage = 1
-  let seenStop = false
-  let seenPop = false
-  let pendingSkips: SkipInfo[] = []
+  const ctx: FrameCtx = { mode: 'lk5', start, startLength, counters }
+  const state: WalkState = {
+    stage: 1,
+    seenStop: false,
+    seenPop: false,
+    pendingSkips: [],
+  }
 
   let i = 0
   while (i < trace.length) {
@@ -756,20 +1079,7 @@ function buildLk5Frames(
 
     if (ev.kind === 'root') {
       counters.rootsTried++
-      const f = baseFrame(
-        'lk5',
-        1,
-        'break',
-        [ev.t1, ev.t2],
-        0,
-        ev.g0,
-        start,
-        startLength,
-        counters,
-      )
-      f.callout = `Break edge (${ev.t1}, ${ev.t2}). Gain budget g0 = d(${ev.t1}, ${ev.t2}) = ${fmtSigned(ev.g0)}. Start tour length ${fmt(startLength)}.`
-      f.summary = `Stage 1 of 6, Break Edge. Break edge (${ev.t1}, ${ev.t2}), running gain ${fmtSigned(ev.g0)}, depth 0.`
-      frames.push(f)
+      frames.push(makeBreakFrame(ctx, ev))
       i++
       continue
     }
@@ -777,64 +1087,33 @@ function buildLk5Frames(
     if (ev.kind === 'probe') {
       if (ev.verdict === 'accept') {
         const push = trace[i + 1] as PushEvent
-        stage = seenPop ? 4 : 2
-        const f = baseFrame(
-          'lk5',
-          stage,
-          'accept',
-          push.chain,
-          push.depth,
-          push.gain,
-          start,
-          startLength,
-          counters,
+        state.stage = state.seenPop ? 4 : 2
+        frames.push(
+          makeAcceptFrame(ctx, state.stage, ev, push, state.pendingSkips),
         )
-        f.probeEdge = [ev.openEnd, ev.candidate]
-        f.probeRank = ev.rank
-        f.probeG1 = ev.g1
-        f.probeVerdict = 'accept'
-        f.skipped = pendingSkips
-        f.callout = `Candidate ${ev.candidate} (rank ${ev.rank}) accepted from ${ev.openEnd}: g1 = ${fmtSigned(ev.g1)}. Forced break (${ev.candidate}, ${push.b}).`
-        f.summary = `Stage ${stage} of 6, ${f.stageName}. Candidate ${ev.candidate} accepted, forced break (${ev.candidate}, ${push.b}), running gain ${fmtSigned(push.gain)}, depth ${push.depth}.`
-        frames.push(f)
-        pendingSkips = []
+        state.pendingSkips = []
         i += 2
         continue
       }
       if (ev.verdict === 'prune') {
         counters.prunes++
-        if (!seenStop) {
-          stage = 3
-          seenStop = true
-        } else {
-          stage = 4
-        }
-        const state = traceChainOf(trace, i)
-        const f = baseFrame(
-          'lk5',
-          stage,
-          'prune',
-          state.chain,
-          state.depth,
-          state.gain,
-          start,
-          startLength,
-          counters,
+        state.stage = nextStopStage(state)
+        frames.push(
+          makePruneFrame(
+            ctx,
+            state.stage,
+            ev,
+            traceChainOf(trace, i),
+            state.pendingSkips,
+          ),
         )
-        f.probeEdge = [ev.openEnd, ev.candidate]
-        f.probeRank = ev.rank
-        f.probeG1 = ev.g1
-        f.probeVerdict = 'prune'
-        f.skipped = pendingSkips
-        f.callout = `Candidate ${ev.candidate} (rank ${ev.rank}) from ${ev.openEnd}: g1 = ${fmtSigned(ev.g1)} <= 0. The row is distance-sorted, so later candidates cannot do better: stop.`
-        f.summary = `Stage ${stage} of 6, ${f.stageName}. Candidate ${ev.candidate} pruned with g1 ${fmtSigned(ev.g1)}, running gain ${fmtSigned(state.gain)}, depth ${state.depth}.`
-        frames.push(f)
-        pendingSkips = []
+        state.pendingSkips = []
         i++
         continue
       }
       // used / tour-edge / break-used: fold into the next frame.
-      pendingSkips.push({
+      state.pendingSkips.push({
+        openEnd: ev.openEnd,
         candidate: ev.candidate,
         rank: ev.rank,
         reason: ev.verdict,
@@ -845,123 +1124,35 @@ function buildLk5Frames(
 
     if (ev.kind === 'close') {
       if (ev.ok) {
-        stage = 5
-        const f = baseFrame(
-          'lk5',
-          stage,
-          'close-win',
-          ev.chain,
-          ev.depth,
-          ev.gain,
-          start,
-          startLength,
-          counters,
-        )
-        f.closingEdge = [ev.openEnd, ev.t1]
-        f.closeGain = ev.closeGain
-        f.closeOk = true
-        f.callout = `Close test: ${fmtSigned(ev.gain)} - d(${ev.openEnd}, ${ev.t1}) = ${fmtSigned(ev.closeGain)} > 0. A candidate tour found.`
-        f.summary = `Stage ${stage} of 6, ${f.stageName}. Close edge (${ev.openEnd}, ${ev.t1}), closing gain ${fmtSigned(ev.closeGain)}.`
-        frames.push(f)
-      } else {
-        stage = seenPop ? 4 : 2
-        const f = baseFrame(
-          'lk5',
-          stage,
-          'close',
-          ev.chain,
-          ev.depth,
-          ev.gain,
-          start,
-          startLength,
-          counters,
-        )
-        f.closingEdge = [ev.openEnd, ev.t1]
-        f.closeGain = ev.closeGain
-        f.closeOk = false
-        f.callout = `Close test: ${fmtSigned(ev.gain)} - d(${ev.openEnd}, ${ev.t1}) = ${fmtSigned(ev.closeGain)}. It loses, so keep searching.`
-        f.summary = `Stage ${stage} of 6, ${f.stageName}. Close test loses, closing gain ${fmtSigned(ev.closeGain)}, running gain ${fmtSigned(ev.gain)}, depth ${ev.depth}.`
-        frames.push(f)
+        const validate = trace[i + 1] as ValidateEvent
+        if (validate.valid) {
+          frames.push(makeCloseWinFrame(ctx, ev))
+          frames.push(makeValidateFrame(ctx, validate, ev))
+        } else {
+          counters.rejectedCloses++
+          frames.push(makeRejectFrame(ctx, ev, validate))
+        }
+        i += 2
+        continue
       }
+      state.stage = state.seenPop ? 4 : 2
+      frames.push(makeCloseLoseFrame(ctx, state.stage, ev))
       i++
       continue
     }
 
     if (ev.kind === 'depth-limit') {
-      if (!seenStop) {
-        stage = 3
-        seenStop = true
-      } else {
-        stage = 4
-      }
-      const f = baseFrame(
-        'lk5',
-        stage,
-        'depth-limit',
-        ev.chain,
-        ev.depth,
-        ev.gain,
-        start,
-        startLength,
-        counters,
-      )
-      f.skipped = pendingSkips
-      f.callout = `Depth limit ${ev.depth} reached: no extension past depth ${ev.depth}.`
-      f.summary = `Stage ${stage} of 6, ${f.stageName}. Depth limit reached, running gain ${fmtSigned(ev.gain)}, depth ${ev.depth}.`
-      frames.push(f)
-      pendingSkips = []
+      state.stage = nextStopStage(state)
+      frames.push(makeDepthLimitFrame(ctx, state.stage, ev, state.pendingSkips))
+      state.pendingSkips = []
       i++
       continue
     }
 
     if (ev.kind === 'pop') {
       counters.backtracks++
-      if (!seenPop) {
-        stage = 3
-        seenPop = true
-      } else {
-        stage = 4
-      }
-      const f = baseFrame(
-        'lk5',
-        stage,
-        'pop',
-        ev.chain,
-        ev.depth,
-        ev.gain,
-        start,
-        startLength,
-        counters,
-      )
-      f.poppedEdge = [ev.a, ev.b]
-      f.callout = `Pop (${ev.a}, ${ev.b}): the branch is dead, backtrack to open end ${ev.chain[ev.chain.length - 1] ?? ''}.`
-      f.summary = `Stage ${stage} of 6, ${f.stageName}. Pop (${ev.a}, ${ev.b}), running gain ${fmtSigned(ev.gain)}, depth ${ev.depth}.`
-      frames.push(f)
-      i++
-      continue
-    }
-
-    if (ev.kind === 'validate') {
-      stage = 5
-      const depth = Math.floor(ev.chain.length / 2) - 1
-      const prevEv = trace[i - 1]
-      const gain = prevEv && prevEv.kind === 'close' ? prevEv.gain : 0
-      const f = baseFrame(
-        'lk5',
-        stage,
-        'validate',
-        ev.chain,
-        depth,
-        gain,
-        start,
-        startLength,
-        counters,
-      )
-      f.valid = ev.valid
-      f.cycles = ev.cycles
-      f.callout = `Single-cycle check: every city has degree 2, and a walk from ${ev.chain[0]} visits all ${start.length} cities. Valid.`
-      f.summary = `Stage ${stage} of 6, ${f.stageName}. Single-cycle check passed, ${start.length} cities in one cycle.`
-      frames.push(f)
+      state.stage = nextPopStage(state)
+      frames.push(makePopFrame(ctx, state.stage, ev))
       i++
       continue
     }
@@ -969,10 +1160,12 @@ function buildLk5Frames(
     i++
   }
 
-  // Apply frame.
+  // Apply + compare frames, all computed from the winning chain.
   const newTour = applyLkChain(chain, start)
   const newLength = tourDist(newTour, dist)
   const improvement = startLength - newLength
+  const moveDepth = Math.floor(chain.length / 2) - 1
+  const k = Math.floor(chain.length / 2)
   const depth1 = findLkMove(start, dist, cand, 1)
   const rescan = findLkMove(newTour, dist, cand, LK_MAX_DEPTH)
   const compareInfo: CompareInfo = {
@@ -984,15 +1177,17 @@ function buildLk5Frames(
       length: startLength,
       found: depth1.chain !== null,
     },
+    depth5: { found: true, improvement, newLength },
     depth5Rescan: { found: rescan.chain !== null },
   }
+
   const apply = baseFrame(
     'lk5',
     6,
     'apply',
     chain,
-    2,
-    0,
+    moveDepth,
+    improvement,
     newTour,
     newLength,
     counters,
@@ -1003,27 +1198,27 @@ function buildLk5Frames(
   apply.newLength = newLength
   apply.improvement = improvement
   apply.compare = compareInfo
-  const k = Math.floor(chain.length / 2)
-  apply.callout = `Apply the chain: ${fmt(startLength)} -> ${fmt(newLength)}, improvement ${fmtSigned(improvement)} at depth 2. ${k} edges out, ${k} in.`
-  apply.summary = `Stage 6 of 6, Apply & Compare. Applied the chain, tour ${fmt(startLength)} to ${fmt(newLength)}, improvement ${fmtSigned(improvement)}, depth 2.`
+  apply.callout = `Apply the chain: ${fmt(startLength)} -> ${fmt(newLength)}, improvement ${fmtSigned(improvement)} at depth ${moveDepth}. ${k} edges out, ${k} in.`
+  apply.summary = `Stage 6 of 6, Apply & Compare. Applied the chain, tour ${fmt(startLength)} to ${fmt(newLength)}, improvement ${fmtSigned(improvement)}, depth ${moveDepth}.`
   frames.push(apply)
 
-  // Compare frame.
   const compare = baseFrame(
     'lk5',
     6,
     'compare',
     chain,
-    2,
-    0,
+    moveDepth,
+    improvement,
     newTour,
     newLength,
     counters,
   )
   compare.fullTour = true
   compare.compare = compareInfo
-  compare.callout = `Depth-1 on the same tour: ${depth1.totals.roots} roots, no move. Depth-5 rescan of the new tour: no further move.`
-  compare.summary = `Stage 6 of 6, Apply & Compare. Depth-1 found no move; depth-5 rescan of the new tour found no further move.`
+  const depth1Found = depth1.chain !== null
+  const rescanFound = rescan.chain !== null
+  compare.callout = `Depth-1 on the same tour: ${depth1Found ? 'found a move' : `${depth1.totals.roots} roots, no move`}. Depth-5 rescan of the new tour: ${rescanFound ? 'found a further move' : 'no further move'}.`
+  compare.summary = `Stage 6 of 6, Apply & Compare. Depth-1 ${depth1Found ? 'found a move' : 'found no move'}; depth-5 rescan of the new tour ${rescanFound ? 'found a further move' : 'found no further move'}.`
   frames.push(compare)
 
   return finalize(frames)
@@ -1047,11 +1242,13 @@ function buildLk1Frames(
     backtracks: 0,
     rejectedCloses: 0,
   }
-
-  let stage = 1
-  let seenStop = false
-  let seenPop = false
-  let pendingSkips: SkipInfo[] = []
+  const ctx: FrameCtx = { mode: 'lk1', start, startLength, counters }
+  const state: WalkState = {
+    stage: 1,
+    seenStop: false,
+    seenPop: false,
+    pendingSkips: [],
+  }
   let rootCount = 0
 
   let i = 0
@@ -1061,22 +1258,7 @@ function buildLk1Frames(
     if (ev.kind === 'root') {
       counters.rootsTried++
       rootCount++
-      if (rootCount === 1) {
-        const f = baseFrame(
-          'lk1',
-          1,
-          'break',
-          [ev.t1, ev.t2],
-          0,
-          ev.g0,
-          start,
-          startLength,
-          counters,
-        )
-        f.callout = `Break edge (${ev.t1}, ${ev.t2}). Gain budget g0 = d(${ev.t1}, ${ev.t2}) = ${fmtSigned(ev.g0)}. Start tour length ${fmt(startLength)}.`
-        f.summary = `Stage 1 of 6, Break Edge. Break edge (${ev.t1}, ${ev.t2}), running gain ${fmtSigned(ev.g0)}, depth 0.`
-        frames.push(f)
-      }
+      if (rootCount === 1) frames.push(makeBreakFrame(ctx, ev))
       i++
       continue
     }
@@ -1085,66 +1267,35 @@ function buildLk1Frames(
       if (ev.verdict === 'accept') {
         const push = trace[i + 1] as PushEvent
         if (rootCount === 1) {
-          stage = seenPop ? 4 : 2
-          const f = baseFrame(
-            'lk1',
-            stage,
-            'accept',
-            push.chain,
-            push.depth,
-            push.gain,
-            start,
-            startLength,
-            counters,
+          state.stage = state.seenPop ? 4 : 2
+          frames.push(
+            makeAcceptFrame(ctx, state.stage, ev, push, state.pendingSkips),
           )
-          f.probeEdge = [ev.openEnd, ev.candidate]
-          f.probeRank = ev.rank
-          f.probeG1 = ev.g1
-          f.probeVerdict = 'accept'
-          f.skipped = pendingSkips
-          f.callout = `Candidate ${ev.candidate} (rank ${ev.rank}) accepted from ${ev.openEnd}: g1 = ${fmtSigned(ev.g1)}. Forced break (${ev.candidate}, ${push.b}).`
-          f.summary = `Stage ${stage} of 6, ${f.stageName}. Candidate ${ev.candidate} accepted, forced break (${ev.candidate}, ${push.b}), running gain ${fmtSigned(push.gain)}, depth ${push.depth}.`
-          frames.push(f)
-          pendingSkips = []
+          state.pendingSkips = []
         }
         i += 2
         continue
       }
       if (ev.verdict === 'prune') {
         counters.prunes++
-        if (!seenStop) {
-          stage = 3
-          seenStop = true
-        } else {
-          stage = 4
-        }
+        state.stage = nextStopStage(state)
         if (rootCount === 1) {
-          const state = traceChainOf(trace, i)
-          const f = baseFrame(
-            'lk1',
-            stage,
-            'prune',
-            state.chain,
-            state.depth,
-            state.gain,
-            start,
-            startLength,
-            counters,
+          frames.push(
+            makePruneFrame(
+              ctx,
+              state.stage,
+              ev,
+              traceChainOf(trace, i),
+              state.pendingSkips,
+            ),
           )
-          f.probeEdge = [ev.openEnd, ev.candidate]
-          f.probeRank = ev.rank
-          f.probeG1 = ev.g1
-          f.probeVerdict = 'prune'
-          f.skipped = pendingSkips
-          f.callout = `Candidate ${ev.candidate} (rank ${ev.rank}) from ${ev.openEnd}: g1 = ${fmtSigned(ev.g1)} <= 0. The row is distance-sorted, so later candidates cannot do better: stop.`
-          f.summary = `Stage ${stage} of 6, ${f.stageName}. Candidate ${ev.candidate} pruned with g1 ${fmtSigned(ev.g1)}, running gain ${fmtSigned(state.gain)}, depth ${state.depth}.`
-          frames.push(f)
-          pendingSkips = []
+          state.pendingSkips = []
         }
         i++
         continue
       }
-      pendingSkips.push({
+      state.pendingSkips.push({
+        openEnd: ev.openEnd,
         candidate: ev.candidate,
         rank: ev.rank,
         reason: ev.verdict,
@@ -1156,85 +1307,33 @@ function buildLk1Frames(
     if (ev.kind === 'close') {
       if (ev.ok) {
         const validate = trace[i + 1] as ValidateEvent
-        counters.rejectedCloses++
-        stage = 5
-        const f = baseFrame(
-          'lk1',
-          stage,
-          'reject',
-          ev.chain,
-          ev.depth,
-          ev.gain,
-          start,
-          startLength,
-          counters,
-        )
-        f.closingEdge = [ev.openEnd, ev.t1]
-        f.closeGain = ev.closeGain
-        f.closeOk = true
-        f.valid = validate.valid
-        f.cycles = validate.cycles
-        const sizes = validate.cycles.map((c) => c.length)
-        f.callout = rejectCallout(
-          ev.t1,
-          ev.chain[1],
-          ev.openEnd,
-          ev.closeGain,
-          sizes,
-        )
-        f.summary = `Stage ${stage} of 6, ${f.stageName}. Closing gain ${fmtSigned(ev.closeGain)}, but the close splits the tour into ${describeCycles(sizes)}. Root abandoned.`
-        frames.push(f)
+        if (validate.valid) {
+          // A valid close in depth-1 (unreachable on the pinned fixture): emit
+          // the close-win + validate frames exactly as depth-5 does.
+          frames.push(makeCloseWinFrame(ctx, ev))
+          frames.push(makeValidateFrame(ctx, validate, ev))
+        } else {
+          counters.rejectedCloses++
+          frames.push(makeRejectFrame(ctx, ev, validate))
+        }
         i += 2
         continue
       }
-      stage = seenPop ? 4 : 2
+      state.stage = state.seenPop ? 4 : 2
       if (rootCount === 1) {
-        const f = baseFrame(
-          'lk1',
-          stage,
-          'close',
-          ev.chain,
-          ev.depth,
-          ev.gain,
-          start,
-          startLength,
-          counters,
-        )
-        f.closingEdge = [ev.openEnd, ev.t1]
-        f.closeGain = ev.closeGain
-        f.closeOk = false
-        f.callout = `Close test: ${fmtSigned(ev.gain)} - d(${ev.openEnd}, ${ev.t1}) = ${fmtSigned(ev.closeGain)}. It loses, so keep searching.`
-        f.summary = `Stage ${stage} of 6, ${f.stageName}. Close test loses, closing gain ${fmtSigned(ev.closeGain)}, running gain ${fmtSigned(ev.gain)}, depth ${ev.depth}.`
-        frames.push(f)
+        frames.push(makeCloseLoseFrame(ctx, state.stage, ev))
       }
       i++
       continue
     }
 
     if (ev.kind === 'depth-limit') {
-      if (!seenStop) {
-        stage = 3
-        seenStop = true
-      } else {
-        stage = 4
-      }
+      state.stage = nextStopStage(state)
       if (rootCount === 1) {
-        const f = baseFrame(
-          'lk1',
-          stage,
-          'depth-limit',
-          ev.chain,
-          ev.depth,
-          ev.gain,
-          start,
-          startLength,
-          counters,
+        frames.push(
+          makeDepthLimitFrame(ctx, state.stage, ev, state.pendingSkips),
         )
-        f.skipped = pendingSkips
-        f.callout = `Depth limit 1 reached: no extension past depth ${ev.depth}.`
-        f.summary = `Stage ${stage} of 6, ${f.stageName}. Depth limit reached, running gain ${fmtSigned(ev.gain)}, depth ${ev.depth}.`
-        frames.push(f)
-        pendingSkips = []
+        state.pendingSkips = []
       }
       i++
       continue
@@ -1242,34 +1341,8 @@ function buildLk1Frames(
 
     if (ev.kind === 'pop') {
       counters.backtracks++
-      if (!seenPop) {
-        stage = 3
-        seenPop = true
-      } else {
-        stage = 4
-      }
-      if (rootCount === 1) {
-        const f = baseFrame(
-          'lk1',
-          stage,
-          'pop',
-          ev.chain,
-          ev.depth,
-          ev.gain,
-          start,
-          startLength,
-          counters,
-        )
-        f.poppedEdge = [ev.a, ev.b]
-        f.callout = `Pop (${ev.a}, ${ev.b}): the branch is dead, backtrack to open end ${ev.chain[ev.chain.length - 1] ?? ''}.`
-        f.summary = `Stage ${stage} of 6, ${f.stageName}. Pop (${ev.a}, ${ev.b}), running gain ${fmtSigned(ev.gain)}, depth ${ev.depth}.`
-        frames.push(f)
-      }
-      i++
-      continue
-    }
-
-    if (ev.kind === 'validate') {
+      state.stage = nextPopStage(state)
+      if (rootCount === 1) frames.push(makePopFrame(ctx, state.stage, ev))
       i++
       continue
     }
@@ -1277,7 +1350,10 @@ function buildLk1Frames(
     i++
   }
 
-  // Summary frame.
+  // Summary frame, computed from the real runs: the depth-1 result is this run,
+  // and the depth-5 result is an actual findLkMove at LK_MAX_DEPTH (so the
+  // comparison never fabricates a "no move" for depth 5).
+  const found = result.chain !== null
   const summary = baseFrame(
     'lk1',
     6,
@@ -1297,15 +1373,28 @@ function buildLk1Frames(
       backtracks: counters.backtracks,
       rejected: counters.rejectedCloses,
       length: startLength,
-      found: false,
+      found,
     },
-    depth5Rescan: { found: true },
+    depth5: computeDepth5Result(start, dist, cand, startLength),
+    depth5Rescan: depth5RescanFound(start, dist, cand),
   }
-  summary.callout = `No move: ${counters.rootsTried} roots, ${counters.prunes} prunes, ${counters.backtracks} backtracks, ${counters.rejectedCloses} rejected closes. Length stays ${fmt(startLength)}.`
-  summary.summary = `Stage 6 of 6, Apply & Compare. Depth-1 found no move: ${counters.rootsTried} roots, ${counters.prunes} prunes, ${counters.backtracks} backtracks, ${counters.rejectedCloses} rejected closes. Length ${fmt(startLength)}.`
+  summary.callout = `${found ? 'Found a move' : 'No move'}: ${counters.rootsTried} roots, ${counters.prunes} prunes, ${counters.backtracks} backtracks, ${counters.rejectedCloses} rejected closes. Length stays ${fmt(startLength)}.`
+  summary.summary = `Stage 6 of 6, Apply & Compare. Depth-1 ${found ? 'found a move' : 'found no move'}: ${counters.rootsTried} roots, ${counters.prunes} prunes, ${counters.backtracks} backtracks, ${counters.rejectedCloses} rejected closes. Length ${fmt(startLength)}.`
   frames.push(summary)
 
   return finalize(frames)
+}
+
+// Whether a depth-5 rescan of the depth-5 result's tour finds a further move.
+function depth5RescanFound(
+  start: number[],
+  dist: number[][],
+  cand: number[][],
+): { found: boolean } {
+  const res = findLkMove(start, dist, cand, LK_MAX_DEPTH)
+  if (res.chain === null) return { found: false }
+  const newTour = applyLkChain(res.chain, start)
+  return { found: findLkMove(newTour, dist, cand, LK_MAX_DEPTH).chain !== null }
 }
 
 // ── Frame helpers ────────────────────────────────────────────────────────────

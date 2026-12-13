@@ -676,6 +676,82 @@ describe('buildChainFrames', () => {
   })
 })
 
+// ── Review fixes: computed results, skip open ends, and crash guards ─────────
+
+describe('review fixes', () => {
+  const lk5 = buildChainFrames('lk5')
+  const lk1 = buildChainFrames('lk1')
+
+  it('comparison table carries the computed depth-5 result on both modes', () => {
+    const apply = lk5.find((f) => f.event === 'apply')!
+    const compare = lk5.find((f) => f.event === 'compare')!
+    for (const f of [apply, compare]) {
+      expect(f.compare?.depth5.found).toBe(true)
+      expect(f.compare?.depth5.improvement).toBeCloseTo(67.43, 2)
+      expect(f.compare?.depth5.newLength).toBeCloseTo(857.56, 2)
+      expect(f.compare?.depth5Rescan.found).toBe(false)
+    }
+    // The lk1 summary also carries the computed depth-5 result, not a literal.
+    const summary = lk1[lk1.length - 1]
+    expect(summary.compare?.depth5.found).toBe(true)
+    expect(summary.compare?.depth5.improvement).toBeCloseTo(67.43, 2)
+    expect(summary.compare?.depth5.newLength).toBeCloseTo(857.56, 2)
+    expect(summary.compare?.depth5Rescan.found).toBe(false)
+    expect(summary.compare?.depth1.found).toBe(false)
+  })
+
+  it('apply/compare frames use the computed depth and improvement, not literals', () => {
+    const apply = lk5.find((f) => f.event === 'apply')!
+    const compare = lk5.find((f) => f.event === 'compare')!
+    expect(apply.depth).toBe(2)
+    expect(apply.gain).toBeCloseTo(67.43, 2)
+    expect(apply.improvement).toBeCloseTo(67.43, 2)
+    expect(apply.callout).toContain('at depth 2')
+    expect(compare.depth).toBe(2)
+    expect(compare.gain).toBeCloseTo(67.43, 2)
+    expect(compare.callout).toContain('no further move')
+  })
+
+  it('skipped probes carry their open end and are named in the copy', () => {
+    const frame2 = lk5[1]
+    expect(frame2.skipped).toHaveLength(1)
+    expect(frame2.skipped[0]).toMatchObject({
+      openEnd: 10,
+      candidate: 9,
+      rank: 0,
+      reason: 'tour-edge',
+    })
+    expect(frame2.callout).toContain('Skipped from 10: 9 (rank 0, tour edge)')
+    expect(frame2.summary).toContain('Skipped from 10')
+  })
+
+  it('validate frames are valid and reject frames are invalid, from data', () => {
+    const validate = lk5.find((f) => f.event === 'validate')!
+    expect(validate.valid).toBe(true)
+    const rejects = lk1.filter((f) => f.event === 'reject')
+    expect(rejects).toHaveLength(2)
+    expect(rejects.every((f) => f.valid === false)).toBe(true)
+    expect(rejects.every((f) => f.cycles && f.cycles.length >= 2)).toBe(true)
+  })
+
+  it('depth-1 limit callout uses the event depth', () => {
+    const depthLimit = lk1.find((f) => f.event === 'depth-limit')!
+    expect(depthLimit.callout).toContain('Depth limit 1 reached')
+  })
+})
+
+describe('chainIsValidTour crash guard', () => {
+  it('returns valid=false without throwing on a degree-failing chain', () => {
+    const tour = [0, 1, 2, 3, 4, 5]
+    const { next } = flatToNextPrev(tour)
+    // A chain of odd length leaves city 3 with degree 1 and city 4 with degree 3,
+    // exercising the non-degree-2 guard in decomposeCycles.
+    const result = chainIsValidTour([0, 1, 2, 3, 4], next, tour)
+    expect(result.valid).toBe(false)
+    expect(Array.isArray(result.cycles)).toBe(true)
+  })
+})
+
 // ── lkPass smoke ─────────────────────────────────────────────────────────────
 
 describe('lkPass', () => {
@@ -693,5 +769,21 @@ describe('lkPass', () => {
     const { tour: out, moves } = lkPass(tour, dist, cand, 1)
     expect(moves).toHaveLength(1)
     expect(tourDist(out, dist)).toBeLessThan(before)
+  })
+
+  it('intermediate tours end at the final tour', () => {
+    const cities: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ]
+    const dist = distOf(cities)
+    const cand = buildCandidates(dist, 3)
+    const tour = [0, 1, 3, 2]
+    const { tour: out, moves } = lkPass(tour, dist, cand, 1)
+    expect(moves.length).toBeGreaterThan(0)
+    expect(moves[moves.length - 1].tour).toEqual(out)
+    expect([...moves[0].tour].sort((a, b) => a - b)).toEqual([0, 1, 2, 3])
   })
 })

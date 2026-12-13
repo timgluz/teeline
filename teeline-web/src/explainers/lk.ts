@@ -1,11 +1,16 @@
 // teeline-web/src/explainers/lk.ts
 
 import {
-  applyLkChain,
   buildCandidates,
+  buildDistMatrix,
   chainAddedEdges,
   lkPass,
+  tourDist,
 } from './lk-chain-algo'
+
+// The distance helpers now live in lk-chain-algo.ts (single source); re-export
+// them so the existing `lk.test.ts` imports keep working.
+export { buildDistMatrix, tourDist } from './lk-chain-algo'
 
 // Fixed 15-city layout, 300×300 canvas.
 // Ring of 12 + 3 interior: NN tour creates crossing edges (2-opt fodder);
@@ -30,22 +35,6 @@ export const CITIES: [number, number][] = [
 
 export function euclidDist(a: [number, number], b: [number, number]): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1])
-}
-
-export function buildDistMatrix(cities: [number, number][]): number[][] {
-  const n = cities.length
-  return Array.from({ length: n }, (_, i) =>
-    Array.from({ length: n }, (_, j) => euclidDist(cities[i], cities[j])),
-  )
-}
-
-export function tourDist(tour: number[], dist: number[][]): number {
-  const n = tour.length
-  let total = 0
-  for (let i = 0; i < n; i++) {
-    total += dist[tour[i]][tour[(i + 1) % n]]
-  }
-  return total
 }
 
 export function nnTour(cities: [number, number][], dist: number[][]): number[] {
@@ -144,14 +133,14 @@ export function computeILSFrames(
   // chain (highlighting the chain's added edges). Returns the optimized tour.
   function runPass(t: number[], phase: string): number[] {
     const result = lkPass(t, dist, candidates, 5)
-    let running = [...t]
-    for (const chain of result.moves) {
-      running = applyLkChain(chain, running)
-      currentDist = tourDist(running, dist)
+    // lkPass applies each chain once and returns the intermediate tours, so the
+    // frames never diverge from the solver's own output.
+    for (const move of result.moves) {
+      currentDist = tourDist(move.tour, dist)
       frames.push({
-        tour: [...running],
+        tour: [...move.tour],
         bestTour: [...bestTour],
-        swapEdges: chainAddedEdges(chain),
+        swapEdges: chainAddedEdges(move.chain),
         bridgePoints: null,
         phase,
         currentDist,
@@ -162,7 +151,7 @@ export function computeILSFrames(
         highlight: 'swap',
       })
     }
-    return running
+    return result.tour
   }
 
   // Initial pass

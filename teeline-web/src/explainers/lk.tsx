@@ -8,6 +8,7 @@ import {
   chainBrokenEdges,
   chainAddedEdges,
   buildChainFrames,
+  fmtSigned,
   type ChainFrame,
   type ChainMode,
 } from './lk-chain-algo'
@@ -18,16 +19,7 @@ function fmt2(x: number): string {
   return x.toFixed(2)
 }
 
-function fmtSigned(x: number): string {
-  if (Math.abs(x) < 0.005) return '0.00'
-  return `${x > 0 ? '+' : '-'}${Math.abs(x).toFixed(2)}`
-}
-
 // ── Chain canvas ─────────────────────────────────────────────────────────────
-
-function edgeKey(a: number, b: number): string {
-  return a < b ? `${a}-${b}` : `${b}-${a}`
-}
 
 function px(city: number): { x: number; y: number } {
   return { x: CHAIN_CITIES[city][0], y: CHAIN_CITIES[city][1] }
@@ -71,7 +63,6 @@ function ChainSVG({ frame }: { frame: ChainFrame }) {
   const n = tour.length
   const chain = frame.chain
   const broken = chainBrokenEdges(chain)
-  const brokenKeys = new Set(broken.map(([a, b]) => edgeKey(a, b)))
   const addedInterior = chainAddedEdges(chain).slice(0, -1)
   const t1 = chain.length > 0 ? chain[0] : null
   const openEnd = chain.length > 0 ? chain[chain.length - 1] : null
@@ -97,11 +88,7 @@ function ChainSVG({ frame }: { frame: ChainFrame }) {
     >
       {/* Tour edges: dimmed during a chain, full once applied. */}
       {tourEdges.map(([a, b], i) => {
-        const cls = frame.fullTour
-          ? 'lk-tour-edge'
-          : brokenKeys.has(edgeKey(a, b))
-            ? 'lk-tour-edge-dim'
-            : 'lk-tour-edge-dim'
+        const cls = frame.fullTour ? 'lk-tour-edge' : 'lk-tour-edge-dim'
         return <EdgeLine key={`t${i}`} a={a} b={b} cls={cls} />
       })}
 
@@ -165,13 +152,13 @@ function ChainSVG({ frame }: { frame: ChainFrame }) {
         </g>
       )}
 
-      {/* Skipped probes: muted dotted with a reason tag. */}
+      {/* Skipped probes: muted dotted from the open end, with a reason tag. */}
       {!frame.fullTour &&
         frame.skipped.map((s, i) => (
           <g key={`s${i}`}>
-            <EdgeLine a={frame.chain[0]} b={s.candidate} cls="lk-probe-skip" />
+            <EdgeLine a={s.openEnd} b={s.candidate} cls="lk-probe-skip" />
             <ProbeTag
-              a={frame.chain[0]}
+              a={s.openEnd}
               b={s.candidate}
               label={skipReason(s.reason)}
               cls="lk-skip-tag"
@@ -637,6 +624,7 @@ function ChainControls({
       <button
         className={'lk-btn' + (running ? ' lk-btn-active' : '')}
         onClick={onRun}
+        disabled={done && !running}
       >
         {running ? 'Pause' : 'Run'}
       </button>
@@ -842,6 +830,18 @@ function ChainTab() {
   const [idx, setIdx] = useState(0)
   const [running, setRunning] = useState(false)
 
+  // The storyboard depends on the pinned fixture; if a future fixture change
+  // breaks it, render a short fallback instead of crashing on frames[-1].
+  if (frames.length === 0) {
+    return (
+      <div className="lk-chain-tab">
+        <p className="lk-note">
+          This storyboard could not be built for the pinned fixture.
+        </p>
+      </div>
+    )
+  }
+
   const safeIndex = Math.min(idx, frames.length - 1)
   const frame = frames[safeIndex]
   const done = safeIndex >= frames.length - 1
@@ -905,7 +905,15 @@ function ChainTab() {
   const stats: StatEntry[] = [
     { label: 'Stage', value: `${frame.stageName}` },
     { label: 'Depth', value: String(frame.depth) },
-    { label: 'Gain', value: fmtSigned(frame.gain) },
+    frame.stage === 6
+      ? {
+          label: 'Improvement',
+          value:
+            frame.improvement !== null
+              ? fmtSigned(frame.improvement)
+              : 'no move',
+        }
+      : { label: 'Gain', value: fmtSigned(frame.gain) },
     {
       label: 'Chain',
       value: frame.chain.length > 0 ? frame.chain.join(' ') : 'none',
@@ -997,13 +1005,16 @@ function ChainTab() {
             Valid: a single cycle of {frame.tour.length} cities.
           </div>
         )}
-        {frame.event === 'reject' && frame.cycles && (
-          <div className="lk-validity lk-validity-bad">
-            Rejected: the close splits the tour into a {frame.cycles[0].length}
-            -city cycle and a {frame.cycles[1].length}-city cycle. Root
-            abandoned.
-          </div>
-        )}
+        {frame.event === 'reject' &&
+          frame.cycles &&
+          frame.cycles.length >= 2 && (
+            <div className="lk-validity lk-validity-bad">
+              Rejected: the close splits the tour into a{' '}
+              {frame.cycles[0].length}
+              -city cycle and a {frame.cycles[1].length}-city cycle. Root
+              abandoned.
+            </div>
+          )}
 
         <ChainControls
           done={done}
@@ -1033,11 +1044,15 @@ function ComparisonTable({ frame }: { frame: ChainFrame }) {
   const c = frame.compare
   if (!c) return null
   const depth1Label = c.depth1.found
-    ? `found a move`
+    ? 'found a move'
     : `${c.depth1.roots} roots, no move`
-  const depth5Label = frame.improvement
-    ? `improved by ${fmtSigned(frame.improvement)}`
-    : `no further move`
+  const depth5 = c.depth5
+  const depth5Label = depth5.found
+    ? `improved by ${fmtSigned(depth5.improvement ?? 0)}`
+    : 'no move'
+  const rescanLabel = c.depth5Rescan.found
+    ? 'rescan of the new tour: found a further move'
+    : 'rescan of the new tour: no further move'
   return (
     <div className="lk-compare">
       <div className="lk-compare-cell">
@@ -1048,7 +1063,10 @@ function ComparisonTable({ frame }: { frame: ChainFrame }) {
       <div className="lk-compare-cell">
         <div className="lk-compare-title">Depth-5 LK</div>
         <p>{depth5Label}</p>
-        {frame.newLength !== null && <p>New length {fmt2(frame.newLength)}</p>}
+        {depth5.newLength !== null && (
+          <p>New length {fmt2(depth5.newLength)}</p>
+        )}
+        <p>{rescanLabel}</p>
       </div>
     </div>
   )
@@ -1122,6 +1140,31 @@ function ILSTab() {
 
 type TabId = 'chain' | 'ils'
 
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'chain', label: 'LK Chain' },
+  { id: 'ils', label: 'Double-Bridge ILS' },
+]
+
+function handleTabKeyDown(
+  e: { key: string; preventDefault: () => void },
+  id: TabId,
+  setTab: (id: TabId) => void,
+) {
+  const idx = TABS.findIndex((t) => t.id === id)
+  let next: TabId | null = null
+  if (e.key === 'ArrowRight') next = TABS[(idx + 1) % TABS.length].id
+  else if (e.key === 'ArrowLeft')
+    next = TABS[(idx - 1 + TABS.length) % TABS.length].id
+  else if (e.key === 'Home') next = TABS[0].id
+  else if (e.key === 'End') next = TABS[TABS.length - 1].id
+  if (next !== null) {
+    e.preventDefault()
+    setTab(next)
+    const el = document.getElementById(`lk-tab-${next}`)
+    if (el) el.focus()
+  }
+}
+
 export default function LKExplainer() {
   const [tab, setTab] = useState<TabId>('chain')
 
@@ -1136,35 +1179,46 @@ export default function LKExplainer() {
         </p>
       </header>
 
-      <nav className="lk-tabs" role="tablist" aria-label="Explainer tabs">
-        {(
-          [
-            ['chain', 'LK Chain'],
-            ['ils', 'Double-Bridge ILS'],
-          ] as [TabId, string][]
-        ).map(([id, label]) => (
+      <div className="lk-tabs" role="tablist" aria-label="Explainer tabs">
+        {TABS.map(({ id, label }) => (
           <button
             key={id}
+            id={`lk-tab-${id}`}
             role="tab"
             aria-selected={tab === id}
+            aria-controls={`lk-panel-${id}`}
+            tabIndex={tab === id ? 0 : -1}
             className={'lk-tabbtn' + (tab === id ? ' lk-tabbtn-active' : '')}
             onClick={() => setTab(id)}
+            onKeyDown={(e) => handleTabKeyDown(e, id, setTab)}
           >
             {label}
           </button>
         ))}
-      </nav>
+      </div>
 
       {/* Keep both tabs mounted so per-tab playback state is preserved. */}
-      <div hidden={tab !== 'chain'}>
+      <div
+        id="lk-panel-chain"
+        role="tabpanel"
+        aria-labelledby="lk-tab-chain"
+        hidden={tab !== 'chain'}
+      >
         <ChainTab />
       </div>
-      <div hidden={tab !== 'ils'}>
+      <div
+        id="lk-panel-ils"
+        role="tabpanel"
+        aria-labelledby="lk-tab-ils"
+        hidden={tab !== 'ils'}
+      >
         <ILSTab />
       </div>
 
       <footer className="lk-footer">
-        <span className="lk-mono">cities: {CITIES.length}</span>
+        <span className="lk-mono">
+          cities: {tab === 'chain' ? CHAIN_CITIES.length : CITIES.length}
+        </span>
         <span className="lk-mono">
           algorithm: sequential LK chain + double-bridge ILS
         </span>
