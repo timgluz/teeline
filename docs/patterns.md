@@ -50,7 +50,7 @@ random or sequential tour. The CLI auto-expands:
 
 | Solver type | Auto-expands to |
 | --- | --- |
-| Warm-started local search (`2opt`, `3opt`, `or_opt`, `lk`, `gls`, `vns`, `branch_bound`) | `pipeline(nn, solver)` |
+| Warm-started local search and `ruin_recreate` (`2opt`, `3opt`, `or_opt`, `lk`, `gls`, `vns`, `branch_bound`, `ruin_recreate`) | `pipeline(nn, solver)` |
 | Tabu search (`tabu`) | `pipeline(nn, tabu)` |
 | Stochastic (`sa`, `stochastic_hill`, `ga`, `pso`, `cs`, `fpa`, `gsa`, `fourier`, `aco`) | `pipeline(shuffle, solver)` |
 | Constructive (`nn`, `christofides`, `greedy_edge`, `sfc`, `bhk`, `softassign`) | no expansion |

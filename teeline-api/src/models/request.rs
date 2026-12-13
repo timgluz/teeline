@@ -197,6 +197,18 @@ pub struct VnsConfig {
     pub seed: Option<u64>,
 }
 
+/// String Ruin and Recreate. Flat fields mirror `RuinRecreateOptions`; omitted values keep
+/// the solver defaults (300,000 iterations). The API caps `epochs` at 300,000 because the
+/// service has no solve timeout and the default is the measured budget.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct RuinRecreateConfig {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(minimum = 1, maximum = 300_000)]
+    pub epochs: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
+}
+
 /// Softassign relaxation. Flat fields mirror `SoftassignOptions`; omitted values keep the
 /// measured 20-step, 16-sweep defaults.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
@@ -323,6 +335,8 @@ pub struct SolverConfigs {
     pub gls: Option<GlsConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vns: Option<VnsConfig>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ruin_recreate: Option<RuinRecreateConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub softassign: Option<SoftassignConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -527,6 +541,22 @@ mod tests {
                 "invalid seed must fail deserialization"
             );
         }
+    }
+
+    #[test]
+    fn solver_configs_ruin_recreate_round_trip() {
+        let configs = SolverConfigs {
+            ruin_recreate: Some(RuinRecreateConfig {
+                epochs: Some(2_000),
+                seed: Some(7),
+            }),
+            ..SolverConfigs::default()
+        };
+        let json = serde_json::to_string(&configs).unwrap();
+        let back: SolverConfigs = serde_json::from_str(&json).unwrap();
+        let rr = back.ruin_recreate.unwrap();
+        assert_eq!(rr.epochs, Some(2_000));
+        assert_eq!(rr.seed, Some(7));
     }
 
     #[test]

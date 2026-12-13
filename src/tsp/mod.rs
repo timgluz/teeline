@@ -44,6 +44,7 @@ pub mod progress;
 pub mod random_shuffle;
 pub(crate) mod rng;
 pub mod route;
+pub mod ruin_recreate;
 pub mod savings;
 pub use memetic_eax::{EaxStrategy, MemeticEaxOptions};
 pub mod simulated_annealing;
@@ -115,6 +116,7 @@ pub enum Solvers {
     ThreeOpt,
     TwoOpt,
     VariableNeighborhoodSearch,
+    RuinRecreate,
     Unspecified,
 }
 
@@ -182,17 +184,23 @@ impl Solvers {
             "variable_neighborhood_search",
             "variable-neighborhood-search",
             "vns",
+            "ruin_recreate",
+            "ruin-recreate",
+            "rr",
             "classic",
             "fast",
             "thorough",
         ]
     }
 
-    /// Warm-started local-search solvers: monotone hill-climbers and tabu. A better start
-    /// means a better end for the monotone ones, and a cheaper starting region for tabu,
-    /// which accepts worsening moves but is still non-deterministic. BranchBound is included
-    /// because a NN tour seeds the initial upper bound, cutting proof-of-optimality time from
-    /// O(n!) toward practical runtimes on ≤20 cities.
+    /// Warm-started solvers: monotone hill-climbers and tabu, plus the warm-started
+    /// annealing metaheuristic `ruin_recreate`. A better start means a better end for the
+    /// monotone ones, and a cheaper starting region for tabu, which accepts worsening moves
+    /// but is still non-deterministic. `ruin_recreate` seeds its temperature schedule from
+    /// the starting tour's cost, so it must start from `nn` (the measured configuration),
+    /// not from a cold shuffle. BranchBound is included because a NN tour seeds the initial
+    /// upper bound, cutting proof-of-optimality time from O(n!) toward practical runtimes
+    /// on ≤20 cities.
     pub fn auto_expand_with_nn(&self) -> bool {
         matches!(
             self,
@@ -205,6 +213,7 @@ impl Solvers {
                 | Solvers::Popmusic
                 | Solvers::GuidedLocalSearch
                 | Solvers::VariableNeighborhoodSearch
+                | Solvers::RuinRecreate
         )
     }
 
@@ -567,6 +576,11 @@ impl Solvers {
                 kind: SolverKind::Heuristic,
             },
             SolverMeta {
+                name: "ruin_recreate",
+                alias: Some("rr"),
+                kind: SolverKind::Heuristic,
+            },
+            SolverMeta {
                 name: "cuckoo_search",
                 alias: Some("cs"),
                 kind: SolverKind::Heuristic,
@@ -629,7 +643,7 @@ pub struct SolverInfo {
     pub exact: bool,
 }
 
-static SOLVER_LIST: [SolverInfo; 29] = [
+static SOLVER_LIST: [SolverInfo; 30] = [
     SolverInfo {
         name: "Ant Colony",
         alias: "aco",
@@ -894,6 +908,15 @@ static SOLVER_LIST: [SolverInfo; 29] = [
         exact: false,
     },
     SolverInfo {
+        name: "String Ruin and Recreate",
+        alias: "rr",
+        category: "Metaheuristic",
+        desc: "Removes one contiguous string of up to 10 cities per iteration, shuffles them, and reinserts each at its cheapest edge over a full O(n) scan with a 1% per-edge blink, under a scale-normalized exponentially cooled simulated annealing schedule. Teaching-tier; vns, gls and eax dominate it.",
+        complexity: "O(epochs \u{00b7} L \u{00b7} n)",
+        has_options: true,
+        exact: false,
+    },
+    SolverInfo {
         name: "Random Shuffle",
         alias: "shuffle",
         category: "Utility",
@@ -944,6 +967,7 @@ impl FromStr for Solvers {
             "or_opt" | "or-opt" => Ok(Solvers::OrOpt),
             "3opt" | "three_opt" => Ok(Solvers::ThreeOpt),
             "2opt" | "two_opt" => Ok(Solvers::TwoOpt),
+            "ruin_recreate" | "ruin-recreate" | "rr" => Ok(Solvers::RuinRecreate),
             // Presets are handled at the CLI layer (main.rs::resolve_preset), not here.
             _ => Err("unknown solver"),
         }
@@ -1940,6 +1964,96 @@ impl VnsOptions {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct RuinRecreateOptions {
+    pub heuristic: HeuristicOptions,
+}
+
+impl Default for RuinRecreateOptions {
+    fn default() -> Self {
+        RuinRecreateOptions {
+            // 300,000 ruin-and-recreate iterations is the fixed production default: it sits
+            // inside the measured per-instance prototype range (282,611 to 323,456) and is
+            // independent of `n`. The string length, blink rate, and temperature factors are
+            // module constants, not options (lesson 10), so this struct reads only `epochs`,
+            // `seed`, and `verbose` from the shared heuristic block.
+            heuristic: HeuristicOptions {
+                seed: None,
+                epochs: 300_000,
+                stagnation_epochs: 0,
+                platoo_epochs: 500,
+                n_nearest: 3,
+                verbose: false,
+            },
+        }
+    }
+}
+
+impl RuinRecreateOptions {
+    pub fn validate(&self) -> Result<(), String> {
+        self.heuristic.validate()?;
+        if self.heuristic.epochs == 0 {
+            return Err(
+                "ruin_recreate.epochs must be >= 1; the cooling schedule needs a finite length"
+                    .to_string(),
+            );
+        }
+        Ok(())
+    }
+
+    pub fn from_toml(table: &toml::Table) -> Result<Self, String> {
+        let mut rr = RuinRecreateOptions::default();
+        for (k, v) in table.iter() {
+            match k.as_str() {
+                "epochs" => {
+                    rr.heuristic.epochs = parse_nonneg_usize(v, "epochs")?;
+                }
+                "verbose" => {
+                    rr.heuristic.verbose = v
+                        .as_bool()
+                        .ok_or_else(|| format!("config: `verbose` must be a bool, got {v}"))?;
+                }
+                "seed" => {
+                    rr.heuristic.seed = Some(parse_seed(v)?);
+                }
+                // Deliberately rejected, like `vns`: the solver reads only `epochs`, `seed`,
+                // and `verbose`, and a key that is accepted but ignored is worse than a parse
+                // error. This includes the legacy `platoo_epochs` spelling.
+                other => {
+                    return Err(format!(
+                        "config: unknown field `{other}` in [ruin_recreate] - valid: epochs, verbose, seed"
+                    ));
+                }
+            }
+        }
+        rr.validate()?;
+        Ok(rr)
+    }
+
+    pub fn from_cli(args: &clap::ArgMatches) -> Result<Self, String> {
+        // Field by field from `RuinRecreateOptions::default()`, never from a
+        // `HeuristicOptions::from_cli` spread: the generic helper seeds epochs=10_000, which
+        // would leak in for a solver whose default is 300,000.
+        let mut rr = RuinRecreateOptions::default();
+        if let Some(v) = args.get_one::<String>("epochs") {
+            rr.heuristic.epochs = v
+                .parse()
+                .map_err(|_| format!("--epochs: invalid integer `{v}`"))?;
+        }
+        if args.get_flag("verbose") {
+            rr.heuristic.verbose = true;
+        }
+        if let Ok(Some(v)) = args.try_get_one::<String>("seed") {
+            rr.heuristic.seed = Some(
+                v.parse()
+                    .map_err(|_| format!("--seed: invalid integer `{v}`"))?,
+            );
+        }
+        rr.validate()?;
+        Ok(rr)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct SoftassignOptions {
     /// Number of geometric cooling steps from `cmax / 2` to `cmax / 10000`.
     pub tau_steps: usize,
@@ -2566,6 +2680,7 @@ pub struct AppOptions {
     pub aco: Option<AcoOptions>,
     pub gls: Option<GlsOptions>,
     pub vns: Option<VnsOptions>,
+    pub ruin_recreate: Option<RuinRecreateOptions>,
     pub tabu: Option<TabuOptions>,
     pub heuristic: Option<HeuristicOptions>,
 }
@@ -2748,6 +2863,11 @@ pub fn solve_with_context(
             let vns = opts.vns.as_ref().cloned().unwrap_or_default();
             vns.validate()?;
             vns::solve(problem, &vns, tx, init_tour)
+        }
+        Solvers::RuinRecreate => {
+            let rr = opts.ruin_recreate.as_ref().cloned().unwrap_or_default();
+            rr.validate()?;
+            ruin_recreate::solve(problem, &rr, tx, init_tour)
         }
         Solvers::Insertion => {
             let insertion = opts.insertion.as_ref().cloned().unwrap_or_default();
@@ -3091,6 +3211,7 @@ mod tests {
             aco: None,
             gls: None,
             vns: None,
+            ruin_recreate: None,
             softassign: None,
             tabu: None,
             heuristic: None,
@@ -4110,5 +4231,57 @@ mod tests {
             "EXPLICIT".parse::<DistanceType>().unwrap(),
             DistanceType::Explicit
         );
+    }
+
+    #[test]
+    fn ruin_recreate_validate_rejects_zero_epochs() {
+        let opts = RuinRecreateOptions {
+            heuristic: HeuristicOptions {
+                epochs: 0,
+                ..RuinRecreateOptions::default().heuristic
+            },
+        };
+        assert!(opts.validate().is_err(), "epochs=0 must be rejected");
+    }
+
+    #[test]
+    fn ruin_recreate_default_epochs_is_300000() {
+        assert_eq!(RuinRecreateOptions::default().heuristic.epochs, 300_000);
+    }
+
+    #[test]
+    fn ruin_recreate_cli_keeps_default_epochs_when_omitted() {
+        use clap::{Arg, ArgAction, Command};
+        let cmd = Command::new("t")
+            .arg(Arg::new("epochs").long("epochs").action(ArgAction::Set))
+            .arg(
+                Arg::new("verbose")
+                    .long("verbose")
+                    .action(ArgAction::SetTrue),
+            )
+            .arg(Arg::new("seed").long("seed").action(ArgAction::Set));
+        let args = cmd.get_matches_from(["t"]);
+        let opts = RuinRecreateOptions::from_cli(&args).unwrap();
+        assert_eq!(opts.heuristic.epochs, 300_000);
+    }
+
+    #[test]
+    fn ruin_recreate_aliases_resolve() {
+        use std::str::FromStr;
+        for alias in ["ruin_recreate", "ruin-recreate", "rr"] {
+            assert_eq!(Solvers::from_str(alias).unwrap(), Solvers::RuinRecreate);
+        }
+    }
+
+    #[test]
+    fn sisr_is_not_an_alias() {
+        use std::str::FromStr;
+        assert!(Solvers::from_str("sisr").is_err());
+    }
+
+    #[test]
+    fn ruin_recreate_auto_expands_with_nn_not_shuffle() {
+        assert!(Solvers::RuinRecreate.auto_expand_with_nn());
+        assert!(!Solvers::RuinRecreate.auto_expand_with_shuffle());
     }
 }

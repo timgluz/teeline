@@ -7,9 +7,9 @@ use teeline::tsp::tsplib;
 use teeline::tsp::{
     AcoOptions, AppOptions, AspectScaling, CSOptions, DistanceBackend, DistanceType, FPAOptions,
     FourierOptions, GAOptions, GlsOptions, HeuristicOptions, InsertionOptions, InsertionStrategy,
-    LKOptions, MemeticEaxOptions, SAOptions, SOMOptions, SfcCurveType, SfcOptions,
-    SoftassignOptions, Solvers, TabuOptions, TieBreaker, TspProblem, VnsOptions, find_solver,
-    solve_problem,
+    LKOptions, MemeticEaxOptions, RuinRecreateOptions, SAOptions, SOMOptions, SfcCurveType,
+    SfcOptions, SoftassignOptions, Solvers, TabuOptions, TieBreaker, TspProblem, VnsOptions,
+    find_solver, solve_problem,
 };
 
 use super::TspSolverService;
@@ -22,6 +22,11 @@ use crate::models::{
 };
 
 pub struct TspService;
+
+/// API work bound for `ruin_recreate`. The service has no solve timeout, so client-supplied
+/// iterations are bounded where the options are built. The cap equals the CLI/TOML default
+/// (300,000), which is the measured budget; a unit test asserts the two never diverge.
+const MAX_API_EPOCHS: usize = 300_000;
 
 // ---------------------------------------------------------------------------
 // Private helpers
@@ -255,6 +260,35 @@ fn make_app_options(
         v.validate()?;
     }
 
+    // Ruin-and-recreate's default is 300,000 iterations. Map omitted fields onto
+    // RuinRecreateOptions::default(), and bound client-supplied epochs the same way
+    // memetic_eax bounds its cost: the API has no solve timeout, so a caller could pin a
+    // worker for an unbounded number of iterations otherwise.
+    let ruin_recreate = match cfg.ruin_recreate.as_ref() {
+        Some(c) => {
+            let d = RuinRecreateOptions::default();
+            let options = RuinRecreateOptions {
+                heuristic: HeuristicOptions {
+                    seed: c.seed,
+                    epochs: c.epochs.unwrap_or(d.heuristic.epochs),
+                    stagnation_epochs: d.heuristic.stagnation_epochs,
+                    platoo_epochs: d.heuristic.platoo_epochs,
+                    n_nearest: d.heuristic.n_nearest,
+                    verbose: false,
+                },
+            };
+            if options.heuristic.epochs == 0 || options.heuristic.epochs > MAX_API_EPOCHS {
+                return Err(format!(
+                    "ruin_recreate.epochs must be in 1..={MAX_API_EPOCHS} (got {})",
+                    options.heuristic.epochs
+                ));
+            }
+            options.validate()?;
+            Some(options)
+        }
+        None => None,
+    };
+
     // Softassign's schedule defaults are its own (20 steps, 16 sweeps), so map omitted
     // fields onto `SoftassignOptions::default()`.
     let softassign = cfg.softassign.as_ref().map(|c| {
@@ -435,6 +469,7 @@ fn make_app_options(
         aco,
         gls,
         vns,
+        ruin_recreate,
         softassign,
         tabu,
         heuristic,
@@ -565,7 +600,7 @@ impl TspSolverService for TspService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::request::{CityInput, PipelineStageRequest, TspInput};
+    use crate::models::request::{CityInput, PipelineStageRequest, RuinRecreateConfig, TspInput};
 
     #[test]
     fn insertion_config_maps_and_validates_strategy() {
@@ -1589,5 +1624,113 @@ EOF
             7,
             "an explicit value must reach the solver options"
         );
+    }
+
+    #[test]
+    fn test_make_app_options_ruin_recreate_preserves_default_epochs_when_omitted() {
+        let configs = SolverConfigs {
+            ruin_recreate: Some(RuinRecreateConfig::default()),
+            ..Default::default()
+        };
+        let opts = make_app_options("ruin_recreate", Some(&configs)).unwrap();
+        let rr = opts
+            .ruin_recreate
+            .expect("ruin_recreate config should map through");
+        assert_eq!(
+            rr.heuristic.epochs, 300_000,
+            "omitting epochs must fall back to 300,000, not the global 10_000"
+        );
+        assert_eq!(rr.heuristic.seed, None);
+    }
+
+    #[test]
+    fn test_make_app_options_ruin_recreate_rejects_zero_epochs() {
+        let configs = SolverConfigs {
+            ruin_recreate: Some(RuinRecreateConfig {
+                epochs: Some(0),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let err = make_app_options("ruin_recreate", Some(&configs)).unwrap_err();
+        assert!(err.contains("ruin_recreate.epochs"), "got: {err}");
+        assert!(err.contains("1..=300000"), "got: {err}");
+    }
+
+    #[test]
+    fn test_make_app_options_ruin_recreate_accepts_300000() {
+        let configs = SolverConfigs {
+            ruin_recreate: Some(RuinRecreateConfig {
+                epochs: Some(300_000),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let opts = make_app_options("ruin_recreate", Some(&configs)).unwrap();
+        assert_eq!(opts.ruin_recreate.unwrap().heuristic.epochs, 300_000);
+    }
+
+    #[test]
+    fn test_make_app_options_ruin_recreate_rejects_epochs_above_cap() {
+        for epochs in [300_001, usize::MAX] {
+            let configs = SolverConfigs {
+                ruin_recreate: Some(RuinRecreateConfig {
+                    epochs: Some(epochs),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            };
+            let err = make_app_options("ruin_recreate", Some(&configs)).unwrap_err();
+            assert!(
+                err.contains("ruin_recreate.epochs") && err.contains("1..=300000"),
+                "epochs {epochs}: got {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn ruin_recreate_api_cap_matches_default() {
+        assert_eq!(
+            MAX_API_EPOCHS,
+            RuinRecreateOptions::default().heuristic.epochs,
+            "the API cap must equal the measured default"
+        );
+    }
+
+    #[tokio::test]
+    async fn test_solve_ruin_recreate_alias_returns_a_valid_tour() {
+        let service = TspService;
+        let req = SolveRequest {
+            input: TspInput {
+                cities: Some(vec![
+                    CityInput {
+                        id: Some(1),
+                        x: 0.0,
+                        y: 0.0,
+                    },
+                    CityInput {
+                        id: Some(2),
+                        x: 1.0,
+                        y: 0.0,
+                    },
+                    CityInput {
+                        id: Some(3),
+                        x: 1.0,
+                        y: 1.0,
+                    },
+                    CityInput {
+                        id: Some(4),
+                        x: 0.0,
+                        y: 1.0,
+                    },
+                ]),
+                tsplib: None,
+            },
+            solver: "rr".to_string(),
+            configs: None,
+        };
+        let resp = service.solve(&req).await.unwrap();
+        assert_eq!(resp.route.len(), 4);
+        assert!(resp.total.is_finite());
     }
 }

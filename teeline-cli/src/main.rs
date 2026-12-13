@@ -37,8 +37,8 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
     fn provide(&self, mut base: AppOptions) -> Result<AppOptions, String> {
         use teeline::tsp::{
             AcoOptions, CSOptions, FPAOptions, FourierOptions, GAOptions, GlsOptions,
-            HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
-            SfcOptions, SoftassignOptions, TabuOptions, VnsOptions,
+            HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, RuinRecreateOptions,
+            SAOptions, SfcOptions, SoftassignOptions, TabuOptions, VnsOptions,
         };
         match self.solver {
             Solvers::AntColony => {
@@ -49,6 +49,9 @@ impl AppOptionsProvider for CliArgsProvider<'_> {
             }
             Solvers::VariableNeighborhoodSearch => {
                 base.vns = Some(VnsOptions::from_cli(self.args)?);
+            }
+            Solvers::RuinRecreate => {
+                base.ruin_recreate = Some(RuinRecreateOptions::from_cli(self.args)?);
             }
             Solvers::Softassign => {
                 base.softassign = Some(SoftassignOptions::from_cli(self.args)?);
@@ -127,7 +130,8 @@ fn build_cli() -> Command {
 
     let solve_cmd = Command::new("solve")
         .about(
-            "Solve a TSP instance. Warm-started solvers (2opt, 3opt, tabu, lk, gls, vns) auto-expand to \
+            "Solve a TSP instance. Warm-started solvers (2opt, 3opt, tabu, lk, gls, vns, \
+                ruin_recreate) auto-expand to \
                 pipeline(nn, solver); stochastic solvers (sa, ga, pso, cs, fpa, stochastic_hill, aco) \
                 auto-expand to pipeline(shuffle, solver).",
         )
@@ -264,7 +268,7 @@ fn tuning_args() -> Vec<Arg> {
     vec![
         Arg::new("epochs")
             .long("epochs")
-            .help("maximum iterations before stopping, 0 is forever")
+            .help("maximum iterations before stopping, 0 is forever (rejected by ruin_recreate)")
             .required(false),
         Arg::new("stagnation_epochs")
             .long("stagnation_epochs")
@@ -286,7 +290,7 @@ fn tuning_args() -> Vec<Arg> {
         Arg::new("platoo_epochs")
             .long("plateau_epochs")
             .alias("platoo_epochs")
-            .help("steps without improvement before stopping (0 disables); ignored by vns")
+            .help("steps without improvement before stopping (0 disables); ignored by vns and ruin_recreate")
             .required(false),
         Arg::new("n_nearest")
             .long("n_nearest")
@@ -1155,6 +1159,24 @@ mod tests {
         let args = options_cmd().get_matches_from(["test", "pso", "--seed", "7"]);
         let opts = solver_options_from_args(&args, Solvers::ParticleSwarmOptimization);
         assert_eq!(opts.heuristic.unwrap().seed, Some(7));
+    }
+
+    #[test]
+    fn test_ruin_recreate_cli_defaults_use_its_own_options() {
+        let args = options_cmd().get_matches_from(["test", "ruin_recreate"]);
+        let opts = solver_options_from_args(&args, Solvers::RuinRecreate);
+        let rr = opts.ruin_recreate.expect("ruin_recreate options");
+        assert_eq!(rr.heuristic.epochs, 300_000);
+        assert_eq!(rr.heuristic.seed, None);
+    }
+
+    #[test]
+    fn test_ruin_recreate_cli_reads_seed_and_epochs() {
+        let args = options_cmd().get_matches_from(["test", "rr", "--seed", "7", "--epochs", "50"]);
+        let opts = solver_options_from_args(&args, Solvers::RuinRecreate);
+        let rr = opts.ruin_recreate.expect("ruin_recreate options");
+        assert_eq!(rr.heuristic.epochs, 50);
+        assert_eq!(rr.heuristic.seed, Some(7));
     }
 
     #[test]

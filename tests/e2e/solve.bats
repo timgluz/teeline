@@ -86,6 +86,29 @@ setup() {
     echo "$output" | grep -i "n_nearest"
 }
 
+@test "solve ruin_recreate exits 0 (auto-expands to nn → ruin_recreate)" {
+    run bash -c "\"$BIN\" solve ruin_recreate --epochs 2000 -i \"$GR17\" 2>/dev/null"
+    [ "$status" -eq 0 ]
+    echo "$output" | head -1 | grep -E '^[0-9]+\.[0-9]+ [01]$'
+}
+
+@test "solve rr --no-seed exits 0" {
+    run bash -c "\"$BIN\" solve rr --no-seed --epochs 2000 -i \"$BERLIN52\" 2>/dev/null"
+    [ "$status" -eq 0 ]
+}
+
+@test "solve ruin_recreate --seed is reproducible" {
+    first=$(bash -c "\"$BIN\" solve ruin_recreate --seed 7 --epochs 2000 -i \"$BERLIN52\" 2>/dev/null")
+    second=$(bash -c "\"$BIN\" solve ruin_recreate --seed 7 --epochs 2000 -i \"$BERLIN52\" 2>/dev/null")
+    [ "$first" = "$second" ]
+}
+
+@test "solve ruin_recreate rejects --epochs 0" {
+    run "$BIN" solve ruin_recreate --epochs 0 -i "$GR17"
+    [ "$status" -ne 0 ]
+    echo "$output" | grep -i "epochs"
+}
+
 @test "solve softassign exits 0 (constructive, no auto prefix)" {
     run bash -c "\"$BIN\" solve softassign -i \"$GR17\" 2>/dev/null"
     [ "$status" -eq 0 ]

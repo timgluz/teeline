@@ -3,8 +3,9 @@ use std::str::FromStr;
 
 use crate::tsp::{
     AcoOptions, AppOptions, CSOptions, DistanceBackend, FPAOptions, FourierOptions, GAOptions,
-    GlsOptions, HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions, SAOptions,
-    SOMOptions, SfcOptions, SoftassignOptions, Solvers, TabuOptions, VnsOptions,
+    GlsOptions, HeuristicOptions, InsertionOptions, LKOptions, MemeticEaxOptions,
+    RuinRecreateOptions, SAOptions, SOMOptions, SfcOptions, SoftassignOptions, Solvers,
+    TabuOptions, VnsOptions,
 };
 
 /// Unifies CLI args and TOML tables as the same kind of options source.
@@ -14,7 +15,7 @@ pub trait AppOptionsProvider {
 }
 
 /// Applies recognised sub-tables from a `toml::Table` to the base `AppOptions`.
-/// Only `solver`, `sa`, `ga`, `cs`, `fpa`, `fourier`, `sfc`, `insertion`, `lk`, `som`, `aco`, `gls`, `vns`, `softassign`, `tabu`, and `heuristic`
+/// Only `solver`, `sa`, `ga`, `cs`, `fpa`, `fourier`, `sfc`, `insertion`, `lk`, `som`, `aco`, `gls`, `vns`, `ruin_recreate`, `softassign`, `tabu`, and `heuristic`
 /// are valid top-level keys.
 /// Returns `Err` on unknown keys or mis-typed sub-tables.
 pub struct TomlTableProvider<'a>(pub &'a toml::Table);
@@ -82,6 +83,12 @@ impl AppOptionsProvider for TomlTableProvider<'_> {
                     let t = value.as_table().ok_or("config: `vns` must be a table")?;
                     base.vns = Some(VnsOptions::from_toml(t)?);
                 }
+                "ruin_recreate" => {
+                    let t = value
+                        .as_table()
+                        .ok_or("config: `ruin_recreate` must be a table")?;
+                    base.ruin_recreate = Some(RuinRecreateOptions::from_toml(t)?);
+                }
                 "softassign" => {
                     let t = value
                         .as_table()
@@ -100,7 +107,7 @@ impl AppOptionsProvider for TomlTableProvider<'_> {
                 }
                 other => {
                     return Err(format!(
-                        "config: unknown field `{other}` — valid stage fields: solver, sa, ga, cs, fpa, fourier, sfc, insertion, lk, memetic_eax, som, aco, gls, vns, softassign, tabu, heuristic"
+                        "config: unknown field `{other}` — valid stage fields: solver, sa, ga, cs, fpa, fourier, sfc, insertion, lk, memetic_eax, som, aco, gls, vns, ruin_recreate, softassign, tabu, heuristic"
                     ));
                 }
             }
@@ -190,6 +197,7 @@ pub fn load_pipeline_config_with_backend(
             ("aco", matches!(solver, Solvers::AntColony)),
             ("gls", matches!(solver, Solvers::GuidedLocalSearch)),
             ("vns", matches!(solver, Solvers::VariableNeighborhoodSearch)),
+            ("ruin_recreate", matches!(solver, Solvers::RuinRecreate)),
             ("softassign", matches!(solver, Solvers::Softassign)),
             ("tabu", matches!(solver, Solvers::TabuSearch)),
             (
@@ -209,6 +217,7 @@ pub fn load_pipeline_config_with_backend(
                         | Solvers::AntColony
                         | Solvers::GuidedLocalSearch
                         | Solvers::VariableNeighborhoodSearch
+                        | Solvers::RuinRecreate
                         | Solvers::Softassign
                         | Solvers::TabuSearch
                 ),
@@ -798,5 +807,60 @@ mod tests {
         assert_eq!(stages.len(), 2);
         assert_eq!(stages[0].0, Solvers::GreedyEdge);
         assert_eq!(stages[1].0, Solvers::TwoOpt);
+    }
+
+    #[test]
+    fn test_toml_provider_ruin_recreate_sub_table_works() {
+        let table: toml::Table = toml::from_str(
+            "solver = \"ruin_recreate\"\n[ruin_recreate]\nepochs = 2000\nseed = 7\nverbose = true",
+        )
+        .unwrap();
+        let opts = TomlTableProvider(&table)
+            .provide(AppOptions::default())
+            .unwrap();
+        let rr = opts.ruin_recreate.unwrap();
+        assert_eq!(rr.heuristic.epochs, 2000);
+        assert_eq!(rr.heuristic.seed, Some(7));
+        assert!(rr.heuristic.verbose);
+    }
+
+    #[test]
+    fn test_load_pipeline_config_ruin_recreate_rejects_unused_keys() {
+        for key in [
+            "stagnation_epochs",
+            "plateau_epochs",
+            "platoo_epochs",
+            "n_nearest",
+        ] {
+            let toml = format!(
+                "[[stage]]\nsolver = \"ruin_recreate\"\n\n[stage.ruin_recreate]\n{key} = 7\n"
+            );
+            let err = load_pipeline_config(&toml, AppOptions::default()).unwrap_err();
+            assert!(
+                err.contains("unknown field") && err.contains(key),
+                "key {key}: got {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_load_pipeline_config_ruin_recreate_sub_table_on_nn_errors() {
+        let toml = "[[stage]]\nsolver = \"nn\"\n\n[stage.ruin_recreate]\nepochs = 100\n";
+        let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
+        assert!(err.contains("ruin_recreate"), "got: {err}");
+    }
+
+    #[test]
+    fn test_load_pipeline_config_heuristic_sub_table_on_ruin_recreate_errors() {
+        let toml = "[[stage]]\nsolver = \"ruin_recreate\"\n\n[stage.ruin_recreate]\nepochs = 100\n\n[stage.heuristic]\nepochs = 500\n";
+        let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
+        assert!(err.contains("heuristic"), "got: {err}");
+    }
+
+    #[test]
+    fn test_load_pipeline_config_ruin_recreate_zero_epochs_errors() {
+        let toml = "[[stage]]\nsolver = \"ruin_recreate\"\n\n[stage.ruin_recreate]\nepochs = 0\n";
+        let err = load_pipeline_config(toml, AppOptions::default()).unwrap_err();
+        assert!(err.contains("epochs"), "got: {err}");
     }
 }

@@ -425,6 +425,24 @@
       ]
     },
     {
+      "id": "ruin_recreate",
+      "cli": "ruin_recreate",
+      "name": "String Ruin and Recreate",
+      "family": "meta",
+      "deterministic": false,
+      "doc": "ruin-recreate",
+      "notes": "One-route reduction of SISR: remove one contiguous string of up to 10 cities, reinsert each at its cheapest edge with a 1% per-edge blink, accept with simulated annealing. Teaching-tier; vns, gls and eax dominate it. The CLI auto-expands to pipeline(nn, ruin_recreate). Unseeded by default, so Tier A reports a spread; with --seed, runs are bit-identical.",
+      "deterministic_method": "measured",
+      "determinism_evidence": {
+        "instance": "berlin52/a280/dsj1000",
+        "runs": 5,
+        "outcome": "identical"
+      },
+      "default_configs": [
+        "default"
+      ]
+    },
+    {
       "id": "softassign",
       "cli": "softassign",
       "name": "Softassign",

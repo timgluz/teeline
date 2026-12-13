@@ -269,6 +269,7 @@ done
 | Flower Pollination | `fpa` | heuristic — nature-inspired | [→](docs/algorithms/flower-pollination.md) |
 | Ant Colony Optimization | `ant_colony`, `aco` | heuristic — nature-inspired | [→](docs/algorithms/ant-colony.md) |
 | POPMUSIC | `popmusic`, `pop-music` | heuristic — decomposition | [→](docs/algorithms/popmusic.md) |
+| String Ruin and Recreate | `ruin_recreate`, `rr` | heuristic — metaheuristic | [→](docs/algorithms/ruin-recreate.md) |
 
 Exact algorithms find the provably optimal tour but have exponential complexity — the dispatcher rejects inputs above 24 cities. See [docs/benchmarks.md](docs/benchmarks.md) for a quality and speed comparison of all heuristics. (`savings`/`sav` is implemented but not yet documented.)
 
