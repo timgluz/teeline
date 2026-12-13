@@ -23,11 +23,17 @@ env:
 
 jobs:
   build-qt:
-    runs-on: ubuntu-latest
+    # ubuntu-latest moved to 26.04 ("resolute"), whose cached amd64v3 package
+    # index pointed at updates the mirrors did not serve, so apt failed with
+    # 404s before Qt was installed. Pin the image the release workflow uses and
+    # refresh the index before installing.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
       - name: Install build dependencies
-        run: sudo apt-get install -y libgl1-mesa-dev libglib2.0-dev
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libglib2.0-dev
       - name: Install Qt 6
         uses: jurplel/install-qt-action@v4
         with:
