@@ -17,7 +17,7 @@ export type EventMode = 'ant-built' | 'improved' | 'evaporated' | 'deposited'
 
 export type SimState = {
   phase: Phase
-  antIdx: number // 0..numAnts — which ant is building now (building phase only)
+  antIdx: number // 0..numAnts: which ant is building now (building phase only)
   epoch: number
   pheromone: number[][] // symmetric NxN; pheromone[i][j] = pheromone[j][i]
   eta: number[][] // precomputed (1/dist)^beta; symmetric
@@ -129,7 +129,7 @@ export function makeInitState(
   for (let i = 0; i < N_CITIES; i++) pheromone[i][i] = 0
   const eta = computeEta(beta)
 
-  // seed with identity tour — a clean clockwise perimeter order that
+  // seed with identity tour: a clean clockwise perimeter order that
   // the ACO colony will refine from (random can produce crossings)
   const initTour = Array.from({ length: N_CITIES }, (_, i) => i)
   const initCost = tourLength(initTour)

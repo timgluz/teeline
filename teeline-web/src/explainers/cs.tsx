@@ -54,7 +54,7 @@ function shuffle(n: number): number[] {
   return t
 }
 
-// Apply k random 2-opt reversals — matches cuckoo_search.rs exactly
+// Apply k random 2-opt reversals: matches cuckoo_search.rs exactly
 function applyKRandom2Opt(tour: number[], k: number): number[] {
   const n = tour.length
   const result = tour.slice()
@@ -148,7 +148,7 @@ function makeInitState(nNests: number): SimState {
 }
 
 // ---------------------------------------------------------------
-// QualityBars — standalone, reusable for population explainers
+// QualityBars: standalone, reusable for population explainers
 // ---------------------------------------------------------------
 interface NestHeatmapProps {
   costs: number[]
@@ -236,7 +236,7 @@ function TourSVG({ tour, best, diff }: TourSVGProps) {
         <polyline className="cs-best" points={polylinePoints(best)} />
       )}
 
-      {/* Removed edges — orange dashed */}
+      {/* Removed edges: orange dashed */}
       {diff?.removed.map(([a, b], i) => (
         <line
           key={i}
@@ -248,10 +248,10 @@ function TourSVG({ tour, best, diff }: TourSVGProps) {
         />
       ))}
 
-      {/* Current tour — blue */}
+      {/* Current tour: blue */}
       <polyline className="cs-tour" points={polylinePoints(tour)} />
 
-      {/* Added edges — green, drawn on top of tour */}
+      {/* Added edges: green, drawn on top of tour */}
       {diff?.added.map(([a, b], i) => (
         <line
           key={i}
@@ -276,7 +276,7 @@ function TourSVG({ tour, best, diff }: TourSVGProps) {
         )
       })}
 
-      {/* City labels — rendered last so they sit above edges */}
+      {/* City labels: rendered last so they sit above edges */}
       {CITIES.map(([x, y], i) => (
         <text key={i} x={x + 6} y={y - 5} className="cs-city-label">
           {i}
@@ -287,7 +287,7 @@ function TourSVG({ tour, best, diff }: TourSVGProps) {
 }
 
 // ---------------------------------------------------------------
-// Lévy sparkline — colored by step outcome (mirrors FPA pattern)
+// Lévy sparkline: colored by step outcome (mirrors FPA pattern)
 // ---------------------------------------------------------------
 type SparkEntry = { value: number; mode: 'levy-hit' | 'levy-miss' | 'abandon' }
 
@@ -504,11 +504,11 @@ export default function CSExplainer() {
     if (!mode) return 'Press Step or Run to begin'
     if (mode === 'abandon') {
       const n = abandonedIdxs.length
-      return `💨 Epoch ${epoch}: ${n} nest${n !== 1 ? 's' : ''} abandoned and re-seeded`
+      return `Epoch ${epoch}: ${n} nest${n !== 1 ? 's' : ''} abandoned and re-seeded`
     }
     if (mode === 'levy-hit')
-      return `🐦 k=${lastK} reversal${lastK !== 1 ? 's' : ''} → beat host #${targetIdx}`
-    return `❌ k=${lastK} reversal${lastK !== 1 ? 's' : ''} → host #${targetIdx} not beaten`
+      return `k=${lastK} reversal${lastK !== 1 ? 's' : ''} → beat host #${targetIdx}`
+    return `k=${lastK} reversal${lastK !== 1 ? 's' : ''} → host #${targetIdx} not beaten`
   })()
 
   const modeClass =
@@ -525,12 +525,11 @@ export default function CSExplainer() {
       <style>{CSS}</style>
 
       <header className="cs-header">
-        <div className="cs-eyebrow">teeline · algorithms/cs</div>
         <h2 className="cs-title">Cuckoo Search</h2>
         <p className="cs-sub">
           Each step a cuckoo applies <strong>k random 2-opt reversals</strong>{' '}
           (k drawn from a Lévy distribution) and competes with a random host
-          nest — winner keeps the slot. At epoch end, each nest is independently{' '}
+          nest: winner keeps the slot. At epoch end, each nest is independently{' '}
           <strong>
             abandoned with probability <code>pa</code>
           </strong>{' '}
@@ -549,16 +548,16 @@ export default function CSExplainer() {
         />
       </div>
 
-      {/* Canvas legend — directly under the visualization */}
+      {/* Canvas legend: directly under the visualization */}
       <div className="cs-canvas-legend">
         <span>
-          <span className="cs-swatch cs-swatch-tour">—</span> current tour
+          <span className="cs-swatch cs-swatch-tour">:</span> current tour
         </span>
         <span>
           <span className="cs-swatch cs-swatch-best">- -</span> best tour
         </span>
         <span>
-          <span className="cs-swatch cs-swatch-added">—</span> added edges
+          <span className="cs-swatch cs-swatch-added">:</span> added edges
         </span>
         <span>
           <span className="cs-swatch cs-swatch-removed">- -</span> removed edges
@@ -593,12 +592,14 @@ export default function CSExplainer() {
         <div className="cs-stepval-wrap">
           <div className="cs-statlabel">levy draw</div>
           <div className="cs-mono cs-stepval">
-            {lastLevy !== null ? lastLevy.toFixed(3) : '—'}
+            {lastLevy !== null ? lastLevy.toFixed(3) : 'n/a'}
           </div>
           <div className="cs-statlabel" style={{ marginTop: '6px' }}>
             k reversals
           </div>
-          <div className="cs-mono cs-kval">{lastK !== null ? lastK : '—'}</div>
+          <div className="cs-mono cs-kval">
+            {lastK !== null ? lastK : 'n/a'}
+          </div>
         </div>
       </div>
 
@@ -647,9 +648,9 @@ export default function CSExplainer() {
           />
           <div className="cs-hint">
             {pa === 0
-              ? 'No abandonment — population never diversifies'
+              ? 'No abandonment: population never diversifies'
               : pa >= 0.4
-                ? 'High abandonment — lots of re-seeding, slower convergence'
+                ? 'High abandonment: lots of re-seeding, slower convergence'
                 : `~${Math.round(pa * 100)}% of nests replaced each epoch`}
           </div>
         </div>
@@ -690,13 +691,13 @@ export default function CSExplainer() {
       {/* Controls */}
       <div className="cs-controls">
         <button className="cs-btn" onClick={stepOnce} disabled={running}>
-          ◀ Step
+          Step back
         </button>
         <button
           className={`cs-btn ${!running ? 'cs-btn-primary' : ''}`}
           onClick={() => setRunning((r) => !r)}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button className="cs-btn" onClick={() => reinit(nNests)}>
           ↺ Reset
@@ -714,7 +715,7 @@ export default function CSExplainer() {
 }
 
 // ---------------------------------------------------------------
-// Styles — self-contained, scoped via cs- prefix
+// Styles: self-contained, scoped via cs- prefix
 // ---------------------------------------------------------------
 const CSS = `
 .cs-root {
@@ -748,11 +749,6 @@ const CSS = `
 
 /* Header */
 .cs-header { margin-bottom: 2px; }
-.cs-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--blue); margin-bottom: 6px;
-}
 .cs-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .cs-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .cs-sub code {

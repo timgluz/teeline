@@ -5,12 +5,12 @@
 //     every unvisited city; there is no n_nearest candidate restriction)
 //   - lower bound per node: LB = running_cost + MST({start} ∪ unvisited)
 //     (the solver's bound: the completion must span {start} ∪ unvisited, so its
-//     cost is at least the MST of that set — a valid lower bound)
+//     cost is at least the MST of that set: a valid lower bound)
 //   - children are ordered by bound ascending (most promising first), and a
 //     child is pruned immediately when LB ≥ best tour found so far
 //   - a complete tour is a leaf; if it beats `best` it becomes the new best
 // The search runs on ≤ 6 cities per scenario so the tree stays renderable.
-// Deterministic — no RNG; SimState holds only plain data (cloneable for Back).
+// Deterministic: no RNG; SimState holds only plain data (cloneable for Back).
 
 import { makeDm } from './explainer-cities'
 export { makeDm }
@@ -35,7 +35,7 @@ export interface SimState {
   cities: [number, number][]
   n: number
   startCity: number
-  dm: number[][] // distance matrix (plain numbers — cloneable)
+  dm: number[][] // distance matrix (plain numbers: cloneable)
   nodes: BnBNode[]
   stack: number[] // DFS stack (node ids)
   current: number | null // node being expanded (top of stack)
@@ -87,12 +87,12 @@ export function mstCost(ids: number[], dm: number[][]): number {
 }
 
 // ---------------------------------------------------------------
-// Scenario layouts (6 cities — tuned offline, see tests)
+// Scenario layouts (6 cities: tuned offline, see tests)
 // ---------------------------------------------------------------
 export const SCENARIOS: Record<string, Scenario> = {
   small_grid: {
     label: 'Small grid',
-    desc: 'A compact 6-city instance — the tree completes quickly and shows the full search',
+    desc: 'A compact 6-city instance: the tree completes quickly and shows the full search',
     cities: [
       [60, 60],
       [240, 60],
@@ -104,7 +104,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   good_bound: {
     label: 'Good bound',
-    desc: 'A layout where the MST bound is tight — pruning cuts the tree to a couple of dozen nodes',
+    desc: 'A layout where the MST bound is tight: pruning cuts the tree to a couple of dozen nodes',
     cities: [
       [36, 189],
       [238, 108],
@@ -116,7 +116,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   worst_case: {
     label: 'Worst case',
-    desc: 'A scattered layout with a weak bound — the search nearly enumerates the whole tree',
+    desc: 'A scattered layout with a weak bound: the search nearly enumerates the whole tree',
     cities: [
       [221, 167],
       [83, 178],
@@ -128,7 +128,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   early_best: {
     label: 'Early best',
-    desc: 'Cities on a circle — the first complete tour is already optimal, so almost everything prunes away',
+    desc: 'Cities on a circle: the first complete tour is already optimal, so almost everything prunes away',
     cities: [
       [270, 150],
       [210, 254],
@@ -190,7 +190,7 @@ export function stepOnce(state: SimState): SimState {
       ...state,
       phase: 'done',
       current: null,
-      lastEvent: 'Search complete — optimal tour found',
+      lastEvent: 'Search complete: optimal tour found',
       step: state.step + 1,
     }
   }
@@ -213,7 +213,7 @@ export function stepOnce(state: SimState): SimState {
     const id = state.nodes.length
 
     if (unvisited.length === 0) {
-      // Leaf — a complete tour. TSP tours are closed cycles, so the displayed
+      // Leaf: a complete tour. TSP tours are closed cycles, so the displayed
       // tour includes the return edge back to the start.
       const tourCost = cost + state.dm[c][state.startCity]
       const isBest = state.bestCost === null || tourCost < state.bestCost
@@ -235,8 +235,8 @@ export function stepOnce(state: SimState): SimState {
         bestCost: isBest ? tourCost : state.bestCost,
         bestTour: isBest ? [...path, state.startCity] : state.bestTour,
         lastEvent: isBest
-          ? `New best — complete tour ${closed} costs ${tourCost.toFixed(0)}`
-          : `Leaf — tour ${closed} costs ${tourCost.toFixed(0)} (not better than ${state.bestCost!.toFixed(0)})`,
+          ? `New best: complete tour ${closed} costs ${tourCost.toFixed(0)}`
+          : `Leaf: tour ${closed} costs ${tourCost.toFixed(0)} (not better than ${state.bestCost!.toFixed(0)})`,
         step: state.step + 1,
       }
     }
@@ -244,7 +244,7 @@ export function stepOnce(state: SimState): SimState {
     // Interior child: bound = cost + MST({start} ∪ unvisited)
     const lb = cost + mstCost([state.startCity, ...unvisited], state.dm)
     if (state.bestCost !== null && lb >= state.bestCost) {
-      // Pruned immediately — cannot beat the best tour
+      // Pruned immediately: cannot beat the best tour
       const node: BnBNode = {
         id,
         parent: topId,
@@ -259,7 +259,7 @@ export function stepOnce(state: SimState): SimState {
         ...state,
         nodes: [...state.nodes, node],
         pruned: state.pruned + 1,
-        lastEvent: `Pruned — bound ${lb.toFixed(0)} ≥ best ${state.bestCost.toFixed(0)} (city ${c} after ${prev})`,
+        lastEvent: `Pruned: bound ${lb.toFixed(0)} ≥ best ${state.bestCost.toFixed(0)} (city ${c} after ${prev})`,
         step: state.step + 1,
       }
     }
@@ -280,12 +280,12 @@ export function stepOnce(state: SimState): SimState {
       stack: [...state.stack, id],
       current: id,
       explored: state.explored + 1,
-      lastEvent: `Expanded — added ${c} after ${prev} (bound ${lb.toFixed(0)})`,
+      lastEvent: `Expanded: added ${c} after ${prev} (bound ${lb.toFixed(0)})`,
       step: state.step + 1,
     }
   }
 
-  // All candidates processed — backtrack
+  // All candidates processed: backtrack
   const rest = state.stack.slice(0, -1)
   const parent = rest.length > 0 ? rest[rest.length - 1] : null
   return {
@@ -296,7 +296,7 @@ export function stepOnce(state: SimState): SimState {
     nodes: state.nodes.map((nd) =>
       nd.id === topId ? { ...nd, status: 'explored' as NodeStatus } : nd,
     ),
-    lastEvent: `Backtracked — no better branch under ${top.path.join('→')}`,
+    lastEvent: `Backtracked: no better branch under ${top.path.join('→')}`,
     step: state.step + 1,
   }
 }

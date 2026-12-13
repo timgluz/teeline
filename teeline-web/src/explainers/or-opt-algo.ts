@@ -8,7 +8,7 @@
 // with `i` = segment start, `j` = insert after original position j,
 // the forbidden window {prev} ∪ [i, i+seg_len), the −1e-3 float threshold,
 // and the drain/splice index adjustment in applyRelocation.
-// Deterministic — no RNG, so Back/Step replay identically and tests can
+// Deterministic: no RNG, so Back/Step replay identically and tests can
 // assert exact sequences. No DOM, fully testable.
 
 import { CITIES, N_CITIES, dist, tourLength } from './explainer-cities'
@@ -159,7 +159,7 @@ export function applyRelocation(
 }
 
 // ---------------------------------------------------------------
-// Scenarios (crafted tours, tuned offline — see or-opt.test.ts pins)
+// Scenarios (crafted tours, tuned offline: see or-opt.test.ts pins)
 // ---------------------------------------------------------------
 export interface Scenario {
   label: string
@@ -170,22 +170,22 @@ export interface Scenario {
 export const SCENARIOS: Record<string, Scenario> = {
   single_segment: {
     label: 'Single segment',
-    desc: 'The centre city is wedged in the wrong spot — one Or-1 move slides it out',
+    desc: 'The centre city is wedged in the wrong spot: one Or-1 move slides it out',
     tour: [0, 1, 2, 3, 4, 8, 5, 9, 6, 7],
   },
   triplet_move: {
     label: 'Triplet move',
-    desc: 'A block of 3 cities got folded into the tour — the best move relocates the whole block (Or-3)',
+    desc: 'A block of 3 cities got folded into the tour: the best move relocates the whole block (Or-3)',
     tour: [0, 1, 2, 8, 5, 4, 3, 9, 6, 7],
   },
   already_optimal: {
     label: 'Already optimal',
-    desc: 'No improving Or-1/2/3 relocation exists — this tour is the global optimum',
+    desc: 'No improving Or-1/2/3 relocation exists: this tour is the global optimum',
     tour: [0, 1, 2, 3, 4, 5, 8, 9, 6, 7],
   },
   two_opt_stuck: {
     label: '2-opt stuck',
-    desc: '2-opt calls this a local optimum — but Or-opt still finds an improving relocation',
+    desc: '2-opt calls this a local optimum: but Or-opt still finds an improving relocation',
     tour: [0, 7, 6, 5, 4, 3, 2, 1, 8, 9],
   },
 }
@@ -210,11 +210,11 @@ export function makeInitState(tour: number[]): SimState {
 //   idle | move_applied → 'candidate'   (scan; show best move + faint gaps)
 //   'candidate'          → 'move_applied' (apply the pending relocation)
 // Either scan may instead end in 'local_optimum' when no move improves.
-// Pure function of the input state — no mutation.
+// Pure function of the input state: no mutation.
 export function stepOnce(state: SimState): SimState {
   if (state.phase === 'local_optimum') return { ...state, step: state.step + 1 }
 
-  // Second click — apply the pending move
+  // Second click: apply the pending move
   if (state.phase === 'candidate' && state.pending) {
     const m = state.pending
     const newTour = applyRelocation(state.tour, m.i, m.segLen, m.j, m.reversed)
@@ -234,7 +234,7 @@ export function stepOnce(state: SimState): SimState {
     }
   }
 
-  // First click — scan for the best improving move
+  // First click: scan for the best improving move
   const move = scanBestMove(state.tour)
 
   if (!move) {

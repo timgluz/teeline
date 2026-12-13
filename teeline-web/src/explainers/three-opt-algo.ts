@@ -7,7 +7,7 @@
 //   - repeats until no triple yields an improvement (local optimum)
 // Edge sets, case numbering, tie-breaks (first best case per triple, first
 // max-savings move overall) and the degenerate (i==0, k==n-1) skip all mirror
-// the solver. Deterministic — no RNG, so Back/Step replay identically.
+// the solver. Deterministic: no RNG, so Back/Step replay identically.
 
 import { CITIES, N_CITIES, dist, tourLength } from './explainer-cities'
 export { CITIES, N_CITIES, dist, tourLength }
@@ -38,7 +38,7 @@ export interface MoveEvent {
   k: number // E = path[k]
   caseNo: CaseNo
   delta: number // new tour length − old tour length (negative = improvement)
-  removedEdges: [number, number][] // [A,B], [C,D], [E,F] — the three cut edges
+  removedEdges: [number, number][] // [A,B], [C,D], [E,F]: the three cut edges
   addedEdges: [number, number][] // the three reconnection edges for this case
 }
 
@@ -228,7 +228,7 @@ export function apply3Opt(
 }
 
 // ---------------------------------------------------------------
-// Scenarios (crafted tours, tuned offline — see three-opt.test.ts pins)
+// Scenarios (crafted tours, tuned offline: see three-opt.test.ts pins)
 // ---------------------------------------------------------------
 export interface Scenario {
   label: string
@@ -239,17 +239,17 @@ export interface Scenario {
 export const SCENARIOS: Record<string, Scenario> = {
   single_3opt: {
     label: 'Single 3-opt',
-    desc: 'Two blocks are swapped — one 3-opt segment swap (case 4) puts them back',
+    desc: 'Two blocks are swapped: one 3-opt segment swap (case 4) puts them back',
     tour: [0, 3, 4, 1, 2, 5, 8, 9, 6, 7],
   },
   beyond_2opt: {
     label: 'Beyond 2-opt',
-    desc: '2-opt calls this a local optimum — a 3-opt segment swap (case 6) still improves it',
+    desc: '2-opt calls this a local optimum: a 3-opt segment swap (case 6) still improves it',
     tour: [0, 7, 6, 5, 4, 3, 2, 1, 8, 9],
   },
   already_3optimal: {
     label: 'Already 3-optimal',
-    desc: 'No improving 3-opt move — the search is stuck 0.1% above the global optimum',
+    desc: 'No improving 3-opt move: the search is stuck 0.1% above the global optimum',
     tour: [8, 2, 1, 0, 7, 6, 9, 5, 4, 3],
   },
   deep_sweep: {
@@ -278,11 +278,11 @@ export function makeInitState(tour: number[]): SimState {
 // One Step press. Two-click model like the 2-opt/or-opt explainers:
 //   idle | swap_applied → 'candidate'     (scan; show the best triple + case)
 //   'candidate'          → 'swap_applied' (apply the pending reconnection)
-// Either scan may instead end in 'local_optimum'. Pure — no mutation.
+// Either scan may instead end in 'local_optimum'. Pure: no mutation.
 export function stepOnce(state: SimState): SimState {
   if (state.phase === 'local_optimum') return { ...state, step: state.step + 1 }
 
-  // Second click — apply the pending move
+  // Second click: apply the pending move
   if (state.phase === 'candidate' && state.pending) {
     const m = state.pending
     const newTour = apply3Opt(state.tour, m.i, m.j, m.k, m.caseNo)
@@ -302,7 +302,7 @@ export function stepOnce(state: SimState): SimState {
     }
   }
 
-  // First click — scan for the best 3-opt move
+  // First click: scan for the best 3-opt move
   const move = scanBestMove(state.tour)
 
   if (!move) {

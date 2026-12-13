@@ -20,7 +20,7 @@ function edgeKey(a: number, b: number): string {
 }
 
 // ---------------------------------------------------------------
-// Reconnection pattern diagram — the 7 ways to reconnect the three
+// Reconnection pattern diagram: the 7 ways to reconnect the three
 // segments (a "truth table" of which pairs get joined). Nodes A–F sit
 // on a hexagon; removed edges (AB, CD, EF) are faint, the case's three
 // new edges are orange. The active case is highlighted.
@@ -130,7 +130,7 @@ function PatternCell({ caseNo, active }: { caseNo: CaseNo; active: boolean }) {
 }
 
 // ---------------------------------------------------------------
-// TourCanvas — the current tour with 3 removed / 3 added edges and a
+// TourCanvas: the current tour with 3 removed / 3 added edges and a
 // CSS morph that makes the tour flow to its new shape on apply.
 // ---------------------------------------------------------------
 function TourCanvas({
@@ -346,13 +346,13 @@ export default function ThreeOptExplainer() {
   let chipClass = 't3-chip t3-chip-idle'
   if (phase === 'candidate' && pending) {
     const [[a, b], [c, d], [e, f]] = pending.removedEdges
-    chipText = `Candidate — remove ${a}→${b} · ${c}→${d} · ${e}→${f}, case ${pending.caseNo} (${CASE_LABELS[pending.caseNo]})  (Δ=${pending.delta.toFixed(0)})`
+    chipText = `Candidate: remove ${a}→${b} · ${c}→${d} · ${e}→${f}, case ${pending.caseNo} (${CASE_LABELS[pending.caseNo]})  (Δ=${pending.delta.toFixed(0)})`
     chipClass = 't3-chip t3-chip-candidate'
   } else if (phase === 'swap_applied' && lastMove) {
-    chipText = `Applied — case ${lastMove.caseNo} (${CASE_LABELS[lastMove.caseNo]})  (Δ=${lastMove.delta.toFixed(0)})`
+    chipText = `Applied: case ${lastMove.caseNo} (${CASE_LABELS[lastMove.caseNo]})  (Δ=${lastMove.delta.toFixed(0)})`
     chipClass = 't3-chip t3-chip-applied'
   } else if (phase === 'local_optimum') {
-    chipText = `Local optimum — no improving 3-opt move (${swaps} swaps, ${pass} passes)`
+    chipText = `Local optimum: no improving 3-opt move (${swaps} swaps, ${pass} passes)`
     chipClass = 't3-chip t3-chip-done'
   }
 
@@ -361,14 +361,13 @@ export default function ThreeOptExplainer() {
       <style>{CSS}</style>
 
       <header className="t3-header">
-        <div className="t3-eyebrow">teeline · algorithms/3opt</div>
         <h2 className="t3-title">3-opt Local Search</h2>
         <p className="t3-sub">
           3-opt removes <strong>three edges</strong> and reconnects the three
           resulting segments in one of <strong>seven ways</strong> (2-opt only
-          has one). Cases 1–3 reverse segments; cases 4–7 <em>swap</em> segments
-          — the moves 2-opt cannot express. Each pass scans all triples and
-          applies the single <strong>best-improving</strong> reconnection,
+          has one). Cases 1–3 reverse segments; cases 4–7 <em>swap</em>{' '}
+          segments: the moves 2-opt cannot express. Each pass scans all triples
+          and applies the single <strong>best-improving</strong> reconnection,
           repeating until no triple yields an improvement.
         </p>
       </header>
@@ -438,7 +437,7 @@ export default function ThreeOptExplainer() {
               color: lastMove && lastMove.delta < 0 ? '#16a34a' : 'inherit',
             }}
           >
-            {lastMove ? lastMove.delta.toFixed(0) : '—'}
+            {lastMove ? lastMove.delta.toFixed(0) : 'n/a'}
           </div>
         </div>
         <div>
@@ -485,7 +484,7 @@ export default function ThreeOptExplainer() {
           onClick={() => setRunning(!running)}
           disabled={phase === 'local_optimum'}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button
           className="t3-btn"
@@ -551,11 +550,6 @@ const CSS = `
 }
 
 .t3-header { margin-bottom: 2px; }
-.t3-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .t3-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .t3-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 

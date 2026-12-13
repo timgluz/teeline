@@ -15,7 +15,7 @@ import {
 import { makeDist } from './explainer-cities'
 
 // ---------------------------------------------------------------
-// Step 1 — Prim's MST (ported from the Rust unit tests)
+// Step 1: Prim's MST (ported from the Rust unit tests)
 // ---------------------------------------------------------------
 describe('primMst', () => {
   it('has exactly n-1 edges and spans all nodes', () => {
@@ -50,7 +50,7 @@ describe('primMst', () => {
 })
 
 // ---------------------------------------------------------------
-// Step 2 — odd-degree nodes (ported)
+// Step 2: odd-degree nodes (ported)
 // ---------------------------------------------------------------
 describe('oddDegreeNodes', () => {
   it('counts an even number of odd-degree vertices (handshaking lemma)', () => {
@@ -74,7 +74,7 @@ describe('oddDegreeNodes', () => {
 })
 
 // ---------------------------------------------------------------
-// Step 3 — greedy matching (ported)
+// Step 3: greedy matching (ported)
 // ---------------------------------------------------------------
 describe('greedyMatching', () => {
   it('covers every odd-degree node exactly once', () => {
@@ -100,7 +100,7 @@ describe('greedyMatching', () => {
 })
 
 // ---------------------------------------------------------------
-// Step 5 — Hierholzer (ported)
+// Step 5: Hierholzer (ported)
 // ---------------------------------------------------------------
 describe('hierholzer', () => {
   it('circuit length equals edges + 1 and consumes every edge', () => {
@@ -138,7 +138,7 @@ describe('hierholzer', () => {
 })
 
 // ---------------------------------------------------------------
-// Step 6 — shortcut (ported)
+// Step 6: shortcut (ported)
 // ---------------------------------------------------------------
 describe('shortcut', () => {
   it('keeps the first occurrence of each city', () => {
@@ -314,7 +314,7 @@ describe('purity & determinism', () => {
     }
   })
 
-  it('primitives are pure — hierholzer does not mutate its input adjacency', () => {
+  it('primitives are pure: hierholzer does not mutate its input adjacency', () => {
     const dist = makeDist([
       [0, 0],
       [1, 0],

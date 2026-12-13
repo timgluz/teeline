@@ -15,7 +15,7 @@ const SPEED_LABELS = ['1x', '2x', '3x', '4x', '5x', '6x', '7x']
 const DEFAULT_START = SCENARIOS.balanced.startCity
 
 // ---------------------------------------------------------------
-// NNCanvas — tour edges, visited/unvisited cities, candidate edges
+// NNCanvas: tour edges, visited/unvisited cities, candidate edges
 // ---------------------------------------------------------------
 function NNCanvas({
   tour,
@@ -57,7 +57,7 @@ function NNCanvas({
     >
       <rect x={0} y={0} width={300} height={300} className="nn-bg" />
 
-      {/* candidate edges — faint dashed from current to all unvisited */}
+      {/* candidate edges: faint dashed from current to all unvisited */}
       {showCandidates &&
         candidateDists!.map((c) => (
           <line
@@ -72,7 +72,7 @@ function NNCanvas({
           />
         ))}
 
-      {/* tour edges — solid green for visited path */}
+      {/* tour edges: solid green for visited path */}
       {edges.map(([a, b], i) => {
         const isLast =
           !done && i === edges.length - 1 && lastEvent === 'visited'
@@ -243,7 +243,7 @@ export default function NNExplainer() {
 
   const currentDist = tour.length >= 2 ? tourLength(tour) : 0
 
-  let chipText = 'Click Step to start — NN picks the closest unvisited city'
+  let chipText = 'Click Step to start: NN picks the closest unvisited city'
   let chipClass = 'nn-chip nn-chip-idle'
   if (
     lastEvent === 'visited' &&
@@ -252,17 +252,17 @@ export default function NNExplainer() {
     candidateDists.length > 0
   ) {
     const next = candidateDists[0]
-    chipText = `NN picks city ${lastCity} (dist=${lastDist.toFixed(0)}) — next closest: ${next.city} at ${next.dist.toFixed(0)}`
+    chipText = `NN picks city ${lastCity} (dist=${lastDist.toFixed(0)}): next closest: ${next.city} at ${next.dist.toFixed(0)}`
     chipClass = 'nn-chip nn-chip-visit'
   } else if (
     lastEvent === 'visited' &&
     lastCity !== null &&
     (!candidateDists || candidateDists.length === 0)
   ) {
-    chipText = `Last city ${lastCity} visited (dist=${lastDist.toFixed(0)}) — closing to start`
+    chipText = `Last city ${lastCity} visited (dist=${lastDist.toFixed(0)}): closing to start`
     chipClass = 'nn-chip nn-chip-visit'
   } else if (lastEvent === 'closing') {
-    chipText = `Tour closed — final edge  ${lastDist.toFixed(0)}  — total distance  ${currentDist.toFixed(0)}`
+    chipText = `Tour closed: final edge  ${lastDist.toFixed(0)}: total distance  ${currentDist.toFixed(0)}`
     chipClass = 'nn-chip nn-chip-done'
   }
 
@@ -271,13 +271,12 @@ export default function NNExplainer() {
       <style>{CSS}</style>
 
       <header className="nn-header">
-        <div className="nn-eyebrow">teeline · algorithms/nn</div>
         <h2 className="nn-title">Nearest Neighbor Construction</h2>
         <p className="nn-sub">
           The simplest constructive TSP heuristic: start from a chosen city,
           repeatedly move to the <strong>closest unvisited city</strong>, then
           close the tour back to the start. Each step is a single greedy
-          decision — easy to follow, but the final tour can be far from optimal.
+          decision: easy to follow, but the final tour can be far from optimal.
         </p>
       </header>
 
@@ -374,7 +373,7 @@ export default function NNExplainer() {
           onClick={() => setRunning(!running)}
           disabled={done}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button className="nn-btn" onClick={() => reinit(tour[0])}>
           ↺ Reset
@@ -438,11 +437,6 @@ const CSS = `
 }
 
 .nn-header { margin-bottom: 2px; }
-.nn-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .nn-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .nn-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 

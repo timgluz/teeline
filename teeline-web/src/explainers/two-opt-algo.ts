@@ -34,22 +34,22 @@ export const SCENARIOS: Record<
 > = {
   single_crossing: {
     label: 'Single crossing',
-    desc: 'One pair of edges cross — one swap fixes it',
+    desc: 'One pair of edges cross: one swap fixes it',
     tour: [0, 1, 8, 7, 2, 3, 4, 5, 9, 6],
   },
   multiple_crossings: {
     label: 'Multiple crossings',
-    desc: 'Several edge crossings — resolved over a few passes',
+    desc: 'Several edge crossings: resolved over a few passes',
     tour: [0, 2, 8, 7, 1, 3, 5, 4, 9, 6],
   },
   two_optimal: {
     label: 'Already 2-optimal',
-    desc: 'Local optimum — no improving 2-opt swap exists',
+    desc: 'Local optimum: no improving 2-opt swap exists',
     tour: [0, 7, 6, 5, 4, 3, 2, 1, 8, 9],
   },
   bad_shuffle: {
     label: 'Bad shuffle',
-    desc: 'Many crossings — needs several passes to untangle',
+    desc: 'Many crossings: needs several passes to untangle',
     tour: [4, 0, 9, 3, 6, 1, 8, 2, 5, 7],
   },
 }
@@ -120,7 +120,7 @@ export function applySwap(tour: number[], i: number, j: number): number[] {
 export function stepOnce(state: SimState): SimState {
   if (state.phase === 'local_optimum') return { ...state, step: state.step + 1 }
 
-  // Second click — apply the candidate swap
+  // Second click: apply the candidate swap
   if (state.phase === 'candidate' && state.lastSwap) {
     const { i, j, delta } = state.lastSwap
     const ni = (i + 1) % N_CITIES
@@ -150,7 +150,7 @@ export function stepOnce(state: SimState): SimState {
     }
   }
 
-  // First click — scan for best improvement
+  // First click: scan for best improvement
   const { bestDelta, bestI, bestJ } = scanOnePass(state)
 
   if (bestDelta < 0) {

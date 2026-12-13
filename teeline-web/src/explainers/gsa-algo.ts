@@ -41,7 +41,7 @@ export type SimState = {
   newGbest: boolean
 }
 
-// Adjacent transpositions transforming a into b — mirrors swap_sequence in Rust
+// Adjacent transpositions transforming a into b: mirrors swap_sequence in Rust
 export function swapSequence(a: number[], b: number[]): Swap[] {
   const arr = a.slice()
   const swaps: Swap[] = []
@@ -122,7 +122,7 @@ export function makeInitState(nAgents: number): SimState {
   }
 }
 
-// Advance one agent — mirrors the inner loop body of gravitational_search.rs
+// Advance one agent: mirrors the inner loop body of gravitational_search.rs
 export function stepAgent(s: SimState): SimState {
   const nAgents = s.agents.length
   const v_max = Math.max(1, Math.ceil(N_CITIES * V_MAX_FACTOR))

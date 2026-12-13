@@ -116,7 +116,7 @@ describe('seeded RNG', () => {
     }
   })
 
-  it('is deterministic — same seed and counter give the same value', () => {
+  it('is deterministic: same seed and counter give the same value', () => {
     const a = nextRand(makeRng(7))
     const b = nextRand(makeRng(7))
     expect(a.value).toBe(b.value)
@@ -355,7 +355,7 @@ describe('Rust-faithful acceptance (candidate must beat best-so-far)', () => {
   it('after a restart, a candidate can improve the current tour yet still be rejected (delta<0, not accepted)', () => {
     // needle seed 1548 restarts several times; on the climb after a restart the
     // fresh random tour is worse than best, so a delta<0 candidate may still
-    // not beat best — the Rust-faithful quirk.
+    // not beat best: the Rust-faithful quirk.
     let s = makeInitState(SCENARIOS.needle_in_haystack)
     let sawRestart = false
     let sawQuirk = false
@@ -441,7 +441,7 @@ describe('pinned scenario behaviour', () => {
     )
     expect(s.restarts).toBeLessThanOrEqual(1)
     expect(s.bestCost).toBeCloseTo(OPT, 3)
-    // ≥ 2 accepts — was 3 before dist moved to the shared Math.hypot helper;
+    // ≥ 2 accepts: was 3 before dist moved to the shared Math.hypot helper;
     // float-noise differences flip borderline accept/reject decisions, which
     // changes the exact trajectory while keeping the scenario's behaviour.
     expect(s.acceptedCount).toBeGreaterThanOrEqual(2)
@@ -484,7 +484,7 @@ describe('pinned scenario behaviour', () => {
 
 // ---------------------------------------------------------------
 describe('determinism & purity', () => {
-  it('stepOnce is pure — the input state is never mutated', () => {
+  it('stepOnce is pure: the input state is never mutated', () => {
     const s = makeInitState(SCENARIOS.rugged_landscape)
     const snapshot = structuredClone(s)
     let cur = s

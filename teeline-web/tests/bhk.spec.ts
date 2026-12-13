@@ -59,7 +59,7 @@ test.describe('bhk explainer', () => {
 
     // Run goes all the way through the table and the read-back to Done
     await page.getByRole('button', { name: 'Run' }).click()
-    await expect(chip).toContainText('Done — optimal tour', { timeout: 30_000 })
+    await expect(chip).toContainText('Done: optimal tour', { timeout: 30_000 })
 
     // jump to the read-back mode and step: the route is revealed city by city
     await page.getByRole('button', { name: 'Read-back' }).click()
@@ -72,7 +72,7 @@ test.describe('bhk explainer', () => {
     const chip = page.locator('.bhk-chip')
 
     await page.getByRole('button', { name: 'Done' }).click()
-    await expect(chip).toContainText('Done — optimal tour')
+    await expect(chip).toContainText('Done: optimal tour')
 
     await page.getByRole('button', { name: 'Reset' }).click()
     await expect(chip).toContainText('fills subset by subset')

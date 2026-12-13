@@ -135,7 +135,7 @@ function polyPts(tour: number[]): string {
 }
 
 // ---------------------------------------------------------------
-// FlowerHeatmap — population quality panel beside the canvas
+// FlowerHeatmap: population quality panel beside the canvas
 // ---------------------------------------------------------------
 interface FlowerHeatmapProps {
   costs: number[]
@@ -273,7 +273,7 @@ export default function FPAExplainer() {
   const switchProbRef = useRef(0.8)
   const simRef = useRef<SimState>(makeInitState(8))
 
-  // Display state — mirrors simRef for rendering
+  // Display state: mirrors simRef for rendering
   const [flowers, setFlowers] = useState<number[][]>(
     () => simRef.current.flowers,
   )
@@ -297,7 +297,7 @@ export default function FPAExplainer() {
 
   const [running, setRunning] = useState(false)
 
-  // Reinitialize simulation — stable callback (no deps)
+  // Reinitialize simulation: stable callback (no deps)
   const reinit = useCallback((n: number) => {
     const s = makeInitState(n)
     simRef.current = s
@@ -316,7 +316,7 @@ export default function FPAExplainer() {
     setRunning(false)
   }, [])
 
-  // Advance one pollination event — stable callback, reads via refs
+  // Advance one pollination event: stable callback, reads via refs
   const stepOnce = useCallback(() => {
     const sim = simRef.current
     const sp = switchProbRef.current
@@ -425,7 +425,7 @@ export default function FPAExplainer() {
       const [ax, ay] = centroid(sim.flowers[i])
       const [gx, gy] = centroid(sim.gbest)
       setIconPos({
-        icon: '🐝',
+        icon: '',
         x: ((ax + gx) / 2 / 300) * 100,
         y: ((ay + gy) / 2 / 300) * 100,
       })
@@ -433,7 +433,7 @@ export default function FPAExplainer() {
       const [jx, jy] = centroid(sim.flowers[localJ])
       const [kx, ky] = centroid(sim.flowers[localK])
       setIconPos({
-        icon: '🌬️',
+        icon: '',
         x: ((jx + kx) / 2 / 300) * 100,
         y: ((jy + ky) / 2 / 300) * 100,
       })
@@ -450,9 +450,9 @@ export default function FPAExplainer() {
 
   const modeLabel =
     mode === 'global'
-      ? '🌍 Global pollination — Lévy flight toward gbest'
+      ? 'Global pollination: Lévy flight toward gbest'
       : mode === 'local'
-        ? '🌸 Local pollination — ε cross-pollination'
+        ? 'Local pollination: ε cross-pollination'
         : 'Press Step or Run to begin'
 
   return (
@@ -460,7 +460,6 @@ export default function FPAExplainer() {
       <style>{CSS}</style>
 
       <header className="fp-header">
-        <div className="fp-eyebrow">teeline · algorithms/fpa</div>
         <h2 className="fp-title">Flower Pollination Algorithm</h2>
         <p className="fp-sub">
           A population of candidate tours (flowers) evolves each step: with
@@ -532,7 +531,7 @@ export default function FPAExplainer() {
         <div className="fp-stepval-wrap">
           <div className="fp-statlabel">step size</div>
           <div className="fp-mono fp-stepval">
-            {lastLevy !== null ? lastLevy.toFixed(3) : '—'}
+            {lastLevy !== null ? lastLevy.toFixed(3) : 'n/a'}
           </div>
           <div className="fp-statlabel" style={{ marginTop: '4px' }}>
             {mode === 'global'
@@ -586,9 +585,9 @@ export default function FPAExplainer() {
           />
           <div className="fp-hint">
             {switchProb >= 0.9
-              ? 'Mostly global — fast but risks premature convergence'
+              ? 'Mostly global: fast but risks premature convergence'
               : switchProb <= 0.1
-                ? 'Mostly local — slow diffuse search, global rarely fires'
+                ? 'Mostly local: slow diffuse search, global rarely fires'
                 : `~${Math.round(switchProb * 100)}% global / ${Math.round((1 - switchProb) * 100)}% local`}
           </div>
         </div>
@@ -638,13 +637,13 @@ export default function FPAExplainer() {
       {/* Controls */}
       <div className="fp-controls">
         <button className="fp-btn" onClick={stepOnce} disabled={running}>
-          ◀ Step
+          Step back
         </button>
         <button
           className={`fp-btn ${!running ? 'fp-btn-primary' : ''}`}
           onClick={() => setRunning((r) => !r)}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button className="fp-btn" onClick={() => reinit(nFlowers)}>
           ↺ Reset
@@ -662,7 +661,7 @@ export default function FPAExplainer() {
 }
 
 // ---------------------------------------------------------------
-// Styles — self-contained, scoped via fp- prefix
+// Styles: self-contained, scoped via fp- prefix
 // ---------------------------------------------------------------
 const CSS = `
 .fp-root {
@@ -698,11 +697,6 @@ const CSS = `
 
 /* Header */
 .fp-header { margin-bottom: 2px; }
-.fp-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .fp-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .fp-sub {
   margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55;
@@ -769,11 +763,13 @@ const CSS = `
 /* Icon overlay */
 .fp-icon {
   position: absolute;
-  font-size: 18px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--accent);
   transform: translate(-50%, -50%);
   pointer-events: none;
   transition: left 0.35s ease, top 0.35s ease;
-  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
 }
 
 /* Legend */

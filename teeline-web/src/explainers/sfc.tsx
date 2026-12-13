@@ -49,7 +49,7 @@ const STAGES: StageInfo[] = [
     id: 'index',
     label: 'Index',
     lesson:
-      'The curve visits every cell once. A cell’s position on the curve is its index — the city’s sort key.',
+      'The curve visits every cell once. A cell’s position on the curve is its index: the city’s sort key.',
   },
   {
     id: 'sort',
@@ -448,7 +448,7 @@ function SortTable({
                   <tr className="sfc-group-row">
                     <th colSpan={4} scope="rowgroup">
                       cell ({bucket.cell[0]},{bucket.cell[1]}) · index{' '}
-                      {stageAt >= 1 ? bucket.index : '—'} ·{' '}
+                      {stageAt >= 1 ? bucket.index : 'n/a'} ·{' '}
                       {bucket.cities.length} cities · input order
                     </th>
                   </tr>
@@ -475,12 +475,12 @@ function SortTable({
                       onMouseEnter={() => onHover(city)}
                       onMouseLeave={() => onHover(null)}
                     >
-                      <td>{stageAt >= 2 ? visit + 1 : '—'}</td>
+                      <td>{stageAt >= 2 ? visit + 1 : 'n/a'}</td>
                       <td>#{city + 1}</td>
                       <td>
                         ({bucket.cell[0]},{bucket.cell[1]})
                       </td>
-                      <td>{stageAt >= 1 ? bucket.index : '—'}</td>
+                      <td>{stageAt >= 1 ? bucket.index : 'n/a'}</td>
                     </tr>
                   )
                 })}
@@ -848,9 +848,6 @@ export default function SfcExplainer() {
       <style>{CSS}</style>
 
       <header className="sfc-header">
-        <div className="sfc-eyebrow">
-          teeline · algorithms/space-filling-curve
-        </div>
         <h2 className="sfc-title">Space-Filling Curve Construction</h2>
         <p className="sfc-sub">
           The curve is a <strong>1D sort key</strong>, not the tour path. Each
@@ -1098,7 +1095,7 @@ export default function SfcExplainer() {
                 {preview.delta <= 0 ? '−' : '+'}
                 {Math.abs((preview.delta / preview.oldLength) * 100).toFixed(1)}
                 %)
-                {preview.delta > 0 ? ' — no improving seam move' : ''}
+                {preview.delta > 0 ? ': no improving seam move' : ''}
               </span>
             )}
           </div>
@@ -1187,10 +1184,10 @@ export default function SfcExplainer() {
               onClick={playSubdivision}
             >
               {playback === 'subdivision'
-                ? '⏸ Pause'
+                ? 'Pause'
                 : p >= 8
-                  ? '▶ Replay subdivision'
-                  : '▶ Play subdivision'}
+                  ? 'Replay subdivision'
+                  : 'Play subdivision'}
             </button>
           </div>
         </div>
@@ -1202,7 +1199,7 @@ export default function SfcExplainer() {
             onClick={stepBack}
             disabled={stage === 'project'}
           >
-            ◀ Back
+            Back
           </button>
           <button
             type="button"
@@ -1210,7 +1207,7 @@ export default function SfcExplainer() {
             onClick={stepForward}
             disabled={stage === 'connect' && connectStep >= N_CITIES_SFC}
           >
-            Step ▶
+            Step forward
           </button>
           <button
             type="button"
@@ -1218,10 +1215,10 @@ export default function SfcExplainer() {
             onClick={playConstruction}
           >
             {playback === 'construction'
-              ? '⏸ Pause'
+              ? 'Pause'
               : stage === 'connect' && connectStep >= N_CITIES_SFC
                 ? '↻ Replay'
-                : '▶ Run'}
+                : 'Run'}
           </button>
           <button type="button" className="sfc-btn sfc-reset" onClick={reset}>
             ↺ Reset
@@ -1297,11 +1294,6 @@ const CSS = `
 
 /* Header */
 .sfc-header { margin-bottom: 2px; }
-.sfc-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .sfc-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .sfc-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .sfc-sub strong { color: var(--text); }

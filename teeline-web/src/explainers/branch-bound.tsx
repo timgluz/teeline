@@ -7,7 +7,7 @@ const SPEEDS = [600, 420, 280, 180, 100, 50, 25]
 const SPEED_LABELS = ['1x', '2x', '3x', '4x', '5x', '6x', '7x']
 
 // ---------------------------------------------------------------
-// SearchTree — horizontal tree: root on the left, children to the
+// SearchTree: horizontal tree: root on the left, children to the
 // right. Pruned nodes red with a strike, best leaf gold, the active
 // path green; clicking a node pins it in the info panel.
 // ---------------------------------------------------------------
@@ -100,7 +100,7 @@ function SearchTree({
 }
 
 // ---------------------------------------------------------------
-// CityMap — partial tour of the pinned/active node, unvisited gray
+// CityMap: partial tour of the pinned/active node, unvisited gray
 // ---------------------------------------------------------------
 function CityMap({ sim, node }: { sim: SimState; node: BnBNode | null }) {
   const path = node ? node.path : (sim.bestTour ?? [])
@@ -216,10 +216,10 @@ export default function BranchBoundExplainer() {
 
   // Status chip
   let chipText =
-    s.lastEvent ?? 'Branch & Bound — the search tree grows as we step'
+    s.lastEvent ?? 'Branch & Bound: the search tree grows as we step'
   let chipClass = 'bb-chip bb-chip-idle'
   if (s.phase === 'done') {
-    chipText = `Done — optimal tour ${s.bestTour?.join('→') ?? '—'} costs ${s.bestCost?.toFixed(0) ?? '—'} (${s.nodes.length} nodes, ${s.pruned} pruned)`
+    chipText = `Done: optimal tour ${s.bestTour?.join('→') ?? 'n/a'} costs ${s.bestCost?.toFixed(0) ?? 'n/a'} (${s.nodes.length} nodes, ${s.pruned} pruned)`
     chipClass = 'bb-chip bb-chip-done'
   } else if (chipText.startsWith('New best')) {
     chipClass = 'bb-chip bb-chip-best'
@@ -236,16 +236,15 @@ export default function BranchBoundExplainer() {
       <style>{CSS}</style>
 
       <header className="bb-header">
-        <div className="bb-eyebrow">teeline · algorithms/branch_bound</div>
         <h2 className="bb-title">
-          Branch &amp; Bound — exact search with pruning
+          Branch &amp; Bound: exact search with pruning
         </h2>
         <p className="bb-sub">
           B&amp;B explores the tree of partial tours. At every node the{' '}
           <strong>lower bound</strong>({'partial cost + MST(start ∪ remaining)'}
           ) is compared with the <strong>best complete tour</strong> found so
-          far — any branch whose bound cannot beat it is <strong>pruned</strong>
-          . The bound is valid, so the surviving leaf is the exact optimum.
+          far: any branch whose bound cannot beat it is <strong>pruned</strong>.
+          The bound is valid, so the surviving leaf is the exact optimum.
         </p>
       </header>
 
@@ -286,7 +285,7 @@ export default function BranchBoundExplainer() {
                 {infoNode.status === 'pruned' && selectedId === infoNode.id && (
                   <div className="bb-nodeinfo-why">
                     Pruned because {infoNode.lb.toFixed(1)} ≥ best{' '}
-                    {s.bestCost?.toFixed(1) ?? '—'} — no tour below this branch
+                    {s.bestCost?.toFixed(1) ?? 'n/a'}: no tour below this branch
                     can win.
                   </div>
                 )}
@@ -304,7 +303,7 @@ export default function BranchBoundExplainer() {
           <div className="bb-best">
             <span className="bb-mono">
               {s.bestCost === null
-                ? '— (none yet)'
+                ? ': (none yet)'
                 : s.bestTour!.join(' → ') + ' = ' + s.bestCost.toFixed(1)}
             </span>
           </div>
@@ -332,7 +331,7 @@ export default function BranchBoundExplainer() {
             <div>
               <div className="bb-statlabel">best</div>
               <div className="bb-mono">
-                {s.bestCost === null ? '—' : s.bestCost.toFixed(0)}
+                {s.bestCost === null ? 'n/a' : s.bestCost.toFixed(0)}
               </div>
             </div>
             <div>
@@ -401,7 +400,7 @@ export default function BranchBoundExplainer() {
           onClick={() => setRunning(!running)}
           disabled={s.phase === 'done'}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button
           className="bb-btn"
@@ -466,11 +465,6 @@ const CSS = `
 }
 
 .bb-header { margin-bottom: 2px; }
-.bb-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .bb-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .bb-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 

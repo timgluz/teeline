@@ -20,7 +20,7 @@ function edgeKey(a: number, b: number): string {
 }
 
 // ---------------------------------------------------------------
-// TourCanvas — the city map with progressive layers:
+// TourCanvas: the city map with progressive layers:
 // green MST edges, purple dashed matching, the multigraph with a
 // walking dot (euler), and the final tour being carved out (shortcut).
 // ---------------------------------------------------------------
@@ -229,7 +229,7 @@ function TourCanvas({
 }
 
 // ---------------------------------------------------------------
-// Ratio meter — observed ratio vs the 1.5× bound
+// Ratio meter: observed ratio vs the 1.5× bound
 // ---------------------------------------------------------------
 function RatioMeter({ ratio }: { ratio: number }) {
   const ratioClamped = Math.min(1.6, Math.max(1.0, ratio))
@@ -258,7 +258,7 @@ function RatioMeter({ ratio }: { ratio: number }) {
 }
 
 // ---------------------------------------------------------------
-// Comparison rows — NN / doubled-MST / Christofides
+// Comparison rows: NN / doubled-MST / Christofides
 // ---------------------------------------------------------------
 function CompareRow({
   label,
@@ -341,7 +341,7 @@ export default function ChristofidesExplainer() {
     return () => clearInterval(id)
   }, [running, speedIdx, stepForward])
 
-  // Phase selector — jump straight to a phase's start (replays deterministically)
+  // Phase selector: jump straight to a phase's start (replays deterministically)
   const jumpTo = useCallback(
     (target: Phase) => {
       let s = makeInitState(scenarioRef.current)
@@ -360,38 +360,38 @@ export default function ChristofidesExplainer() {
   const matchShare = s.matchingCost / s.tourCost
 
   // Status chip
-  let chipText = "Step 1 — growing the Minimum Spanning Tree (Prim's)"
+  let chipText = "Step 1: growing the Minimum Spanning Tree (Prim's)"
   let chipClass = 'chr-chip chr-chip-idle'
   if (s.phase === 'mst') {
     if (s.mstRevealed === 0) {
-      chipText = `MST — click Step to grow the tree (Prim's, cost ${s.mstCost.toFixed(0)})`
+      chipText = `MST: click Step to grow the tree (Prim's, cost ${s.mstCost.toFixed(0)})`
     } else if (s.mstRevealed < s.mstEdges.length) {
-      chipText = `MST — added edge ${s.mstEdges[s.mstRevealed - 1][0]}–${s.mstEdges[s.mstRevealed - 1][1]} (${s.mstRevealed}/${s.mstEdges.length})`
+      chipText = `MST: added edge ${s.mstEdges[s.mstRevealed - 1][0]}–${s.mstEdges[s.mstRevealed - 1][1]} (${s.mstRevealed}/${s.mstEdges.length})`
     } else {
-      chipText = `MST complete — cost ${s.mstCost.toFixed(0)} ≤ OPT ${s.opt.toFixed(0)}. Step to find odd-degree vertices`
+      chipText = `MST complete: cost ${s.mstCost.toFixed(0)} ≤ OPT ${s.opt.toFixed(0)}. Step to find odd-degree vertices`
     }
   } else if (s.phase === 'odd') {
-    chipText = `Odd-degree vertices: ${s.odd.join(', ')} — always an even count (handshaking lemma)`
+    chipText = `Odd-degree vertices: ${s.odd.join(', ')}: always an even count (handshaking lemma)`
     chipClass = 'chr-chip chr-chip-odd'
   } else if (s.phase === 'matching') {
     chipText =
       s.matchingRevealed < s.matchingEdges.length
-        ? `Matching — paired ${s.matchingEdges[s.matchingRevealed - 1][0]}–${s.matchingEdges[s.matchingRevealed - 1][1]} (${s.matchingRevealed}/${s.matchingEdges.length} pairs)`
-        : `Matching complete — cost ${s.matchingCost.toFixed(0)}`
+        ? `Matching: paired ${s.matchingEdges[s.matchingRevealed - 1][0]}–${s.matchingEdges[s.matchingRevealed - 1][1]} (${s.matchingRevealed}/${s.matchingEdges.length} pairs)`
+        : `Matching complete: cost ${s.matchingCost.toFixed(0)}`
     chipClass = 'chr-chip chr-chip-match'
   } else if (s.phase === 'euler') {
-    chipText = `Eulerian circuit — walking ${s.eulerCircuit[s.walkerPos - 1] ?? '—'}→${s.eulerCircuit[s.walkerPos]} (${s.walkerPos}/${s.eulerCircuit.length - 1})`
+    chipText = `Eulerian circuit: walking ${s.eulerCircuit[s.walkerPos - 1] ?? 'n/a'}→${s.eulerCircuit[s.walkerPos]} (${s.walkerPos}/${s.eulerCircuit.length - 1})`
     chipClass = 'chr-chip chr-chip-euler'
   } else if (s.phase === 'shortcut') {
     const city =
       s.eulerCircuit[Math.min(s.shortcutStep, s.eulerCircuit.length - 1)]
     const fresh = s.kept.includes(city)
     chipText = fresh
-      ? `Shortcut — ${city} added to the tour`
-      : `Shortcut — ${city} already visited, skipped (✕)`
+      ? `Shortcut: ${city} added to the tour`
+      : `Shortcut: ${city} already visited, skipped (✕)`
     chipClass = 'chr-chip chr-chip-shortcut'
   } else if (s.phase === 'done') {
-    chipText = `Done — tour cost ${s.tourCost.toFixed(0)} = ${s.ratio.toFixed(2)}× OPT (bound 1.5×)`
+    chipText = `Done: tour cost ${s.tourCost.toFixed(0)} = ${s.ratio.toFixed(2)}× OPT (bound 1.5×)`
     chipClass = 'chr-chip chr-chip-done'
   }
 
@@ -400,16 +400,15 @@ export default function ChristofidesExplainer() {
       <style>{CSS}</style>
 
       <header className="chr-header">
-        <div className="chr-eyebrow">teeline · algorithms/christofides</div>
-        <h2 className="chr-title">Christofides — a ≤1.5× Approximation</h2>
+        <h2 className="chr-title">Christofides: a ≤1.5× Approximation</h2>
         <p className="chr-sub">
           The only simple TSP heuristic with a{' '}
           <strong>provable worst-case bound</strong>: the tour is always within
-          1.5× of optimal. Three ingredients — <strong>MST</strong> (skeleton, ≤
+          1.5× of optimal. Three ingredients: <strong>MST</strong> (skeleton, ≤
           OPT),
           <strong>matching</strong> on the odd-degree vertices (patch, ≤ OPT/2),
           and an
-          <strong>Eulerian walk + shortcut</strong> (≤ MST + matching) — add up
+          <strong>Eulerian walk + shortcut</strong> (≤ MST + matching): add up
           to the guarantee.
         </p>
       </header>
@@ -463,7 +462,7 @@ export default function ChristofidesExplainer() {
               {s.matchingCost > s.opt / 2 && (
                 <span className="chr-proof-note">
                   {' '}
-                  greedy &gt; theory — the 1.5× bound assumes the true minimum
+                  greedy &gt; theory: the 1.5× bound assumes the true minimum
                   matching
                 </span>
               )}
@@ -621,7 +620,7 @@ export default function ChristofidesExplainer() {
           onClick={() => setRunning(!running)}
           disabled={s.phase === 'done'}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button
           className="chr-btn"
@@ -686,11 +685,6 @@ const CSS = `
 }
 
 .chr-header { margin-bottom: 2px; }
-.chr-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .chr-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .chr-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 

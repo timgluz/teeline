@@ -296,7 +296,7 @@ function Sparkline({ values, max }: SparklineProps) {
 }
 
 // ---------------------------------------------------------------
-// Tab 1: Idea — what the curve + decode actually do
+// Tab 1: Idea: what the curve + decode actually do
 // ---------------------------------------------------------------
 function IdeaTab() {
   // a nicely-converged coefficient set, precomputed for illustration
@@ -335,7 +335,7 @@ function IdeaTab() {
 }
 
 // ---------------------------------------------------------------
-// Tab 2: Modes — coarse-to-fine intuition via partial sums
+// Tab 2: Modes: coarse-to-fine intuition via partial sums
 // ---------------------------------------------------------------
 function ModesTab() {
   const targetA = [-0.02, -0.01, -0.0, -0.01, 0.44, 0.35, -0.03, -0.05, -0.04]
@@ -349,7 +349,7 @@ function ModesTab() {
     '± k = 1 added: the curve becomes a single loop (an ellipse-ish ring) enclosing the cities.',
     '± k = 2 added: the loop can now bend into a rounder, asymmetric shape.',
     '± k = 3 added: finer wiggles let the loop hug clusters of cities more closely.',
-    '± k = 4 added (k_max): the full default resolution — enough detail for berlin52-scale instances.',
+    '± k = 4 added (k_max): the full default resolution: enough detail for berlin52-scale instances.',
   ]
 
   return (
@@ -359,7 +359,7 @@ function ModesTab() {
         <p>
           The coarse-to-fine loop in <code>fourier.md</code> unlocks one
           frequency pair (<code>±k</code>) at a time. Slide through the stages
-          below to see how each added mode refines the loop — exactly the order
+          below to see how each added mode refines the loop: exactly the order
           the optimiser itself follows.
         </p>
         <div className="fx-row">
@@ -390,7 +390,7 @@ function ModesTab() {
 }
 
 // ---------------------------------------------------------------
-// Tab 3: Train & Decode — live coarse-to-fine gradient descent
+// Tab 3: Train & Decode: live coarse-to-fine gradient descent
 // ---------------------------------------------------------------
 function TrainTab() {
   const stateRef = useRef(initCoeffsNormalized())
@@ -527,7 +527,7 @@ function TrainTab() {
           <div>
             <div className="fx-statlabel">energy E(c)</div>
             <div className="fx-mono">
-              {totalEnergy !== null ? totalEnergy.toFixed(4) : '—'}
+              {totalEnergy !== null ? totalEnergy.toFixed(4) : 'n/a'}
             </div>
           </div>
         </div>
@@ -574,7 +574,6 @@ export default function FourierExplainer() {
     <div className="fx-root">
       <style>{CSS}</style>
       <header className="fx-header">
-        <div className="fx-eyebrow">teeline · algorithms/fourier.md</div>
         <h2 className="fx-title">Fourier-basis constructive solver</h2>
         <p className="fx-sub">
           A tour is a closed curve γ(s) = Σ c_k·e^{'{2πiks}'}; gradient descent
@@ -610,7 +609,7 @@ export default function FourierExplainer() {
 }
 
 // ---------------------------------------------------------------
-// Styles — self-contained, scoped via fx- prefix
+// Styles: self-contained, scoped via fx- prefix
 // ---------------------------------------------------------------
 const CSS = `
 .fx-root {
@@ -636,11 +635,6 @@ const CSS = `
 .fx-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
 
 .fx-header { margin-bottom: 14px; }
-.fx-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .fx-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .fx-sub { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
 

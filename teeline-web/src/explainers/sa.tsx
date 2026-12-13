@@ -42,7 +42,7 @@ function shuffle(n: number): number[] {
   return t
 }
 
-// Random 2-opt segment reversal — matches route.rs random_successor
+// Random 2-opt segment reversal: matches route.rs random_successor
 function twoOptSwap(tour: number[]): { tour: number[]; i: number; j: number } {
   const n = tour.length
   let i = Math.floor(Math.random() * (n - 2))
@@ -221,7 +221,7 @@ function TourSVG({ tour, best, diff, converged }: TourSVGProps) {
 }
 
 // ---------------------------------------------------------------
-// TDecayCurve — shows theoretical cooling arc + actual T history
+// TDecayCurve: shows theoretical cooling arc + actual T history
 // ---------------------------------------------------------------
 interface TDecayCurveProps {
   tHistory: number[]
@@ -290,7 +290,7 @@ function TDecayCurve({ tHistory, initTemp, alpha }: TDecayCurveProps) {
 }
 
 // ---------------------------------------------------------------
-// AcceptanceSparkline — last 30 steps coloured by outcome
+// AcceptanceSparkline: last 30 steps coloured by outcome
 // ---------------------------------------------------------------
 type SparkEntry = { prob: number; mode: MoveMode }
 
@@ -463,7 +463,7 @@ export default function SAExplainer() {
             simRef.current.recentOutcomes.length) *
           100
         ).toFixed(0)
-      : '—'
+      : 'n/a'
 
   const converged = mode === 'converged'
 
@@ -471,16 +471,16 @@ export default function SAExplainer() {
   let chipText = ''
   let chipClass = 'sa-chip'
   if (mode === 'improvement') {
-    chipText = `✅ improved  ΔE = ${lastDelta !== null ? lastDelta.toFixed(1) : '—'}`
+    chipText = `improved  ΔE = ${lastDelta !== null ? lastDelta.toFixed(1) : 'n/a'}`
     chipClass = 'sa-chip sa-chip-improve'
   } else if (mode === 'accepted') {
-    chipText = `⚠️ worsening accepted  p = ${lastProb !== null ? lastProb.toFixed(2) : '—'}  ΔE = +${lastDelta !== null ? lastDelta.toFixed(1) : '—'}`
+    chipText = `worsening accepted  p = ${lastProb !== null ? lastProb.toFixed(2) : 'n/a'}  ΔE = +${lastDelta !== null ? lastDelta.toFixed(1) : 'n/a'}`
     chipClass = 'sa-chip sa-chip-accepted'
   } else if (mode === 'rejected') {
-    chipText = `❌ rejected  p = ${lastProb !== null ? lastProb.toFixed(2) : '—'}  ΔE = +${lastDelta !== null ? lastDelta.toFixed(1) : '—'}`
+    chipText = `rejected  p = ${lastProb !== null ? lastProb.toFixed(2) : 'n/a'}  ΔE = +${lastDelta !== null ? lastDelta.toFixed(1) : 'n/a'}`
     chipClass = 'sa-chip sa-chip-rejected'
   } else if (mode === 'converged') {
-    chipText = '🏁 Converged — best tour highlighted'
+    chipText = 'Converged: best tour highlighted'
     chipClass = 'sa-chip sa-chip-converged'
   }
 
@@ -489,13 +489,12 @@ export default function SAExplainer() {
       <style>{CSS}</style>
 
       <div className="sa-header">
-        <div className="sa-eyebrow">teeline · algorithms/sa</div>
         <h2 className="sa-title">Simulated Annealing</h2>
         <p className="sa-sub">
           A single tour evolves by random 2-opt swaps. Improvements always
           accepted; worsenings accepted with probability{' '}
           <code>exp(−ΔE / T)</code>. As temperature <code>T</code> cools,
-          acceptance of bad moves drops — shifting from exploration to
+          acceptance of bad moves drops: shifting from exploration to
           exploitation.
         </p>
       </div>
@@ -652,11 +651,6 @@ const CSS = `
 
 /* Header */
 .sa-header { margin-bottom: 12px; }
-.sa-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .sa-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .sa-sub { margin: 0 0 14px; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .sa-sub code {

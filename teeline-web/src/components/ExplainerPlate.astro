@@ -1,0 +1,21 @@
+---
+interface Props {
+  caption?: string
+  class?: string
+}
+
+const { caption, class: className } = Astro.props
+---
+
+<figure class:list={['plate plate--paper overflow-hidden', className]}>
+  <div class="p-2 sm:p-4">
+    <slot />
+  </div>
+  {
+    caption && (
+      <figcaption class="border-t border-[var(--plate-rule)] px-4 py-3 font-mono text-xs text-[var(--plate-muted)]">
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>

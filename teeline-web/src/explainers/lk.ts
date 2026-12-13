@@ -62,7 +62,7 @@ export function nnTour(cities: [number, number][], dist: number[][]): number[] {
   return tour
 }
 
-// Linear congruential generator — seeded for reproducible animations.
+// Linear congruential generator: seeded for reproducible animations.
 export function lcgRand(seed: number): () => number {
   let s = seed >>> 0
   return () => {
@@ -230,7 +230,7 @@ export interface ILSFrame {
 const ILS_HOLD = 3
 
 // Pre-computes all ILS animation frames: NN → 2-opt → [kick → 2-opt → accept/reject]*.
-// No scan events — Tab 2 shows only accepted swaps and ILS events.
+// No scan events: Tab 2 shows only accepted swaps and ILS events.
 export function computeILSFrames(
   initTour: number[],
   dist: number[][],
@@ -429,7 +429,7 @@ export function computeILSFrames(
           bestDist,
           restarts,
           plateauCount,
-          overlay: 'Done — plateau limit reached',
+          overlay: 'Done: plateau limit reached',
           highlight: null,
         })
         return frames
@@ -447,7 +447,7 @@ export function computeILSFrames(
     bestDist,
     restarts,
     plateauCount,
-    overlay: 'Done — max epochs',
+    overlay: 'Done: max epochs',
     highlight: null,
   })
   return frames

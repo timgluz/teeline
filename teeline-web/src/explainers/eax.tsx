@@ -273,7 +273,7 @@ function subtourRings(
 function frameCallout(frame: Frame, sim: Simulation): string {
   const allSelected = sim.selected.length === sim.cycles.length
   if (frame.stage >= 5 && allSelected) {
-    return 'All AB-cycles selected: Parent A becomes Parent B exactly — nothing to patch.'
+    return 'All AB-cycles selected: Parent A becomes Parent B exactly: nothing to patch.'
   }
   switch (frame.kind) {
     case 'parents':
@@ -293,7 +293,7 @@ function frameCallout(frame: Frame, sim: Simulation): string {
     case 'bridge':
       return `Patch the smallest subtour with the cheapest bridge (Δ ${(frame.bridge?.delta ?? 0).toFixed(1)}).`
     case 'no-patch':
-      return 'No patching needed — the selected E-set already forms one tour.'
+      return 'No patching needed: the selected E-set already forms one tour.'
     case 'final':
       return `Final child: ${sim.stats.costChild.toFixed(1)} vs Parent A ${sim.stats.costA.toFixed(1)} and Parent B ${sim.stats.costB.toFixed(1)}.`
   }
@@ -664,8 +664,7 @@ export default function EaxExplainer() {
       <style>{CSS}</style>
 
       <header className="eax-header">
-        <div className="eax-eyebrow">teeline · algorithms/eax</div>
-        <h2 className="eax-title">Memetic EAX — one crossover event</h2>
+        <h2 className="eax-title">Memetic EAX: one crossover event</h2>
         <p className="eax-sub">
           EAX keeps almost all of the parents' edges and only rewires the
           symmetric difference. This storyboard is simplified for teaching: the
@@ -770,7 +769,7 @@ export default function EaxExplainer() {
           onClick={stepBack}
           disabled={safeIndex === 0}
         >
-          ◀ Back
+          Back
         </button>
         <button
           type="button"
@@ -778,14 +777,14 @@ export default function EaxExplainer() {
           onClick={stepForward}
           disabled={safeIndex >= frames.length - 1}
         >
-          Step ▶
+          Step forward
         </button>
         <button
           type="button"
           className={`eax-run${running ? ' eax-run-active' : ''}`}
           onClick={run}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button type="button" className="eax-reset" onClick={reset}>
           ↺ Reset
@@ -874,11 +873,6 @@ const CSS = `
 .eax-root * { box-sizing: border-box; }
 .eax-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
 .eax-header { margin-bottom: 2px; }
-.eax-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--eax-child-ink); margin-bottom: 6px;
-}
 .eax-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .eax-sub { margin: 0; color: var(--eax-muted); font-size: 0.88rem; line-height: 1.55; }
 .eax-sub code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: rgba(67,56,202,0.1); color: var(--eax-child-ink); padding: 1px 4px; border-radius: 4px; }

@@ -193,12 +193,12 @@ export function phaseLabel(
     case 'init':
       return 'Neurons initialised in a small ring around the centroid.'
     case 'expanding':
-      return 'Wide neighbourhood — ring expands and rotates to cover city clusters.'
+      return 'Wide neighbourhood: ring expands and rotates to cover city clusters.'
     case 'converging':
-      return 'Neighbourhood shrinking — neurons approach individual cities.'
+      return 'Neighbourhood shrinking: neurons approach individual cities.'
     case 'fine-tuning':
-      return 'Fine-tuning — neurons lock onto city positions.'
+      return 'Fine-tuning: neurons lock onto city positions.'
     case 'done':
-      return `Tour extracted from ring order. Length: ${lastTourLength?.toFixed(0) ?? '—'}`
+      return `Tour extracted from ring order. Length: ${lastTourLength?.toFixed(0) ?? 'n/a'}`
   }
 }

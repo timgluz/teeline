@@ -28,7 +28,7 @@ function cityColor(i: number, onBest: boolean, onLast: boolean): string {
 }
 
 // ---------------------------------------------------------------
-// PheromoneCanvas — edge thickness ∝ pheromone, best-tour overlay
+// PheromoneCanvas: edge thickness ∝ pheromone, best-tour overlay
 // ---------------------------------------------------------------
 interface CanvasProps {
   pheromone: number[][]
@@ -78,7 +78,7 @@ function PheromoneCanvas({
     >
       <rect x={0} y={0} width={300} height={300} className="aco-bg" />
 
-      {/* pheromone edges — only edges above baseline tau0 are visible;
+      {/* pheromone edges: only edges above baseline tau0 are visible;
           untouched edges stay invisible so the colony's emergent trails are
           the only thing on the canvas (no full-graph noise at the start) */}
       {edges.map(([i, j, p], k) => {
@@ -104,7 +104,7 @@ function PheromoneCanvas({
       {/* best tour underlay (faded fill) */}
       <polygon points={bestPts} className="aco-best-area" />
 
-      {/* best tour — thick solid closed line */}
+      {/* best tour: thick solid closed line */}
       <polyline points={bestPtsClosed} className="aco-best-tour" />
 
       {/* last tour (dashed, highlighted) */}
@@ -136,7 +136,7 @@ function PheromoneCanvas({
 }
 
 // ---------------------------------------------------------------
-// Side panel — epoch, ant progress, pheromone heatmap grid
+// Side panel: epoch, ant progress, pheromone heatmap grid
 // ---------------------------------------------------------------
 function PheromoneHeatmap({
   pheromone,
@@ -161,7 +161,7 @@ function PheromoneHeatmap({
         className="aco-heatmap-bg"
         rx={3}
       />
-      {/* separators every 4 cities — visually chunk the 12×12 matrix */}
+      {/* separators every 4 cities: visually chunk the 12×12 matrix */}
       {[4, 8].map((x) => (
         <line
           key={'v' + x}
@@ -232,9 +232,7 @@ function SidePanel(props: {
       <div className="aco-side-section">
         <div className="aco-side-label">phase</div>
         <div className="aco-mono">
-          {phase === 'building'
-            ? `🐜 ant ${antIdx + 1}/${numAnts}`
-            : '💨 deposit'}
+          {phase === 'building' ? `ant ${antIdx + 1}/${numAnts}` : 'deposit'}
         </div>
       </div>
       <div className="aco-side-section">
@@ -349,13 +347,13 @@ export default function AcoExplainer() {
   let chipText = 'Press Step or Run to watch the colony evolve'
   let chipClass = 'aco-chip aco-chip-idle'
   if (lastEvent === 'ant-built') {
-    chipText = `🐜 ant built a tour — cost ${simRef.current.lastTours.length > 0 ? tourLength(simRef.current.lastTours[simRef.current.lastTours.length - 1]).toFixed(0) : '?'}`
+    chipText = `ant built a tour: cost ${simRef.current.lastTours.length > 0 ? tourLength(simRef.current.lastTours[simRef.current.lastTours.length - 1]).toFixed(0) : '?'}`
     chipClass = 'aco-chip aco-chip-build'
   } else if (lastEvent === 'improved') {
-    chipText = `⭐ new best! epoch ${epoch - 1}, cost ${bestCost.toFixed(0)}`
+    chipText = `new best! epoch ${epoch - 1}, cost ${bestCost.toFixed(0)}`
     chipClass = 'aco-chip aco-chip-improve'
   } else if (lastEvent === 'deposited') {
-    chipText = `💨 evaporated + 📥 deposited ${numAnts} tours — advancing to epoch ${epoch}`
+    chipText = `evaporated + deposited ${numAnts} tours: advancing to epoch ${epoch}`
     chipClass = 'aco-chip aco-chip-deposit'
   }
 
@@ -364,7 +362,6 @@ export default function AcoExplainer() {
       <style>{CSS}</style>
 
       <header className="aco-header">
-        <div className="aco-eyebrow">teeline · algorithms/aco</div>
         <h2 className="aco-title">Ant Colony Optimization</h2>
         <p className="aco-sub">
           A colony of ants independently constructs tours, each next city chosen
@@ -525,13 +522,13 @@ export default function AcoExplainer() {
 
       <div className="aco-controls">
         <button className="aco-btn" onClick={step_fn} disabled={running}>
-          ◀ Step
+          Step back
         </button>
         <button
           className={`aco-btn ${!running ? 'aco-btn-primary' : ''}`}
           onClick={() => setRunning((r) => !r)}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button
           className="aco-btn"
@@ -556,7 +553,7 @@ export default function AcoExplainer() {
               },
               {
                 label: 'Pheromone-heavy',
-                desc: 'high α=3.0 β=1.0 — ants follow existing trails',
+                desc: 'high α=3.0 β=1.0: ants follow existing trails',
                 a: 3.0,
                 b: 1.0,
                 e: 0.3,
@@ -564,7 +561,7 @@ export default function AcoExplainer() {
               },
               {
                 label: 'Distance-driven',
-                desc: 'high β=5.0 — ants prioritise short edges',
+                desc: 'high β=5.0: ants prioritise short edges',
                 a: 0.5,
                 b: 5.0,
                 e: 0.5,
@@ -572,7 +569,7 @@ export default function AcoExplainer() {
               },
               {
                 label: 'Fast evaporation',
-                desc: 'ρ=0.85 — trails fade quickly, more exploration',
+                desc: 'ρ=0.85: trails fade quickly, more exploration',
                 a: 1.0,
                 b: 2.0,
                 e: 0.85,
@@ -580,7 +577,7 @@ export default function AcoExplainer() {
               },
               {
                 label: 'Large colony',
-                desc: 'ants=25 — more deposits per epoch',
+                desc: 'ants=25: more deposits per epoch',
                 a: 1.0,
                 b: 2.0,
                 e: 0.5,
@@ -649,11 +646,6 @@ const CSS = `
 }
 
 .aco-header { margin-bottom: 2px; }
-.aco-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .aco-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .aco-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .aco-sub code {

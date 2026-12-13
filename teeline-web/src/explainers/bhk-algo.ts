@@ -11,7 +11,7 @@
 // read back and each cell can explain its computation.
 //
 // n = 6 per scenario → the table is 5 rows × 32 subsets, easy to scan.
-// Deterministic — no RNG; SimState holds only plain data (cloneable for Back).
+// Deterministic: no RNG; SimState holds only plain data (cloneable for Back).
 
 import { makeDm } from './explainer-cities'
 export { makeDm }
@@ -48,7 +48,7 @@ export interface SimState {
 export const SCENARIOS: Record<string, Scenario> = {
   grid_6: {
     label: '6-city grid',
-    desc: 'The familiar compact grid — a clean DP table to scan',
+    desc: 'The familiar compact grid: a clean DP table to scan',
     cities: [
       [60, 60],
       [240, 60],
@@ -60,7 +60,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   circle_6: {
     label: 'Circle',
-    desc: 'Six cities on a circle — the optimal route is the perimeter',
+    desc: 'Six cities on a circle: the optimal route is the perimeter',
     cities: [
       [270, 150],
       [210, 254],
@@ -72,7 +72,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   clusters_6: {
     label: 'Two clusters',
-    desc: 'Two tight triples far apart — the DP must bridge them twice',
+    desc: 'Two tight triples far apart: the DP must bridge them twice',
     cities: [
       [60, 60],
       [90, 60],
@@ -95,7 +95,7 @@ export function popcount(x: number): number {
   return c
 }
 
-// Deterministic fill order: subset size ascending (starting at size 2 — the
+// Deterministic fill order: subset size ascending (starting at size 2: the
 // size-1 base cells are pre-filled in makeInitState), then mask value, then row.
 export function computeFillOrder(m: number): { mask: number; row: number }[] {
   const order: { mask: number; row: number }[] = []
@@ -209,7 +209,7 @@ export function stepOnce(state: SimState): SimState {
       return {
         ...state,
         phase: 'done',
-        lastEvent: `Done — optimal tour ${state.route!.join('→')} = ${state.optCost!.toFixed(1)}`,
+        lastEvent: `Done: optimal tour ${state.route!.join('→')} = ${state.optCost!.toFixed(1)}`,
         step: state.step + 1,
       }
     }
@@ -219,7 +219,7 @@ export function stepOnce(state: SimState): SimState {
       ...state,
       readback: [...state.readback, city],
       readbackPtr: state.readbackPtr + 1,
-      lastEvent: `Read-back — optimal tour passes ${city} next (${state.readbackPtr + 1}/${state.n - 1} revealed)`,
+      lastEvent: `Read-back: optimal tour passes ${city} next (${state.readbackPtr + 1}/${state.n - 1} revealed)`,
       step: state.step + 1,
     }
   }
@@ -235,7 +235,7 @@ export function stepOnce(state: SimState): SimState {
       route,
       readback: [route[route.length - 1]],
       readbackPtr: 1,
-      lastEvent: `DP complete — optimal cost ${cost.toFixed(1)}. Step to read the route back`,
+      lastEvent: `DP complete: optimal cost ${cost.toFixed(1)}. Step to read the route back`,
       step: state.step + 1,
     }
   }
@@ -251,7 +251,7 @@ export function stepOnce(state: SimState): SimState {
   const sizeLabel = mask.toString(2).padStart(state.m, '0')
   const event =
     value === INF
-      ? `Cell (${sizeLabel}, end ${row + 1}) — unreachable`
+      ? `Cell (${sizeLabel}, end ${row + 1}): unreachable`
       : `dp[${sizeLabel}][${row + 1}] = ${value.toFixed(1)} via city ${via + 1}`
 
   return {

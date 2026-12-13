@@ -1,5 +1,5 @@
 // Pure simulation logic for the Savings Construction explainer.
-// Forked from greedy-edge-algo.ts — same `select_edges` scan (degree ≤ 2,
+// Forked from greedy-edge-algo.ts: same `select_edges` scan (degree ≤ 2,
 // no premature sub-cycle via union-find), same termination guarantee, only
 // the sort key differs: edges are ranked by Clarke-Wright *savings* (descending)
 // instead of raw distance (ascending). A hub city (nearest the centroid) is
@@ -34,13 +34,13 @@ export type SimState = {
 }
 
 // Savings for edge (i, j) relative to hub h: s(i,j) = d(h,i) + d(h,j) - d(i,j).
-// Large positive = i and j are close to each other but far from the hub — the
+// Large positive = i and j are close to each other but far from the hub: the
 // edges a good tour wants. Used as the sort key only; distance is still dist(i,j).
 function savings(i: number, j: number, hub: number): number {
   return dist(hub, i) + dist(hub, j) - dist(i, j)
 }
 
-// City nearest the coordinate centroid — matches the Rust `hub_position`.
+// City nearest the coordinate centroid: matches the Rust `hub_position`.
 export function hubIndex(): number {
   let cx = 0,
     cy = 0

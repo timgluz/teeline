@@ -41,7 +41,7 @@ describe('dist / tourLength', () => {
 })
 
 // ---------------------------------------------------------------
-// applyRelocation — direct ports of the Rust unit tests
+// applyRelocation: direct ports of the Rust unit tests
 // (src/tsp/or_opt.rs apply_relocation_*)
 // ---------------------------------------------------------------
 describe('applyRelocation (ported from Rust)', () => {

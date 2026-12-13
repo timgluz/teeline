@@ -88,7 +88,7 @@ function TourSVG({
         />
       ))}
 
-      {/* Scan edges (gray dashed — shown in Step mode) */}
+      {/* Scan edges (gray dashed: shown in Step mode) */}
       {scanEdges?.map(([a, b], idx) => {
         const [x1, y1] = cities[a]
         const [x2, y2] = cities[b]
@@ -104,7 +104,7 @@ function TourSVG({
         )
       })}
 
-      {/* Swap edges (green — new edges accepted) */}
+      {/* Swap edges (green: new edges accepted) */}
       {swapEdges?.map(([a, b], idx) => {
         const [x1, y1] = cities[a]
         const [x2, y2] = cities[b]
@@ -175,11 +175,6 @@ const CSS = `
 .lk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
 
 .lk-header { margin-bottom: 14px; }
-.lk-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .lk-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; }
 .lk-sub { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
 
@@ -273,14 +268,14 @@ function Controls({
   return (
     <div className="lk-controls">
       <button className="lk-btn" onClick={onStepBack} disabled={!canStepBack}>
-        ◀ Back
+        Back
       </button>
       <button
         className="lk-btn lk-btn-primary"
         onClick={onStep}
         disabled={done}
       >
-        Step ▶
+        Step forward
       </button>
       <button className="lk-btn" onClick={onReset}>
         ↺ Reset
@@ -413,8 +408,8 @@ function LSStatusLine({ frame }: { frame: LSFrame }) {
   const msg =
     frame.overlay ??
     (frame.swapEdges
-      ? 'Improvement found — swapping edges ✓'
-      : 'Scanning candidate pair — no improvement yet, step further')
+      ? 'Improvement found: swapping edges ✓'
+      : 'Scanning candidate pair: no improvement yet, step further')
   return <div className={`lk-status ${cls}`}>{msg}</div>
 }
 
@@ -433,13 +428,13 @@ function ILSStatusLine({ frame }: { frame: ILSFrame }) {
     (frame.highlight === 'best'
       ? 'New best tour found! ✓'
       : frame.highlight === 'bridge'
-        ? 'Double-bridge kick applied — escaping local optimum'
+        ? 'Double-bridge kick applied: escaping local optimum'
         : frame.highlight === 'swap'
-          ? 'Improvement found — swapping edges ✓'
+          ? 'Improvement found: swapping edges ✓'
           : frame.phase === 'Plateau'
-            ? `Plateau ${frame.plateauCount} of 5 — no improvement, will kick again`
+            ? `Plateau ${frame.plateauCount} of 5: no improvement, will kick again`
             : frame.phase === 'Local optimum'
-              ? 'Local optimum reached — comparing to best tour'
+              ? 'Local optimum reached: comparing to best tour'
               : 'Running 2-opt local search...')
   return <div className={`lk-status ${cls}`}>{msg}</div>
 }
@@ -496,7 +491,7 @@ function LocalSearchTab() {
         <p className="lk-note">
           This shows simplified <strong>2-opt</strong> local search: scan
           candidate pairs, swap when one improves the tour, repeat until no gain
-          is found. The actual LK solver chains deeper moves —{' '}
+          is found. The actual LK solver chains deeper moves :{' '}
           <a href="/algorithms/lk/">see the docs</a>.
         </p>
       </div>
@@ -579,8 +574,7 @@ export default function LKExplainer() {
     <div className="lk-root">
       <style>{CSS}</style>
       <header className="lk-header">
-        <div className="lk-eyebrow">teeline · algorithms/lk</div>
-        <h2 className="lk-title">Lin-Kernighan ILS — interactive explainer</h2>
+        <h2 className="lk-title">Lin-Kernighan ILS: interactive explainer</h2>
         <p className="lk-sub">
           Local Search shows simplified 2-opt edge swaps. ILS adds double-bridge
           kicks to escape local optima.

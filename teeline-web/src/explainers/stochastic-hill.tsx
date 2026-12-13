@@ -23,7 +23,7 @@ function edgeKey(a: number, b: number): string {
 }
 
 // ---------------------------------------------------------------
-// TourCanvas — ghost best tour behind the current tour, with
+// TourCanvas: ghost best tour behind the current tour, with
 // candidate/verdict edge highlighting and a restart fade.
 // ---------------------------------------------------------------
 function TourCanvas({
@@ -69,7 +69,7 @@ function TourCanvas({
     >
       <rect x={0} y={0} width={300} height={300} className="shc-bg" />
 
-      {/* Ghost of the best tour found so far (visible when it differs — i.e. after a restart) */}
+      {/* Ghost of the best tour found so far (visible when it differs: i.e. after a restart) */}
       {showGhost && (
         <g className="shc-ghost">
           {bestTour.map((_id, k) => {
@@ -195,7 +195,7 @@ export default function StochasticHillExplainer() {
   ])
   const [step, setStep] = useState(0)
   const [running, setRunning] = useState(false)
-  const [speedIdx, setSpeedIdx] = useState(3) // 4x default — 8-city runs are short; keep them snappy
+  const [speedIdx, setSpeedIdx] = useState(3) // 4x default: 8-city runs are short; keep them snappy
   const [epochsInput, setEpochsInput] = useState(DEFAULT_SCENARIO.epochs)
   const [patienceInput, setPatienceInput] = useState(DEFAULT_SCENARIO.patience)
 
@@ -281,7 +281,7 @@ export default function StochasticHillExplainer() {
     (epochs: number, patience: number) => {
       const sc = scenarioRef.current
       // Math.floor(x) || 1 guards against NaN (a partially-typed number input
-      // like "-" or ".") and 0 — either would otherwise break the epoch cap /
+      // like "-" or ".") and 0: either would otherwise break the epoch cap /
       // restart threshold (e.g. maxEpochs: NaN never triggers 'done').
       const clampedEpochs = Math.max(1, Math.min(500, Math.floor(epochs) || 1))
       const clampedPatience = Math.max(
@@ -304,20 +304,20 @@ export default function StochasticHillExplainer() {
   let chipText = 'Click Step to draw a random 2-opt candidate'
   let chipClass = 'shc-chip shc-chip-idle'
   if (phase === 'propose' && pending) {
-    chipText = `Candidate — reverse ${pending.i}…${pending.j}  (Δ=${pending.delta.toFixed(0)}, ${pending.accepted ? 'beats best' : 'won’t beat best'})`
+    chipText = `Candidate: reverse ${pending.i}…${pending.j}  (Δ=${pending.delta.toFixed(0)}, ${pending.accepted ? 'beats best' : 'won’t beat best'})`
     chipClass = 'shc-chip shc-chip-candidate'
   } else if (phase === 'accepted' && pending) {
-    chipText = `Accepted — new best ${bestCost.toFixed(0)}  (Δ=${pending.delta.toFixed(0)})`
+    chipText = `Accepted: new best ${bestCost.toFixed(0)}  (Δ=${pending.delta.toFixed(0)})`
     chipClass = 'shc-chip shc-chip-accepted'
   } else if (phase === 'rejected' && pending) {
-    chipText = `Rejected — Δ=${pending.delta.toFixed(0)}, candidate ${pending.candidateCost.toFixed(0)} ≥ best ${bestCost.toFixed(0)}  (${nStale} stale)`
+    chipText = `Rejected: Δ=${pending.delta.toFixed(0)}, candidate ${pending.candidateCost.toFixed(0)} ≥ best ${bestCost.toFixed(0)}  (${nStale} stale)`
     chipClass = 'shc-chip shc-chip-rejected'
   } else if (phase === 'restart') {
     chipText =
-      'Restarting… search went stale — fresh random tour appears (best survives)'
+      'Restarting… search went stale: fresh random tour appears (best survives)'
     chipClass = 'shc-chip shc-chip-restart'
   } else if (phase === 'done') {
-    chipText = `Done — ${epoch} epochs · ${restarts} restarts · best ${bestCost.toFixed(0)}`
+    chipText = `Done: ${epoch} epochs · ${restarts} restarts · best ${bestCost.toFixed(0)}`
     chipClass = 'shc-chip shc-chip-done'
   }
 
@@ -326,15 +326,14 @@ export default function StochasticHillExplainer() {
       <style>{CSS}</style>
 
       <header className="shc-header">
-        <div className="shc-eyebrow">teeline · algorithms/stochastic_hill</div>
         <h2 className="shc-title">Stochastic Hill Climbing</h2>
         <p className="shc-sub">
-          Each step draws a <strong>random 2-opt candidate</strong> — a random
+          Each step draws a <strong>random 2-opt candidate</strong>: a random
           segment reversal. The candidate is accepted only if it{' '}
           <strong>beats the best tour found so far</strong>; otherwise it is
           rejected and the tour stays. When the search goes stale (too many
           rejections in a row), it{' '}
-          <strong>restarts from a fresh random tour</strong> — the best tour
+          <strong>restarts from a fresh random tour</strong>: the best tour
           survives. Random restarts are what rescue the search from mediocre
           local optima.
         </p>
@@ -397,7 +396,7 @@ export default function StochasticHillExplainer() {
         <div>
           <div className="shc-statlabel">accept rate</div>
           <div className="shc-mono">
-            {acceptRate === null ? '—' : `${acceptRate}%`}
+            {acceptRate === null ? 'n/a' : `${acceptRate}%`}
           </div>
         </div>
         <div>
@@ -476,7 +475,7 @@ export default function StochasticHillExplainer() {
           onClick={() => setRunning(!running)}
           disabled={phase === 'done'}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button
           className="shc-btn"
@@ -542,11 +541,6 @@ const CSS = `
 }
 
 .shc-header { margin-bottom: 2px; }
-.shc-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .shc-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .shc-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 

@@ -1,25 +1,25 @@
 // Pure simulation logic for the Christofides explainer.
 //
 // Rust-faithful (src/tsp/christofides.rs), six deterministic steps:
-//   1. Prim's MST       — min-key vertex first, tie-break by lowest index,
+//   1. Prim's MST: min-key vertex first, tie-break by lowest index,
 //                         strictly-less key updates
-//   2. Odd-degree nodes — handshaking lemma: the count is always even
-//   3. Greedy min-weight perfect matching — all C(k,2) pairs sorted
+//   2. Odd-degree nodes: handshaking lemma: the count is always even
+//   3. Greedy min-weight perfect matching: all C(k,2) pairs sorted
 //                         shortest-first (stable, matching Rust's sort_by),
 //                         match greedily
-//   4. Multigraph union (MST ∪ matching) — all degrees even ⇒ Eulerian
-//   5. Hierholzer's circuit — iterative, pops the last half-edge and
+//   4. Multigraph union (MST ∪ matching): all degrees even ⇒ Eulerian
+//   5. Hierholzer's circuit: iterative, pops the last half-edge and
 //                         swap_removes the reverse (parallel edges allowed)
-//   6. Shortcut — keep the first occurrence of each city
+//   6. Shortcut: keep the first occurrence of each city
 //
 // Teaches the 1.5× proof:
 //   MST ≤ OPT · true-minimum matching ≤ OPT/2 · Euler = MST + matching
 //   · shortcut ≤ Euler (triangle inequality). The solver (and this demo) use
-//   a GREEDY matching, which can exceed the OPT/2 theory line — the panel
+//   a GREEDY matching, which can exceed the OPT/2 theory line: the panel
 //   shows both the observed greedy cost and the theory line, honestly.
 //
 // Each instance is a small city layout (≤ 10 cities) so the exact OPT can be
-// brute-forced for the ratio meter. No RNG — fully deterministic.
+// brute-forced for the ratio meter. No RNG: fully deterministic.
 
 import { CITIES_10, makeDist } from './explainer-cities'
 
@@ -44,7 +44,7 @@ export interface SimState {
   phase: Phase
   cities: [number, number][]
   n: number
-  // precomputed pipeline (deterministic per instance) — the distance closure
+  // precomputed pipeline (deterministic per instance): the distance closure
   // is deliberately NOT stored so the state stays structuredClone-able (Back)
   mstEdges: [number, number][]
   odd: number[]
@@ -70,7 +70,7 @@ export interface SimState {
 }
 
 // ---------------------------------------------------------------
-// Step 1 — Prim's MST (port of prim_mst)
+// Step 1: Prim's MST (port of prim_mst)
 // ---------------------------------------------------------------
 export function primMst(
   n: number,
@@ -109,7 +109,7 @@ export function primMst(
 }
 
 // ---------------------------------------------------------------
-// Step 2 — odd-degree vertices (port of odd_degree_nodes)
+// Step 2: odd-degree vertices (port of odd_degree_nodes)
 // ---------------------------------------------------------------
 export function oddDegreeNodes(
   mstEdges: [number, number][],
@@ -124,7 +124,7 @@ export function oddDegreeNodes(
 }
 
 // ---------------------------------------------------------------
-// Step 3 — greedy min-weight perfect matching (port of greedy_matching)
+// Step 3: greedy min-weight perfect matching (port of greedy_matching)
 // ---------------------------------------------------------------
 export function greedyMatching(
   odd: number[],
@@ -137,7 +137,7 @@ export function greedyMatching(
       pairs.push({ d: dist(odd[i], odd[j]), u: odd[i], v: odd[j] })
     }
   }
-  // stable sort by weight (Array.prototype.sort is stable — matches Rust sort_by)
+  // stable sort by weight (Array.prototype.sort is stable: matches Rust sort_by)
   pairs.sort((a, b) => a.d - b.d)
 
   const matched = new Array<boolean>(n).fill(false)
@@ -153,7 +153,7 @@ export function greedyMatching(
 }
 
 // ---------------------------------------------------------------
-// Step 4 — multigraph adjacency (port of build_multigraph)
+// Step 4: multigraph adjacency (port of build_multigraph)
 // ---------------------------------------------------------------
 export function buildMultigraph(
   n: number,
@@ -169,10 +169,10 @@ export function buildMultigraph(
 }
 
 // ---------------------------------------------------------------
-// Step 5 — Hierholzer's Eulerian circuit (port of hierholzer)
+// Step 5: Hierholzer's Eulerian circuit (port of hierholzer)
 // ---------------------------------------------------------------
 export function hierholzer(adjIn: number[][], start: number): number[] {
-  // copy — the algorithm consumes the adjacency
+  // copy: the algorithm consumes the adjacency
   const adj = adjIn.map((row) => [...row])
   const stack = [start]
   const circuit: number[] = []
@@ -197,7 +197,7 @@ export function hierholzer(adjIn: number[][], start: number): number[] {
 }
 
 // ---------------------------------------------------------------
-// Step 6 — shortcut to a Hamiltonian tour (port of shortcut)
+// Step 6: shortcut to a Hamiltonian tour (port of shortcut)
 // ---------------------------------------------------------------
 export function shortcut(circuit: number[], n: number): number[] {
   const seen = new Array<boolean>(n).fill(false)
@@ -234,7 +234,7 @@ export function christofidesPipeline(
 }
 
 // ---------------------------------------------------------------
-// Comparisons — the 2× cousin (doubled MST) and greedy NN
+// Comparisons: the 2× cousin (doubled MST) and greedy NN
 // ---------------------------------------------------------------
 export function doubledMstTourCost(
   n: number,
@@ -322,17 +322,17 @@ export function bruteForceOpt(
 }
 
 // ---------------------------------------------------------------
-// Scenarios (city layouts, tuned offline — see christofides.test.ts pins)
+// Scenarios (city layouts, tuned offline: see christofides.test.ts pins)
 // ---------------------------------------------------------------
 export const SCENARIOS: Record<string, Instance> = {
   balanced: {
     label: 'Balanced',
-    desc: 'The classic 10-city ring — a typical 1.11× result',
+    desc: 'The classic 10-city ring: a typical 1.11× result',
     cities: CITIES_10,
   },
   near_optimal: {
     label: 'Near-optimal',
-    desc: 'Cities on a circle — Christofides finds the exact optimum (1.00×)',
+    desc: 'Cities on a circle: Christofides finds the exact optimum (1.00×)',
     cities: [
       [280, 150],
       [255, 226],
@@ -348,7 +348,7 @@ export const SCENARIOS: Record<string, Instance> = {
   },
   matching_heavy: {
     label: 'Matching-heavy',
-    desc: 'Two tight clusters joined by a bridge — the odd-vertex matching is half the tour cost',
+    desc: 'Two tight clusters joined by a bridge: the odd-vertex matching is half the tour cost',
     cities: [
       [57, 69],
       [77, 80],
@@ -364,7 +364,7 @@ export const SCENARIOS: Record<string, Instance> = {
   },
   clustered: {
     label: 'Clustered',
-    desc: 'Three clusters — the matching edges bridge between them (the doubled-MST cousin loses here)',
+    desc: 'Three clusters: the matching edges bridge between them (the doubled-MST cousin loses here)',
     cities: [
       [69, 65],
       [90, 62],
@@ -380,7 +380,7 @@ export const SCENARIOS: Record<string, Instance> = {
   },
   worst_case: {
     label: 'Worst case',
-    desc: 'A layout where the ratio stretches to 1.39× — the 1.5× bound is real, not hand-wavy',
+    desc: 'A layout where the ratio stretches to 1.39×: the 1.5× bound is real, not hand-wavy',
     cities: [
       [155, 192],
       [60, 131],
@@ -437,8 +437,8 @@ export function makeInitState(instance: Instance): SimState {
   }
 }
 
-// One Step press — advances the current phase's fine-grained animation, then
-// moves to the next phase at each phase boundary. Pure — no mutation.
+// One Step press: advances the current phase's fine-grained animation, then
+// moves to the next phase at each phase boundary. Pure: no mutation.
 export function stepOnce(state: SimState): SimState {
   if (state.phase === 'done') return { ...state, step: state.step + 1 }
 
