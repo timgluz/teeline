@@ -194,8 +194,6 @@ def _table_rows(section: str) -> list[list[str]]:
         if not stripped.startswith("|"):
             continue
         cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if not cells:
-            continue
         first = cells[0]
         if first.lower() == "agent" or set(first) <= set("-: "):
             continue

@@ -146,7 +146,7 @@ def check_source(root: Path, only_agent: str | None = None) -> list[str]:
 
     if only_agent is None:
         findings.extend(check_workshop_membership(agents, docs_rows))
-        for name in READ_ONLY_AGENTS:
+        for name in sorted(READ_ONLY_AGENTS):
             if name not in agents:
                 findings.append(f"missing read-only agent: {name}")
             elif permissions.decide(

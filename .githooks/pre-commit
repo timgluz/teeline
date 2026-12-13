@@ -2,7 +2,8 @@
 set -uo pipefail
 
 STAGED=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null || true)
-DELETED_AGENT_FILES=$(git diff --cached --name-only --diff-filter=D 2>/dev/null | grep -E '^(\.agents/agents/|\.agents/skills/|docs/agents\.md$|\.opencode/agents/)' || true)
+AGENT_PATH_RE='^(\.agents/agents/|\.agents/skills/|docs/agents\.md$|\.opencode/agents/|scripts/agents/|Taskfile\.yml$|\.gitignore$)'
+DELETED_AGENT_FILES=$(git diff --cached --name-only --diff-filter=D 2>/dev/null | grep -E "$AGENT_PATH_RE" || true)
 
 if [ -z "$STAGED" ] && [ -z "$DELETED_AGENT_FILES" ]; then
     exit 0
@@ -119,7 +120,7 @@ if [ -n "$SH_FILES" ]; then
 fi
 
 # ── Agent workshop definitions ────────────────────────────────────────────────
-AGENT_FILES=$(git diff --cached --name-only --diff-filter=ACMRD 2>/dev/null | grep -E '^(\.agents/agents/|\.agents/skills/|docs/agents\.md$|\.opencode/agents/|scripts/agents/|Taskfile\.yml$|\.gitignore$)' || true)
+AGENT_FILES=$(git diff --cached --name-only --diff-filter=ACMRD 2>/dev/null | grep -E "$AGENT_PATH_RE" || true)
 if [ -n "$AGENT_FILES" ]; then
     if ! command -v task &>/dev/null; then
         skip_notice "task (run: mise install)"
@@ -130,8 +131,9 @@ if [ -n "$AGENT_FILES" ]; then
         if ! task agents:check 2>&1; then
             fail_notice "agent workshop definitions are inconsistent" "fix the finding above; run task agents:sync for a stale or missing runtime view"
         fi
-        if ! git diff --quiet -- .opencode/agents/ .agents/agents/ .agents/skills/ docs/agents.md || [ -n "$(git ls-files --others --exclude-standard -- .opencode/agents/ .agents/agents/ .agents/skills/ docs/agents.md)" ]; then
-            fail_notice "agent definitions or generated runtime view have unstaged changes" "git add .agents/agents .agents/skills .opencode/agents docs/agents.md"
+        AGENT_GUARD_PATHS=(.opencode/agents/ .agents/agents/ .agents/skills/ docs/agents.md scripts/agents/ .gitignore)
+        if ! git diff --quiet -- "${AGENT_GUARD_PATHS[@]}" || [ -n "$(git ls-files --others --exclude-standard -- "${AGENT_GUARD_PATHS[@]}")" ]; then
+            fail_notice "agent definitions or generated runtime view have unstaged changes" "git add .agents/agents .agents/skills .opencode/agents docs/agents.md scripts/agents .gitignore"
         fi
     fi
 fi
