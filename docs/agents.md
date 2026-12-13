@@ -22,8 +22,9 @@ OpenRouter; the rest use their configured provider.
 | Role family | Model | Used for |
 | --- | --- | --- |
 | Explore | `google/gemini-4-hydrogen` | Scouting and brainstorming |
-| SD plan review | `openrouter/moonshotai/kimi-k3.1-pro` | Software-development plan review |
-| Review | `google/gemini-4-hydrogen` | Explainer plan review, educational/novelty review, and blog editorial review |
+| Review | `google/gemini-4-hydrogen` | Explainer plan review, SD spec and task review, educational/novelty review, and blog editorial review |
+| SD design review and plan lead | `openrouter/moonshotai/kimi-k3.1-pro` | Software-development design review and final plan verdict |
+| SD API review | `openrouter/openai/gpt-6.2-sol` | Conditional API and security review of software-development plans |
 | Build | `deepseek/deepseek-v4-pro` | Prototypes and implementation |
 | Mechanical and close | `deepseek/deepseek-flash` | Benchmark measurement, retrospectives, publication, readability metrics |
 | Plan, research review, and blog | `anthropic/claude-opus-5-5` | Plan authoring, research correctness review, and blog drafting |
@@ -36,11 +37,11 @@ Evidence reproduction uses GPT-6.2 Sol rather than Astra because it is a mechani
 command-replay role, and Astra's higher output price is reserved for build, learner, and blog
 review.
 
-Software-development plan review uses Kimi K3.1 Pro: a trial on the SISR plan found nine
-issues, including the API cap and the WASM build gap, at a fraction of the cost. The remaining
-Google reviews use Gemini Hydrogen, and Carbon is retired from the workshop roles on cost
-grounds. Hydrogen also covers exploration, so the SD plan reviewer stays a separate family to
-keep planning and plan review independent.
+Software-development plan review is split by artifact. Gemini Hydrogen reviews the proposal
+and spec delta and the task order; Kimi K3.1 Pro reviews the design and leads the final
+verdict; GPT-6.2 Sol runs the conditional API and security review. Carbon is retired from the
+workshop roles on cost grounds. Hydrogen also covers exploration, so the design reviewer and
+the lead keep a separate family to keep planning and plan review independent.
 
 The Grok role is a trial on a pinned version so its results are comparable across runs. Review
 it after five activations: keep it only if at least two activations produced a confirmed,
@@ -88,8 +89,9 @@ control.
   judges.
 - **Finding closure.** Every Check finding gets a disposition: `fixed`, `accepted-risk`, or
   `out-of-scope`, with a reason. The reviewer that raised a finding confirms its own blocking
-  findings are closed. The build reviewer coordinates the gate but cannot close another
-  reviewer's finding.
+  findings are closed. The build reviewer coordinates the delivery gate but cannot close
+  another reviewer's finding. The plan lead coordinates the plan-review gate but cannot close
+  a specialist's finding.
 - **Re-checks preserve independence.** A localized fix gets a targeted re-check by the same
   reviewer. A material explainer storyboard or objective change gets a new cold pass in a fresh
   session. A material change to a public attack surface gets a fresh adversarial pass.
@@ -179,17 +181,27 @@ and an accepted candidate also leaves an implementation plan in
 | Agent | Model | Phase | Role |
 | --- | --- | --- | --- |
 | `sd-planner` | Opus 5.5 | Plan | Reads prior outcomes; authors the OpenSpec proposal, specs, design, and verifiable tasks |
-| `sd-plan-reviewer` | Kimi K3.1 Pro | Check | Validates the plan and its acceptance, benchmark, and test gates on the plan PR |
+| `sd-spec-reviewer` | Gemini Hydrogen | Check | Reviews the proposal and spec delta: problem, non-goals, WHEN/THEN scenarios, compatibility, and acceptance criteria |
+| `sd-design-reviewer` | Kimi K3.1 Pro | Check | Reviews the design against the source, architecture, one-dispatch rule, complexity, determinism, and public-surface risks |
+| `sd-task-reviewer` | Gemini Hydrogen | Check | Reviews task order, files, verification commands, coverage, fixtures, page version, and benchmark gates |
+| `sd-api-reviewer` | GPT-6.2 Sol | Check | Conditional API and security review: bounds, validation, schema, compatibility |
+| `sd-plan-reviewer` | Kimi K3.1 Pro | Check | Lead: aggregates the specialist comments, validates the change, and posts the final plan verdict |
 | `sd-implementor` | DeepSeek V4 Pro | Do | `openspec-apply-change`, code, tests, docs, benchmark metadata, and the implementation PR |
 | `sd-benchmarker` | DeepSeek Flash | Check | Pre-merge preview and post-merge publish candidate; comparability, Tier A rows, provenance, determinism |
 | `sd-build-reviewer` | GPT-6.3 Astra | Check | Pre-merge delivery verdict and post-merge publish gate |
 | `sd-adversarial-reviewer` | Grok 4.7 (trial) | Check | Conditional outside-in attack after build review approves |
 | `sd-publisher` | DeepSeek Flash | Act | Confirmed upload of reviewed rows, live verification, archive and outcome PR |
 
-Flow: `sd-planner` → `sd-plan-reviewer` → human approval → `sd-implementor` → `ocr` →
-`sd-benchmarker` pre-merge preview (solver or benchmark changes) → `sd-build-reviewer` →
-`sd-adversarial-reviewer` (when activated) → findings closed → merge → `sd-benchmarker`
-post-merge publish candidate → `sd-build-reviewer` publish gate → `sd-publisher`.
+Flow: `sd-planner` → `sd-spec-reviewer` + `sd-design-reviewer` + `sd-task-reviewer` →
+`sd-api-reviewer` (only when the plan touches a public surface) → `sd-plan-reviewer` (lead) →
+human approval → `sd-implementor` → `ocr` → `sd-benchmarker` pre-merge preview (solver or
+benchmark changes) → `sd-build-reviewer` → `sd-adversarial-reviewer` (when activated) →
+findings closed → merge → `sd-benchmarker` post-merge publish candidate → `sd-build-reviewer`
+publish gate → `sd-publisher`.
+
+The main session runs the spec, design, and task reviewers in parallel. The API reviewer runs
+only when the plan touches API, auth, compatibility, or user input. The lead reads their
+comments and posts the final verdict; it does not repeat their reviews.
 
 The benchmarker measures and the build reviewer judges at both gates. The post-merge candidate
 uses a fresh run log so its rows carry the merge commit; a plain resumable rerun would keep the
