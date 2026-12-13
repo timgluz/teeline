@@ -65,8 +65,8 @@ Implementation note for 1.4 and 1.5 (annealing reuse):
 
 ## 6. Benchmark preview (pre-merge Check, `sd-benchmarker`)
 
-- [ ] 6.1 From a clean committed tree, run the comparability guard in `.agents/skills/benchmark-solver/SKILL.md`, then `scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver ruin_recreate`. Record the new-solver mixed-tree exception request in the PR, since registration changes `src/tsp/mod.rs`. Verify that `jq -r 'select(.solver=="ruin_recreate") | .status' bench/runs/tier-a.jsonl | sort | uniq -c` shows 60 `ok` rows, valid tours, finite costs, and no timeouts.
-- [ ] 6.2 In the same session, rerun `or_opt` and `popmusic` on the four core instances with the 4.1 loop. Do not `--force` their published rows. Verify that the Tier A `ruin_recreate` medians beat both on at least 3 of 4 core instances. Report the gap to `vns`, `gls`, and `eax`, and the dsj1000 min, median, max, and median wall. Claim no numeric gap target beyond the measured rows, and investigate a miss in the PR.
+- [x] 6.1 From a clean committed tree, run the comparability guard in `.agents/skills/benchmark-solver/SKILL.md`, then `scripts/bench-matrix.sh bench/matrix/tier-a.toml --solver ruin_recreate`. Record the new-solver mixed-tree exception request in the PR, since registration changes `src/tsp/mod.rs`. Verify that `jq -r 'select(.solver=="ruin_recreate") | .status' bench/runs/tier-a.jsonl | sort | uniq -c` shows 60 `ok` rows, valid tours, finite costs, and no timeouts.
+- [x] 6.2 In the same session, rerun `or_opt` and `popmusic` on the four core instances with the 4.1 loop. Do not `--force` their published rows. Verify that the Tier A `ruin_recreate` medians beat both on at least 3 of 4 core instances. Report the gap to `vns`, `gls`, and `eax`, and the dsj1000 min, median, max, and median wall. Claim no numeric gap target beyond the measured rows, and investigate a miss in the PR.
 
 ## 7. Integration verification
 
