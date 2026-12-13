@@ -43,9 +43,10 @@ is a separate stacked change.
 `.agents/agents/<name>.md` is the only editable source. It gains two OpenCode-facing fields:
 
 - `summary`: one line for subagent selection. The long `description` stays for discovery.
-- `permissions`: OpenCode's ordered rule list.
+- `permissions`: the role-specific allows and denies. The generator prepends the shared
+  baseline and appends the shared hard-deny block, so the shared rules live in one place.
 
-The generator writes `.opencode/agents/<name>.md` with:
+The generator writes `.opencode/agents/<name>.md` with the full runtime list:
 
 ```yaml
 ---
@@ -99,13 +100,17 @@ OpenCode starts every agent with broad allow and evaluates the permission list i
 the last matching rule wins. Every source agent uses the same three layers:
 
 1. **Baseline.** `action: "*"`, `resource: "*"`, deny. Re-allow `read`, `glob`, `grep`,
-   `webfetch`, `websearch`, `question`, and `external_directory`; then `shell: "*"` ask.
-   `edit`, `skill`, `subagent`, every MCP tool, and `execute` (Code Mode) stay denied.
+   and `question`; then `shell: "*"` ask. `edit`, `skill`, `subagent`, every MCP tool, and
+   `execute` (Code Mode) stay denied.
 2. **Role layer.** The role's allows, then its role-specific denies. For example, the
    implementor allows `task *` and then denies `task bench:*`.
 3. **Shared hard-deny block last.** Publish and deploy commands, `wrangler`, `fly`,
-   `cf *`, `gh pr merge`, pushes to `master`, GitHub MCP write patterns, and the Code Mode
-   execution action. `sd-publisher` omits only the publish entries.
+   `cf *`, `gh pr merge`, and pushes to `master`. `sd-publisher` omits only the publish
+   entries.
+
+Web search and fetch are role allows for `algorithm-scout`, `algorithm-prototyper`,
+`algorithm-reviewer`, and `algorithm-education-reviewer`. `external_directory` is a role
+allow for the scratch roles only.
 
 Unlisted shell commands are `ask`, so the child session surfaces an approval to the user
 instead of silently running or failing. The hard-deny block still wins because it is last.
@@ -123,23 +128,12 @@ task api:release*
 gh pr merge*
 git push* master*
 git push*:master*
-github_*_write
-github_create_*
-github_add_*
-github_update_*
-github_delete_*
-github_merge_*
-github_push_*
-github_fork_*
-github_assign_*
-github_request_*
 ```
 
-The read-only GitHub patterns are `github_get_*`, `github_list_*`, `github_search_*`, and
-`github_*_read`. The browser patterns are `playwright_*` and `chrome-devtools_*`. The
-`* *` deny baseline covers `execute` (Code Mode) and any MCP server that is not explicitly
-re-allowed; the hard-deny block repeats `execute`. The checker tests one read pattern, one
-write pattern, one browser pattern, and `execute`.
+The browser patterns are `playwright_*` and `chrome-devtools_*`. The `* *` deny
+baseline covers every MCP tool and `execute`; the hard-deny block covers the shell release
+paths. The checker tests one MCP write, one browser pattern, one web allow, one
+external-directory allow, and `execute`.
 
 `sd-publisher` keeps `*publish-benchmarks*` and `*publish-minimaps*` in its role allows: the
 dry-run form is `allow`, the non-dry-run form is `ask`. It keeps the deploy, `wrangler`,
@@ -152,21 +146,21 @@ not compare the full rule list, because that would turn the checker into a secon
 
 | Class | Agents | Edit | Shell and tools | Skill |
 | --- | --- | --- | --- | --- |
-| Read-only | scout, reviewers, brainstormers, editors, adjudicator, evidence verifier, learner reviewer | deny the repository; evidence verifier may edit `/tmp/opencode/research/*/verify/*`; plan reviewers may edit `/tmp/opencode/reviews/*` | read, validate, test, `gh pr *`, `graphify query/path/explain`, web for research roles; browser MCP for learner and build reviewers | workflow skill only |
-| Planning | `algorithm-plan-writer`, `explainer-planner`, `sd-planner` | plan writer: `docs/research-notes/plans/**` and `docs/algorithm-candidates.md`; planners: `openspec/**`; deny `src/**` | `openspec`, `git`, `gh pr *`, `graphify query/path/explain`; deny publish and deploy | plan writer: `algorithm-research`; explainer planner: `explainer-workflow` + `openspec-propose`; sd-planner: `openspec-propose` + `benchmark-solver` |
+| Read-only | scout, reviewers, brainstormers, editors, adjudicator, evidence verifier, learner reviewer | deny the repository; evidence verifier may edit `/tmp/opencode/research/*/verify/*`; plan reviewers may edit `/tmp/opencode/reviews/*` | read, validate, test, `gh pr view/diff` and `gh pr comment` where needed, `gh issue view` for the scout, `graphify query/path/explain`, web for research roles; browser MCP for learner and build reviewers | workflow skill only |
+| Planning | `algorithm-plan-writer`, `explainer-planner`, `sd-planner` | plan writer: `docs/research-notes/plans/**` and `docs/algorithm-candidates.md`; planners: `openspec/**`; deny `src/**` | plan writer: `git` read and `graphify query/path/explain`; planners: `openspec`, `git`, `gh pr create/view`, `graphify query/path/explain`; deny publish and deploy | plan writer: `algorithm-research`; explainer planner: `explainer-workflow` + `openspec-propose`; sd-planner: `openspec-propose` + `benchmark-solver` |
 | Prototype | `algorithm-prototyper` | allow `/tmp/opencode/research/**`; deny the repository | `python3`, `cargo`, `timeout`, `jq`, web; deny publish | `algorithm-research` |
-| Explainer build | `explainer-implementor` | allow `teeline-web/**`, `docs/**`, `openspec/**`; deny `src/**` | `npx`, `task`, `git`, `gh pr *`, `ocr`; deny publish | `explainer-workflow`, `openspec-apply-change` |
-| SD build | `sd-implementor` | allow the repository paths it owns; deny `.agents/**`, `.opencode/**`, and absolute paths | `cargo`, `task`, `npx`, `git`, `gh pr *`, `ocr`, `graphify update`; role-deny `task bench:*` and publish | `openspec-apply-change`, `benchmark-solver` |
-| Blog writing | `blog-writer` | allow `teeline-web/src/content/blog/**`; deny the rest | `npx`, `npm`; deny publish | none |
+| Explainer build | `explainer-implementor` | allow `teeline-web/**`, `docs/**`, `openspec/**`; deny `src/**` | `npx tsc/vitest/playwright/prettier`, `task`, `git`, `gh pr create/view/checks`, `ocr`; deny publish | `explainer-workflow`, `openspec-apply-change` |
+| SD build | `sd-implementor` | allow the repository paths it owns; deny `.agents/**`, `.opencode/**`, and absolute paths | `cargo`, `task`, `npx tsc/vitest/playwright/prettier`, `npm run *`, `git`, `gh pr create/view/checks`, `ocr`, `graphify update`; role-deny `task bench:*` and publish | `openspec-apply-change`, `benchmark-solver` |
+| Blog writing | `blog-writer` | allow `teeline-web/src/content/blog/**`; deny the rest | `npx prettier`, `npx tsc`, `npx vitest`, `npm run build:check`; deny publish | none |
 | Benchmark | `sd-benchmarker` | allow `bench/solvers.json` at file level only | `cargo`, `task bench:*`, `scripts/bench-matrix.sh`, `curl`, `jq`, `git`; deny publish | `benchmark-solver` |
-| Publish | `sd-publisher` | allow `docs/**`, `openspec/**`; allow `.agents/agents/**` as `ask`; deny `src/**` and `teeline-*/**` | `scripts/publish-benchmarks.sh`, `curl`, `gh pr *`, `gh issue *`, `git`, `openspec`, `ocr`, `task agents:sync`; deny benchmark; dry-run allow, non-dry-run ask | `benchmark-solver`, `openspec-archive-change` |
-| Retrospective | `explainer-retrospective` | allow `docs/**` and `.agents/skills/explainer-workflow/**`; allow `.agents/agents/**` as `ask`; deny source | `git`, `gh pr *`, `gh issue *`, `ocr`, `task agents:sync`; deny publish | `explainer-workflow` |
+| Publish | `sd-publisher` | allow `docs/**`, `openspec/**`; allow `.agents/agents/**` as `ask`; deny `src/**` and `teeline-*/**` | `scripts/publish-benchmarks.sh`, `curl`, `gh pr create/view/comment`, `gh issue create/view`, `git`, `openspec`, `ocr`, `task agents:sync`; deny benchmark; dry-run allow, non-dry-run ask | `benchmark-solver`, `openspec-archive-change` |
+| Retrospective | `explainer-retrospective` | allow `docs/**` and `.agents/skills/explainer-workflow/**`; allow `.agents/agents/**` as `ask`; deny source | `git`, `gh pr create/view/comment`, `gh issue create/view`, `ocr`, `task agents:sync`; deny publish | `explainer-workflow` |
 
-The table is the review aid. The source frontmatter is the exact policy. The checker tests
-the representative decisions: read-only agents cannot edit `src/`, the planner cannot edit
-`src/`, the implementor can edit `src/` but not `.agents/`, the benchmarker cannot publish,
-the publisher can dry-run the publish, the publisher cannot benchmark, and no agent can
-launch a subagent.
+The table is the review aid. The source frontmatter carries the role layer; the generated
+view is the exact runtime policy. The checker tests the representative decisions: read-only
+agents cannot edit `src/`, the planner cannot edit `src/`, the implementor can edit `src/` but
+not `.agents/`, the benchmarker cannot publish, the publisher can dry-run the publish, the
+publisher cannot benchmark, and no agent can launch a subagent.
 
 The plan writer's edit scope is deliberately narrower than the other planners: it writes the
 implementation plan and `docs/algorithm-candidates.md`, and it does not create OpenSpec
@@ -188,12 +182,10 @@ Reviewers need more than read access. The design allows:
 - A scratch file under `/tmp/opencode/reviews/**` to plan reviewers that use `gh pr
   comment --body-file`.
 
-The `* *` deny baseline denies every MCP tool. Reviewers get the read-only GitHub patterns
-(`github_get_*`, `github_list_*`, `github_search_*`, `github_*_read`) where they need them.
-The learner and build reviewers get the browser patterns (`playwright_*`,
-`chrome-devtools_*`). The shared hard-deny block keeps the GitHub write patterns and
-`execute` denied. Comments go through the `gh` CLI so the permission rule and the review
-trail are explicit.
+The `* *` deny baseline denies every MCP tool. The learner and build reviewers are the only
+browser exception. GitHub is accessed through the `gh` CLI; all GitHub MCP reads and writes
+are denied. Comments go through `gh` so the permission rule and the review trail are
+explicit.
 
 Global skills are denied to workshop agents. `ocr` is a CLI and does not require the
 `open-code-review` skill. The `antislop` skills remain available to the main session and
@@ -265,8 +257,9 @@ The checker validates:
    agent name appears. Other tables, including the Runtime section, are ignored.
 5. Every skill reference exists or is an environment-provided `openspec-*` skill, and is
    allowed by the agent's `skill` rules.
-6. The permission layers are in the baseline, role, hard-deny order, and the representative
-   decisions in the role table hold.
+6. The source role layer is composed with the shared baseline and hard-deny block, then the
+   permission layers are checked for the baseline, role, hard-deny order and for the
+   representative decisions in the role table.
 7. A small explicit set of role invariants: every agent denies `subagent`, only
    `sd-publisher` reaches the publish command, and the read-only set denies `edit
    src/x.rs`. This list is deliberately smaller than the full role table, so it does not

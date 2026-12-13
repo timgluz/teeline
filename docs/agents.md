@@ -43,17 +43,25 @@ fails when the generated view is stale, missing, extra, or ignored by git. The g
 carry a header and are not edited by hand.
 
 Every workshop agent is a subagent. The main session orchestrates and the agents cannot launch
-other subagents. Each source frontmatter carries a `summary` for selection and an ordered
-`permissions` list with three layers: a `* *` deny baseline with explicit read, discovery, web,
-question, and external-directory re-allows plus `shell * ask`; the role's allows and
-role-specific denies; and a shared hard-deny block last. The block covers publish, deploy,
-`wrangler`, `fly`, `cf *`, `gh pr merge`, `master` pushes, GitHub MCP write patterns, and the
-`execute` Code Mode action.
+other subagents. Each source frontmatter carries a `summary` and role-specific `permissions`.
+The generator composes the runtime list from the shared baseline, the source role rules, and the
+shared hard-deny block.
 
-The browser MCP tools are available to the learner and build reviewers. Code-exploring roles
-get the read-only `graphify query`, `path`, and `explain` commands; `graphify update` stays
-with the implementors. Reviewers that need GitHub reads get the read-only GitHub MCP patterns;
-GitHub writes and `execute` are denied to every workshop agent.
+The baseline is a `* *` deny with explicit read, discovery, and question re-allows plus `shell *
+ask`. `edit`, `skill`, `subagent`, every MCP tool, and `execute` stay denied. The role layer is
+the source allows followed by its role-specific denies. The shared hard-deny block covers
+publish, deploy, `wrangler`, `fly`, `cf *`, `gh pr merge`, and pushes to `master`.
+
+Web search and fetch are role allows for the research agents (`algorithm-scout`,
+`algorithm-prototyper`, `algorithm-reviewer`, and `algorithm-education-reviewer`).
+`external_directory` is a role allow only for the scratch roles (`algorithm-prototyper`,
+`algorithm-evidence-verifier`, `explainer-plan-reviewer`, and `sd-plan-reviewer`). The blog
+writer has no web search; it validates with the exact `npx prettier`, `npx tsc`, `npx vitest`,
+and `npm run build:check` commands.
+
+The browser MCP tools are available to the learner and build reviewers. All other MCP tools are
+denied; GitHub is accessed through the `gh` CLI. Code-exploring roles get the read-only
+`graphify query`, `path`, and `explain` commands; `graphify update` stays with the implementors.
 
 The workshops run locally. The change adds no runners, webhooks, automations, or cloud workers;
 the agents workflow is a static check and the tests. OpenCode permissions are guardrails, not a

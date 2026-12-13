@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from permissions import BASELINE_RULES, HARD_DENY_RULES, PUBLISHER_HARD_DENY_RULES
-
 DEFAULT_MODEL = "google/gemini-4-hydrogen"
 
 
@@ -26,11 +24,11 @@ def agent_text(
     model: str = DEFAULT_MODEL,
     body: str = "# A\n",
     role_rules: list[dict] | None = None,
-    publisher: bool = False,
     description: str = "A test agent.",
 ) -> str:
-    tail = PUBLISHER_HARD_DENY_RULES if publisher else HARD_DENY_RULES
-    rules = BASELINE_RULES + (role_rules or []) + tail
+    rules = role_rules or [
+        {"action": "shell", "resource": "git status *", "effect": "allow"}
+    ]
     return (
         "---\n"
         f"name: {name}\n"

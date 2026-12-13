@@ -12,6 +12,7 @@ import sync
 from model import (
     display_model_is_allowed,
     extract_skill_references,
+    full_permissions,
     load_agents,
     model_is_allowed,
     parse_model_policy,
@@ -44,7 +45,7 @@ REPRESENTATIVE_DECISIONS = [
     ("algorithm-reviewer", "shell", "task web:deploy:release", "deny"),
     ("algorithm-reviewer", "execute", "*", "deny"),
     ("algorithm-reviewer", "github_create_pull_request", "*", "deny"),
-    ("algorithm-reviewer", "github_get_pull_request", "*", "allow"),
+    ("algorithm-reviewer", "github_get_pull_request", "*", "deny"),
     ("algorithm-reviewer", "shell", "graphify update .", "deny"),
     ("algorithm-reviewer", "skill", "algorithm-research", "allow"),
     ("sd-plan-reviewer", "edit", "/tmp/opencode/reviews/body.md", "allow"),
@@ -85,6 +86,22 @@ REPRESENTATIVE_DECISIONS = [
     ("explainer-learner-reviewer", "playwright_navigate", "*", "allow"),
     ("explainer-build-reviewer", "playwright_navigate", "*", "allow"),
     ("blog-editor", "edit", "teeline-web/src/content/blog/x.md", "deny"),
+    ("blog-writer", "websearch", "*", "deny"),
+    ("blog-writer", "shell", "npx prettier --write x.md", "allow"),
+    ("blog-writer", "shell", "npx tsc --noEmit", "allow"),
+    ("blog-writer", "shell", "npx vitest run", "allow"),
+    ("blog-writer", "shell", "npm run build:check", "allow"),
+    ("blog-writer", "shell", "npx eslint x", "ask"),
+    ("blog-writer", "shell", "npx wrangler deploy", "deny"),
+    ("blog-editor", "shell", "npx tsc --noEmit", "ask"),
+    ("algorithm-scout", "websearch", "*", "allow"),
+    ("algorithm-scout", "shell", "gh issue view 1", "allow"),
+    ("algorithm-scout", "shell", "gh issue close 1", "ask"),
+    ("algorithm-reviewer", "webfetch", "*", "allow"),
+    ("sd-plan-reviewer", "shell", "gh pr comment 1", "allow"),
+    ("sd-plan-reviewer", "shell", "gh pr merge 1", "deny"),
+    ("sd-implementor", "shell", "gh pr create --fill", "allow"),
+    ("sd-implementor", "shell", "gh pr merge 1", "deny"),
     ("readability-checker", "edit", "docs/x.md", "deny"),
     ("readability-checker", "shell", "pip install textstat", "allow"),
     ("readability-checker", "shell", "python3 script.py", "allow"),
@@ -112,9 +129,10 @@ def check_source(root: Path, only_agent: str | None = None) -> list[str]:
     selected = [only_agent] if only_agent else sorted(agents)
     for name in selected:
         agent = agents[name]
+        full = full_permissions(agent)
         findings.extend(
             f"{name}: {finding}"
-            for finding in permissions.validate_layers(name, agent.permissions)
+            for finding in permissions.validate_layers(name, full)
         )
 
         if not model_is_allowed(agent.model, policy_ids):
@@ -136,12 +154,12 @@ def check_source(root: Path, only_agent: str | None = None) -> list[str]:
             skill_path = root / ".agents" / "skills" / skill / "SKILL.md"
             if not skill.startswith("openspec-") and not skill_path.exists():
                 findings.append(f"{name}: missing skill directory {skill_path}")
-            if permissions.decide(agent.permissions, "skill", skill) != "allow":
+            if permissions.decide(full, "skill", skill) != "allow":
                 findings.append(f"{name}: skill {skill!r} is not allowed")
-        allowed = set(permissions.allowed_skills(agent.permissions))
+        allowed = set(permissions.allowed_skills(full))
         for skill in sorted(allowed - set(references)):
             findings.append(f"{name}: skill {skill!r} is allowed but not referenced")
-        if permissions.broad_skill_allow(agent.permissions):
+        if permissions.broad_skill_allow(full):
             findings.append(f"{name}: broad skill allow is not permitted")
 
     if only_agent is None:
@@ -150,14 +168,16 @@ def check_source(root: Path, only_agent: str | None = None) -> list[str]:
             if name not in agents:
                 findings.append(f"missing read-only agent: {name}")
             elif permissions.decide(
-                agents[name].permissions, "edit", "src/x.rs"
+                full_permissions(agents[name]), "edit", "src/x.rs"
             ) != "deny":
                 findings.append(f"{name}: read-only agent can edit src/x.rs")
         for name, action, resource, expected in REPRESENTATIVE_DECISIONS:
             if name not in agents:
                 findings.append(f"{name}: representative decision agent is missing")
                 continue
-            actual = permissions.decide(agents[name].permissions, action, resource)
+            actual = permissions.decide(
+                full_permissions(agents[name]), action, resource
+            )
             if actual != expected:
                 findings.append(
                     f"{name}: {action} {resource!r} is {actual}, expected {expected}"

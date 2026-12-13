@@ -18,10 +18,7 @@ BASELINE_RULES = [
     {"action": "read", "resource": "*", "effect": "allow"},
     {"action": "glob", "resource": "*", "effect": "allow"},
     {"action": "grep", "resource": "*", "effect": "allow"},
-    {"action": "webfetch", "resource": "*", "effect": "allow"},
-    {"action": "websearch", "resource": "*", "effect": "allow"},
     {"action": "question", "resource": "*", "effect": "allow"},
-    {"action": "external_directory", "resource": "*", "effect": "allow"},
     {"action": "shell", "resource": "*", "effect": "ask"},
 ]
 
@@ -36,17 +33,6 @@ HARD_DENY_RULES = [
     {"action": "shell", "resource": "gh pr merge*", "effect": "deny"},
     {"action": "shell", "resource": "git push* master*", "effect": "deny"},
     {"action": "shell", "resource": "git push*:master*", "effect": "deny"},
-    {"action": "github_*_write", "resource": "*", "effect": "deny"},
-    {"action": "github_create_*", "resource": "*", "effect": "deny"},
-    {"action": "github_add_*", "resource": "*", "effect": "deny"},
-    {"action": "github_update_*", "resource": "*", "effect": "deny"},
-    {"action": "github_delete_*", "resource": "*", "effect": "deny"},
-    {"action": "github_merge_*", "resource": "*", "effect": "deny"},
-    {"action": "github_push_*", "resource": "*", "effect": "deny"},
-    {"action": "github_fork_*", "resource": "*", "effect": "deny"},
-    {"action": "github_assign_*", "resource": "*", "effect": "deny"},
-    {"action": "github_request_*", "resource": "*", "effect": "deny"},
-    {"action": "execute", "resource": "*", "effect": "deny"},
 ]
 
 PUBLISHER_HARD_DENY_RULES = [

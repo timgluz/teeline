@@ -30,6 +30,19 @@ class DecideTests(unittest.TestCase):
         self.assertEqual(p.decide(p.BASELINE_RULES, "edit", "src/x"), "deny")
         self.assertEqual(p.decide(p.BASELINE_RULES, "shell", "anything"), "ask")
         self.assertEqual(p.decide(p.BASELINE_RULES, "read", "src/x"), "allow")
+        self.assertEqual(
+            p.decide(p.BASELINE_RULES, "webfetch", "https://example.com"), "deny"
+        )
+        self.assertEqual(p.decide(p.BASELINE_RULES, "websearch", "x"), "deny")
+
+    def test_web_is_role_scoped(self) -> None:
+        rules = (
+            p.BASELINE_RULES
+            + [allow("webfetch", "*"), allow("websearch", "*")]
+            + p.HARD_DENY_RULES
+        )
+        self.assertEqual(p.decide(rules, "webfetch", "https://example.com"), "allow")
+        self.assertEqual(p.decide(rules, "websearch", "x"), "allow")
 
     def test_hard_deny_overrides_broad_allow(self) -> None:
         rules = p.BASELINE_RULES + [allow("shell", "task *")] + p.HARD_DENY_RULES

@@ -127,21 +127,20 @@ comment`.
 
 ### Requirement: MCP tools are denied by default
 
-The baseline SHALL deny every action and resource, then re-allow the read, discovery, web,
-question, and external-directory actions. MCP tools SHALL be re-allowed only by role
-pattern. Reviewers MAY use `github_get_*`, `github_list_*`, `github_search_*`, and
-`github_*_read`; the learner and build reviewers MAY use browser MCP tools. GitHub write
-patterns and `execute` SHALL remain denied.
+The baseline SHALL deny every action and resource, then re-allow the read, discovery, and
+question actions. All MCP tools SHALL be denied. The learner and build reviewers MAY use
+browser MCP tools. GitHub SHALL be accessed through the `gh` CLI; GitHub MCP reads and writes
+and `execute` SHALL remain denied.
 
-#### Scenario: Read-only GitHub tool is allowed
+#### Scenario: GitHub MCP read is denied
 
 - **WHEN** `algorithm-reviewer` uses a read-only GitHub MCP tool
-- **THEN** the configured permission decision is allow
+- **THEN** the baseline deny makes the decision deny
 
 #### Scenario: GitHub MCP write is denied
 
 - **WHEN** `algorithm-reviewer` invokes a GitHub MCP write action
-- **THEN** the configured permission decision is deny
+- **THEN** the baseline deny makes the decision deny
 
 #### Scenario: Learner browser tool is allowed
 
@@ -150,12 +149,40 @@ patterns and `execute` SHALL remain denied.
 
 #### Scenario: Other MCP tool is denied
 
-- **WHEN** an agent other than the learner or build reviewers uses a non-GitHub MCP tool
+- **WHEN** an agent other than the learner or build reviewers uses a non-browser MCP tool
 - **THEN** the configured permission decision is deny
 
 #### Scenario: Code Mode execute is denied
 
 - **WHEN** any workshop agent invokes `execute`
+- **THEN** the baseline deny makes the decision deny
+
+### Requirement: Web and external-directory tools are role-scoped
+
+The baseline SHALL deny `webfetch` and `websearch` and re-allow them only for the research
+agents. It SHALL deny `external_directory` and re-allow it only for the scratch roles:
+`algorithm-prototyper`, `algorithm-evidence-verifier`, `explainer-plan-reviewer`, and
+`sd-plan-reviewer`.
+
+#### Scenario: Research agent searches the web
+
+- **WHEN** `algorithm-scout` uses `websearch`
+- **THEN** the configured permission decision is allow
+
+#### Scenario: Blog writer searches the web
+
+- **WHEN** `blog-writer` uses `websearch`
+- **THEN** the configured permission decision is deny
+
+#### Scenario: Scratch role uses an external directory
+
+- **WHEN** `algorithm-prototyper` uses `external_directory` for
+  `/tmp/opencode/research`
+- **THEN** the configured permission decision is allow
+
+#### Scenario: Non-scratch role uses an external directory
+
+- **WHEN** `algorithm-reviewer` uses `external_directory`
 - **THEN** the configured permission decision is deny
 
 ### Requirement: Producers edit only their owned paths
@@ -251,11 +278,11 @@ non-dry-run publish SHALL be `ask`.
 ### Requirement: Permission rules use three layers and a shared hard-deny block
 
 Every agent SHALL use three ordered permission layers: a `* *` deny baseline with explicit
-read, discovery, web, question, and external-directory re-allows plus `shell * ask`; the
-role's allows followed by role-specific denies; and a shared hard-deny block last. The block
-SHALL cover publish, deploy, `wrangler`, `fly`, `cf *`, `gh pr merge`, pushes to `master`
-and `master` refspecs, GitHub write patterns, and `execute` (Code Mode). The checker SHALL
-verify the order.
+read, discovery, and question re-allows plus `shell * ask`; the role's allows followed by
+role-specific denies; and a shared hard-deny block last. The block SHALL cover publish,
+deploy, `wrangler`, `fly`, `cf *`, `gh pr merge`, and pushes to `master` and `master`
+refspecs. The baseline SHALL deny every MCP tool and `execute`. The checker SHALL verify the
+order.
 
 #### Scenario: Unlisted shell command asks
 
@@ -272,15 +299,15 @@ verify the order.
 - **WHEN** `sd-implementor` runs `task bench:tierA` after its `task *` allow
 - **THEN** the role-specific deny makes the decision deny
 
-#### Scenario: MCP write is hard-denied
+#### Scenario: MCP write is denied
 
 - **WHEN** any workshop agent invokes a GitHub MCP write action
-- **THEN** the shared hard-deny block makes the decision deny
+- **THEN** the baseline deny makes the decision deny
 
-#### Scenario: Code Mode execute is hard-denied
+#### Scenario: Code Mode execute is denied
 
 - **WHEN** any workshop agent invokes `execute`
-- **THEN** the shared hard-deny block makes the decision deny
+- **THEN** the baseline deny makes the decision deny
 
 #### Scenario: Checker verifies the layer order
 
@@ -404,6 +431,12 @@ network calls or model launches.
 
 - **WHEN** `task agents:check -- --agent algorithm-scout` runs
 - **THEN** it checks that agent's source without requiring the full docs or runtime set
+
+#### Scenario: Source role layer is composed
+
+- **WHEN** the checker validates an agent's permissions
+- **THEN** it composes the shared baseline, the source role rules, and the shared hard-deny
+  block before evaluating the layers
 
 #### Scenario: Runtime table is ignored
 

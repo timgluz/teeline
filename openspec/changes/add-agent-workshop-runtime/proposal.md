@@ -28,17 +28,20 @@ is a separate stacked change. It is not part of this runtime work.
   the source, the runtime view, the model policy, the skill scopes, the docs tables, and
   the permission layers. The check reads the existing files; it adds no manifest.
 - Use a three-layer permission model for every agent: a `* *` deny baseline with explicit
-  read, discovery, web, question, and external-directory re-allows plus `shell * ask`; role
-  allows followed by role-specific denies; then a shared hard-deny block last. The block
-  covers publish, deploy, `wrangler`, `fly`, `cf *`, `gh pr merge`, pushes to `master` and
-  `master` refspecs, GitHub MCP write patterns, and `execute` (Code Mode). Only
-  `sd-publisher` omits the publish entries, and its non-dry-run publish is `ask` while the
-  dry run is `allow`.
+  read, discovery, and question re-allows plus `shell * ask`; role allows followed by
+  role-specific denies; then a shared hard-deny block last. The block covers publish, deploy,
+  `wrangler`, `fly`, `cf *`, `gh pr merge`, and pushes to `master` and `master` refspecs. The
+  baseline denies every MCP tool and `execute`. Only `sd-publisher` omits the publish entries,
+  and its non-dry-run publish is `ask` while the dry run is `allow`. Web search and fetch are
+  role allows for the research agents, not the baseline. The source frontmatter carries the
+  role layer; the generator composes the shared baseline and hard-deny block.
 - Keep review roles read-only and give them the tools their job needs: browser MCP and the
   local web dev server for the learner and build reviewers, the read-only `graphify query`,
-  `graphify path`, and `graphify explain` commands for code exploration, and validation and
-  `gh pr *` for plan reviews. GitHub MCP writes and `execute` (Code Mode) are denied to
-  every workshop agent.
+  `graphify path`, and `graphify explain` commands for code exploration, and the narrowed
+  `gh pr view/diff/comment` commands for plan reviews. All MCP tools are denied; the browser
+  tools are the only exception, and `gh` is the GitHub interface. The blog writer has no web
+  search; it validates with the exact `npx prettier`, `npx tsc`, `npx vitest`, and `npm run
+  build:check` commands.
 - Scope skills per agent: `algorithm-research`, `explainer-workflow`,
   `openspec-propose`, `openspec-apply-change`, `benchmark-solver`, and
   `openspec-archive-change` only where the agent's body names them. Environment-provided

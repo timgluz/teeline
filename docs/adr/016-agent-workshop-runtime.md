@@ -17,18 +17,19 @@ runners, webhooks, and cloud workers the project does not need.
 1. `.agents/agents/<name>.md` remains the single editable source. It gains `summary` and
    `permissions`.
 2. `task agents:sync` generates `.opencode/agents/<name>.md` with `mode: subagent`, the exact
-   model, the summary as the selection description, and the permission list. The generated
-   files are committed and carry a header.
+   model, the summary as the selection description, and the permission list composed from the
+   shared baseline, the source role rules, and the shared hard-deny block. The generated files
+   are committed and carry a header.
 3. Every workshop agent is a subagent. The main session orchestrates; a foreman agent is
    deferred.
 4. The permission model has three ordered layers: a `* *` deny baseline with explicit read,
-   discovery, web, question, and external-directory re-allows plus `shell * ask`; role allows
-   followed by role-specific denies; and a shared hard-deny block last. The block covers
-   publish, deploy, `wrangler`, `fly`, `cf *`, `gh pr merge`, `master` pushes, GitHub MCP
-   write patterns, and `execute`.
-5. MCP tools are denied by the baseline. The learner and build reviewers get the browser
-   patterns; reviewers that need GitHub reads get the read-only patterns; GitHub writes and
-   Code Mode stay denied.
+   discovery, and question re-allows plus `shell * ask`; role allows followed by role-specific
+   denies; and a shared hard-deny block last. The block covers publish, deploy, `wrangler`,
+   `fly`, `cf *`, `gh pr merge`, and `master` pushes. Web search and fetch are role allows for
+   the research agents; `external_directory` is a role allow only for the scratch roles.
+5. All MCP tools are denied by the baseline. The learner and build reviewers are the only
+   browser MCP exception; GitHub is accessed through the `gh` CLI. GitHub MCP reads and writes
+   and Code Mode stay denied.
 6. `task agents:check` validates the source, the runtime view, the model policy parsed from
    `docs/agents.md`, docs membership, skill scopes, permission layers, and tracked runtime
    files. It runs in pre-commit and in a static agents workflow. `task agents:test` runs the

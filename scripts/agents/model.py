@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-from permissions import validate_rules
+from permissions import BASELINE_RULES, hard_deny_rules_for, validate_rules
 
 REQUIRED_FIELDS = ("name", "description", "summary", "model", "permissions")
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -58,6 +58,16 @@ class Agent:
     permissions: list[dict]
     body: str
     path: Path
+
+
+def full_permissions(agent: Agent) -> list[dict]:
+    """Compose the runtime list: shared baseline, role layer, shared hard-deny."""
+
+    return (
+        BASELINE_RULES
+        + list(agent.permissions)
+        + hard_deny_rules_for(agent.name)
+    )
 
 
 def split_frontmatter(text: str, path: Path | None = None) -> tuple[str, str]:
@@ -151,7 +161,7 @@ def build_runtime_document(agent: Agent) -> str:
         f"model: {json.dumps(agent.model)}",
         "permissions:",
     ]
-    for rule in agent.permissions:
+    for rule in full_permissions(agent):
         lines.append(f"  - action: {json.dumps(rule['action'])}")
         lines.append(f"    resource: {json.dumps(rule['resource'])}")
         lines.append(f"    effect: {json.dumps(rule['effect'])}")

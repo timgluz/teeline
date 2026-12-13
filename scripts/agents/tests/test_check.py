@@ -134,7 +134,7 @@ class RealAgentTests(unittest.TestCase):
         for name, action, resource, expected in check.REPRESENTATIVE_DECISIONS:
             with self.subTest(agent=name, action=action, resource=resource):
                 actual = permissions.decide(
-                    agents[name].permissions, action, resource
+                    model.full_permissions(agents[name]), action, resource
                 )
                 self.assertEqual(actual, expected)
 
