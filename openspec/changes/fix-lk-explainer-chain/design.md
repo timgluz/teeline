@@ -136,6 +136,12 @@ winning push; stage 5 is the winning close and validation; stage 6 is apply and 
 Depth-1: stages 1 to 4 cover root `(2,10)`; stage 5 shows the full scan's rejected closes;
 stage 6 is the summary).
 
+Running counters (roots tried, prunes, backtracks) are cumulative over the whole scan in
+both modes. Depth-1 frames 11 and 12 skip the roots between `(2,10)` and each rejected
+root, but their counters still include those skipped roots: each frame carries the totals of
+the scan up to and including its rejected root, and frame 13 carries the full-scan totals
+(28, 26, 13). `tasks.md` task 2.7 asserts these counters per frame.
+
 ### 3. Pinned fixture and invariants
 
 Coordinates on the 300 x 300 canvas (`CHAIN_CITIES`, index = city id):
@@ -228,7 +234,12 @@ can fail.
   the used/tour-edge/`t_break` checks, and abandoning a root after an invalid close.
 - `chainIsValidTour(chain, next, positions)`: the solver's verdict (degree check, then walk
   count `== n`), plus the cycle decomposition for display (the extra decomposition never
-  changes the verdict).
+  changes the verdict). The verdict walk is ported as is (`prev_c = adj[start][0]`,
+  `current = adj[start][1]`, `count = 1`, from `src/tsp/lin_kernighan.rs`); it is correct
+  for deciding "one cycle of `n`" but undercounts the size of a short cycle, so the display
+  decomposition uses its own walker that starts with `prev = start; cur = adj[start][0]` and
+  counts every city until it returns to `start`. `{11, 5, 3}` then reports 3 and `{9, 10}`
+  reports 2.
 - `applyLkChain(chain, tour)` and `lkPass(tour, dist, cand, maxDepth)` (root order fixed at
   the start of the pass, as in `lk_pass`).
 - `buildChainFrames(mode: 'lk5' | 'lk1')`: derives the frames of Decision 2 from the trace.
@@ -247,7 +258,9 @@ The ILS tab keeps its fixture (15-city ring, NN start 1164.81), seed `2026`, 30 
 plateau limit 5, frame kinds, and its five statistics. `runPass` becomes `lkPass(t, DIST,
 candidates(k = 5), 5)`, emitting one `move` frame per applied chain that highlights the
 chain's added edges (the frame field changes from a two-edge `swapEdges` pair to a list of
-added edges). The status copy changes from "Running 2-opt local search..." to "Running the
+added edges). `TourSVGProps.swapEdges` in `lk.tsx` widens with it, from
+`[[number, number], [number, number]] | null` to `[number, number][] | null`, so `tsc` stays
+green and the ILS canvas draws however many edges the chain added. The status copy changes from "Running 2-opt local search..." to "Running the
 LK chain pass...".
 
 Measured with the throwaway port: first pass 1164.81 -> 1047.44; best **1002.88** after 6
@@ -295,8 +308,19 @@ The right column holds the stage header, a chain token strip (`2 -x- 10 -+- 1 -x
 with signs as text), the one-sentence callout, controls, the statistics grid (stage, depth,
 running gain with sign, chain, tour length, prunes, backtracks, roots tried), and in stage 6
 the depth-1 vs depth-5 comparison. Gains use green for positive and red for `<= 0`, always
-with a sign. The SVG is `aria-hidden`; a `role="status"` `aria-live="polite"` summary
-carries the frame in words. At narrow widths: header, tabs, stage pills, depth toggle,
+with a sign.
+
+Number formatting: the existing `StatsPanel` renders non-integer numbers with
+`toFixed(1)`, which would show 925.0 instead of 924.99. The chain tab therefore passes
+pre-formatted strings: lengths and gains to two decimals (`924.99`, `857.56`), gains always
+with an explicit sign (`+67.43`, `-3.56`), and `StatsPanel` renders a string value as is.
+The ILS tab keeps passing numbers and keeps its existing one-decimal formatting; its look
+does not change.
+
+Accessibility: the chain tab's SVG is `aria-hidden`, and a `role="status"`
+`aria-live="polite"` summary carries the frame in words. The preserved ILS tab keeps its
+existing `TourSVG` semantics (`role="img"`, `aria-label="TSP tour visualisation"`) and gets
+no live summary. At narrow widths: header, tabs, stage pills, depth toggle,
 callout, canvas, controls, chain strip, stats, legend in one column. Candidate rays never
 exceed the five candidates of one row. Follow `docs/web-design.md` (no gradients, no
 decorative motion, no inline `style=`), with the explainer's existing scoped palette.
