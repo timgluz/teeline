@@ -88,7 +88,12 @@ The design must include, beyond the generic sections:
    Explainers use their own scoped palette; follow `docs/web-design.md`.
 6. **Honesty rule.** Every length, delta, and count is computed from the fixture; the
    explainer never fabricates an improvement. If a branch is unreachable in the UI, cover it
-   in a unit test and say so.
+   in a unit test and say so. The final frame's payoff is the lesson's proof: compute it once,
+   render it from that value in every surface that reports it (statistics, comparison, live
+   summary), and derive each frame's depth, gain, and verdict from the trace instead of
+   hardcoding them. Name a test for each surface on the final frame of each mode. (The LK
+   explainer shipped a false "no move" in two surfaces because the fixes and tests went one
+   surface at a time; see `docs/web-explainers/lessons.md`.)
 7. **Registration checklist.** `EXPLAINER_META` / `EXPLAINER_IDS`, the static import and
    `id === ...` branch in `pages/algorithms/[id]/explainer/index.astro`, `EXPLAINER_SOLVERS`
    in `nav-data.ts`, `hasExplainer: true` on the algorithm page, the docs CTA, and the
@@ -104,7 +109,9 @@ Use the same shape as the SFC and EAX explainers:
 2. storyboard component (render, stages, controls, selections, statistics, a11y);
 3. registration and docs;
 4. Playwright coverage (route, docs CTA, index link, keyboard, narrow viewport, seeded
-   selection, the empty/unreachable branches);
+   selection, the empty/unreachable branches, the final-frame payoff in every surface that
+   reports it in each mode, and at least one teaching detail's rendered SVG endpoint plus the
+   copy that names its rule);
 5. integration gate (`npx tsc --noEmit`, `task web:test`, `task web:build`, the new
    Playwright spec, `markdownlint` on the docs page).
 
@@ -136,7 +143,9 @@ Do not change the Rust solver, WASM, API, CLI, or benchmarks.
 
 The build reviewer runs on GPT-6.3 Astra. It checks the implementation against the approved
 spec and this checklist, and runs the tests. Report a verdict and prioritized findings; do not
-edit files.
+edit files. On the final frame, check that every surface that reports the payoff agrees with
+the computed result, and that one drawn endpoint and its callout copy match the trace. Green
+frame-data tests are not enough for either check.
 
 ## Phase 6: cold learner review
 
@@ -167,9 +176,15 @@ next brainstormer or planner should do differently.
 ## Definition of done
 
 - [ ] The learning objective is stated and visible by the final stage.
-- [ ] The storyboard is ordered and each stage earns its place.
+- [ ] The final payoff is computed once, rendered from that value by every surface, and
+      asserted on the final frame of each mode.
+- [ ] The storyboard is ordered and each stage earns its place; any derived value it shows
+      carries the arithmetic that produced it.
 - [ ] The fixture is pinned, legible, and its invariants are asserted in Vitest.
-- [ ] Every statistic is computed from the fixture; no fabricated numbers.
+- [ ] Every statistic is computed from the fixture; no fabricated numbers, and no hardcoded
+      depth, gain, or verdict in a frame.
+- [ ] At least one drawn endpoint and the callout that names its rule are asserted in the
+      browser test, not only in the frame data.
 - [ ] The explainer is a visualization, not a second solver.
 - [ ] Keyboard, screen-reader summary, reduced motion, and narrow viewport are covered.
 - [ ] Registered in `EXPLAINER_META`, `EXPLAINER_IDS`, the explainer route, `nav-data.ts`,
