@@ -120,8 +120,9 @@ Rules:
 ## Phase 3b: independent evidence verification
 
 The `algorithm-evidence-verifier` reproduces the evidence before the vote. It runs after the
-prototyper and may run in parallel with the reviewer. The prototyper measures the candidate;
-the verifier checks that the recorded commands produce the recorded numbers.
+prototyper and before the reviewer, because the reviewer reads its report. The prototyper
+measures the candidate; the verifier checks that the recorded commands produce the recorded
+numbers.
 
 The verifier reads the evidence bundle's `INDEX.md` and `manifest.json`, checks hashes and the
 source commit, and reruns only the two or three rows that carry the decision, including a loss
@@ -240,9 +241,10 @@ workshop, not an OpenSpec change. It must contain:
 
 Only on `accept` does the work move to the software-development workshop:
 `openspec-propose` (proposal, spec delta, design, tasks) -> plan PR plus Gemini Carbon review ->
-`openspec-apply-change` -> build review -> `sd-publisher`. The implementation plan is the
-input; the OpenSpec artifacts are the output. A `decline` closes the issue and leaves the
-research note as the record. A `hold` records the unblock condition and stops.
+`openspec-apply-change` -> pre-merge benchmark preview and build review -> merge -> post-merge
+benchmark candidate and publish gate -> `sd-publisher`. The implementation plan is the input;
+the OpenSpec artifacts are the output. A `decline` closes the issue and leaves the research
+note as the record. A `hold` records the unblock condition and stops.
 
 After the solver ships, `sd-publisher` closes the outer loop: it appends the measured Tier A
 outcome and benchmark shard to the research note, sets the candidate row to `implemented`, and

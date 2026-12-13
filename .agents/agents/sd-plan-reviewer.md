@@ -23,10 +23,11 @@ requirements, and gates that would let a weak implementation pass.
 ## Process
 
 1. Read the OpenSpec change and the source plan it came from. Do not assume the planner's
-   summary is complete.
+   summary is complete. Read `docs/development-lessons.md` and check that relevant prior
+   outcomes shaped the plan.
 2. Run `openspec validate <change> --strict`. A failure is the first finding.
-3. Ensure the change is on a PR. Open one from the change branch if needed, and read the full
-   diff plus every artifact.
+3. Ensure the change is on a PR. If none exists, ask `sd-planner` to open it; do not push or
+   edit the branch yourself. Read the full diff plus every artifact.
 4. Check the plan against the request and repo constraints:
    - scope, non-goals, compatibility, and constitution fit;
    - design decisions grounded in current source rather than generic exploration;

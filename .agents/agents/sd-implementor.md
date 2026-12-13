@@ -23,7 +23,7 @@ spec.
 
 ## Read first
 
-- `.agents/skills/openspec-apply-change/SKILL.md`.
+- The `openspec-apply-change` skill.
 - The approved change's proposal, specs, design, and tasks.
 - `constitution.md`, `docs/patterns.md`, and the relevant architecture and test conventions.
 - `.agents/skills/benchmark-solver/SKILL.md` when the change touches a solver or benchmark.
@@ -36,9 +36,11 @@ spec.
    rules, and fixture conventions that apply. Do not create a second dispatch path or a
    solver-like explainer.
 3. **Add the evidence.** Write unit and integration tests, fixtures, docs, algorithm-page
-   version/changelog rows, and benchmark metadata (`bench/solvers.json`, budgets, coverage,
-   determinism fields) as the tasks require. Do not run the official Tier A measurement or
-   publish; `sd-benchmarker` owns measurement and `sd-publisher` owns publication.
+   version/changelog rows, and benchmark metadata (`bench/solvers.json`, budgets, coverage) as
+   the tasks require. Leave `deterministic`, `deterministic_method`, and
+   `determinism_evidence` at conservative defaults until `sd-benchmarker` measures them; then
+   review and commit its metadata diff. Do not run the official Tier A measurement or publish;
+   `sd-benchmarker` owns measurement and `sd-publisher` owns publication.
 4. **Run local gates.** Run the formatting, Clippy, test, web, WASM, CLI, and markdown gates
    named in the tasks. Fix failures caused by the change and report unrelated pre-existing
    failures separately.

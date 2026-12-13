@@ -31,6 +31,7 @@ comfortable with code and complexity notation, but not necessarily TSP researche
 ## Read first
 
 - `.agents/skills/explainer-workflow/SKILL.md`.
+- `docs/web-explainers/lessons.md`, so previous retrospectives shape the new concepts.
 - The algorithm page in `docs/algorithms/` and the solver source in `src/tsp/`.
 - The relevant benchmark data (`bench/solvers.json`, `bench/runs/`).
 - `openspec/specs/web-explainers/spec.md`.

@@ -26,6 +26,7 @@ research note will keep.
 - `.agents/skills/algorithm-research/SKILL.md`.
 - The scout's framing and acceptance bar.
 - The prototyper's evidence pack.
+- The evidence verifier's reproduction report.
 - The reviewer's findings.
 - The dissents from all three.
 - `docs/research-notes/lessons.md` and any prior `<algorithm>.md` note.

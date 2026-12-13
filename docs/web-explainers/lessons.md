@@ -1,8 +1,9 @@
 # Explainer lessons
 
 Durable lessons from explainer retrospectives. A lesson belongs here when it should change how
-the next explainer is brainstormed, planned, built, or reviewed. One-off defects stay in their
-PR; repeated or expensive failure modes become lessons.
+the next explainer is brainstormed, planned, built, or reviewed. `explainer-brainstormer` and
+`explainer-planner` read this file before starting. One-off defects stay in their PR; repeated
+or expensive failure modes become lessons.
 
 ## When to add one
 

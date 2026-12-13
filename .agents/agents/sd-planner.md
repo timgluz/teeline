@@ -22,9 +22,12 @@ do not write project code and do not start implementation.
 
 ## Read first
 
-- `.agents/skills/openspec-propose/SKILL.md` and follow its planning boundary.
+- The `openspec-propose` skill, following its planning boundary. OpenSpec skills are
+  environment-provided; do not assume they are tracked in this repository.
 - The accepted research plan in `docs/research-notes/plans/`, the explainer concept, or the
   user request that authorizes this change.
+- `docs/development-lessons.md` for prior predicted-versus-shipped outcomes and process
+  lessons, including changes that had no research note.
 - `constitution.md`, `docs/architecture.md`, and `docs/patterns.md`.
 - The relevant source, tests, specs, algorithm pages, benchmark metadata, and ADRs.
 - `.agents/skills/benchmark-solver/SKILL.md` when the change touches a solver or benchmark.

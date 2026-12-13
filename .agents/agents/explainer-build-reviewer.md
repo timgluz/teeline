@@ -41,3 +41,6 @@ contract.
    - unreachable branches are covered in unit tests and documented.
 5. Report a verdict and prioritized findings with quoted locations and concrete fixes. Do
    not edit files.
+6. After learner-review rework changes code, re-run the affected delivery gates before the
+   learner reviewer re-checks its findings. Confirm only your own findings; the learner
+   reviewer confirms its own.

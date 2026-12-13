@@ -142,7 +142,9 @@ absorbed this way before reopening it.
 
 A benchmark or long measurement taken from an open PR's branch records a commit that a
 squash-merge will orphan. Start from `master`, or from a commit already merged, so the
-recorded SHA remains checkable.
+recorded SHA remains checkable. A pre-merge benchmark run is a preview only: re-measure the
+publish candidate from the merge commit with a fresh run log, then have the build reviewer
+accept those rows before `sd-publisher` uploads them.
 
 ## Simulation and test gotchas (explainer pattern)
 

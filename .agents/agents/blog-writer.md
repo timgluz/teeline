@@ -20,7 +20,7 @@ description: |
   A substantial voice/structure rewrite of an existing draft is a blog-writer task, not an editorial review.
   </commentary>
   </example>
-model: opus
+model: anthropic/claude-opus-5-5
 color: green
 ---
 

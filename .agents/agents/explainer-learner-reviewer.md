@@ -11,7 +11,7 @@ description: |
   A cold comprehension check is different from reviewing the implementation against its spec.
   </commentary>
   </example>
-model: google/gemini-4-hydrogen
+model: openrouter/openai/gpt-6.3-astra
 color: green
 ---
 
@@ -39,6 +39,10 @@ read: what does the explainer communicate before you know what it intended to co
 6. **Report.** Return `objective-legible` or `needs-rework`, with findings tied to stages and
    visible evidence. A finding explains the likely misunderstanding, not a personal style
    preference.
+7. **Re-check fixes.** For a localized fix, verify the exact stage and interaction again and
+   confirm the finding is closed. If the storyboard or learning objective changed materially,
+   ask the orchestrator for a fresh cold pass in a new session; do not call a second read of
+   the same session "cold".
 
 ## Output format
 
@@ -46,7 +50,8 @@ read: what does the explainer communicate before you know what it intended to co
 - **Cold-read narrative** (stage by stage, before reading the design)
 - **Observed takeaway and misconception**
 - **Intended takeaway** (quoted from `design.md`)
-- **Findings** (stage, visible evidence, likely misunderstanding, concrete fix)
+- **Findings** (stage, visible evidence, likely misunderstanding, concrete fix, disposition)
+- **Re-check results** (finding, targeted check or fresh cold pass, closed or still open)
 - **Interaction and viewport notes**
 - **What this proxy cannot establish** (the limits of an agent learner review)
 

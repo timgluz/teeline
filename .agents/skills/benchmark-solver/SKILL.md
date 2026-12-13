@@ -19,19 +19,24 @@ live tree and uploads the result. Each published shard carries its own `measurem
 
 ## Workshop phases: Check and Act
 
-This skill is one capability used at two points in the software-development workshop:
+This skill is one capability used at three points in the software-development workshop:
 
-- **Check, `sd-benchmarker`:** run Preconditions, the Comparability guard, Run, and Verify the
-  rows. Add the determinism evidence and compare the measured rows with the approved
-  acceptance bar. Return `bar-met`, `bar-missed`, `not-comparable`, or `blocked` with the
-  evidence table. Do not publish or upload anything.
-- **Act, `sd-publisher`:** after merge and after the build reviewer has accepted the evidence,
-  run Publish and Verify live. Reconcile the measurement commit with the merged commit first,
-  then archive the change and record the predicted-versus-shipped outcome.
+- **Pre-merge Check, `sd-benchmarker`:** run Preconditions, the Comparability guard, Run, and
+  Verify the rows on the committed PR branch. Compare the preview with the acceptance bar and
+  finalize the determinism fields in `bench/solvers.json`. Return `bar-met`, `bar-missed`,
+  `not-comparable`, or `blocked`. The preview informs the merge gate; it is not publishable
+  because squash-merge orphans its commit.
+- **Post-merge Check, `sd-benchmarker`:** from clean `master`, measure the publish candidate
+  with a fresh run log, or `--force` for this solver when replacing its shard is intended. A
+  plain resumable rerun keeps the old cells and measures nothing. Every row must carry the
+  merge commit. Hand the table and the preview diff to `sd-build-reviewer`.
+- **Act, `sd-publisher`:** after `sd-build-reviewer` returns `publish-approved` and the user
+  confirms the upload, run Publish and Verify live on the exact reviewed row set, then archive
+  the change and record the outcome in a PR.
 
-The benchmarker produces evidence; `sd-build-reviewer` judges it. Publication is never the
-benchmarker's decision, and a failed comparability guard is a Check finding rather than an Act
-surprise.
+The benchmarker produces evidence; `sd-build-reviewer` judges it at both gates. Publication is
+never the benchmarker's decision, and a failed comparability guard is a Check finding rather
+than an Act surprise.
 
 ## Preconditions
 
@@ -53,6 +58,15 @@ are **not** re-measuring:
 jq -r '.measurement.git_commit' bench/runs/tier-a.jsonl | sort | uniq -c
 ```
 
+`bench/runs/tier-a.jsonl` is git-ignored, so a fresh checkout has no baseline. In that case,
+read the published `measurement.git_commit` values from the live `index.json` or the shard
+files under `https://static.tspsolver.com/bench/v2/` and use those as the baseline:
+
+```bash
+curl -s https://static.tspsolver.com/bench/v2/index.json | jq '.solvers'
+curl -s https://static.tspsolver.com/bench/v2/algorithms/<id>.json | jq '.measurement'
+```
+
 Then check the shared files since that commit:
 
 ```bash
@@ -64,11 +78,13 @@ git diff --name-only <baseline>..HEAD -- \
 - **No output** → proceed; the new rows are comparable with the existing tree.
 - **Any output** → **refuse to publish** and recommend a full sweep
   (`scripts/bench-matrix.sh bench/matrix/tier-a.toml`) instead. Publishing one solver on newer
-  shared code would rank incomparable numbers together under one tier. If a one-off mixed tree is
-  genuinely intended (for example, adding a solver that did not exist at the baseline), say so
-  explicitly in the PR or issue and record the version mix; do not let the guard pass silently.
+  shared code would rank incomparable numbers together under one tier.
+- **The new-solver or deliberate-mix exception** requires an explicit request from
+  `sd-benchmarker` and approval from `sd-build-reviewer` on the PR, naming the version mix and
+  the reason. `sd-publisher` refuses to upload without that recorded approval; the benchmarker
+  cannot grant its own exception.
 - Multiple baseline commits in the count → the tree is already mixed. Reconcile it (a full sweep)
-  before adding more, or state the mix explicitly.
+  before adding more, or obtain the same explicit exception.
 
 ## Run
 
@@ -95,8 +111,9 @@ not failures — publish them as measured and do not weaken the budget to hide t
 
 ## Publish (Act)
 
-`sd-publisher` runs this section after merge. A **full-suite release** publishes everything and
-refreshes the problem leaderboards. A
+`sd-publisher` runs this section only after the post-merge `publish-approved` verdict. It first
+shows the user the exact non-dry-run command and waits for confirmation. A **full-suite release**
+publishes everything and refreshes the problem leaderboards. A
 **single-solver upload** (`--solver <id>`) publishes one solver's shard + `index.json` between
 releases and leaves the leaderboards untouched:
 
@@ -155,6 +172,9 @@ needed. The algorithm page's `#benchmarks` section and the dropdown should now s
 
 ## Guardrails
 
+- `sd-benchmarker` stops after measurement and verification. It never invokes the publisher.
+  `sd-publisher` never runs `bench-matrix.sh`; it uploads only the post-merge rows accepted at
+  the publish gate.
 - `bench/runs/*.jsonl` is git-ignored: never try to commit the run log. The published tree is the
   deliverable; the shard's `measurement` block is its provenance.
 - Do not use `--first-publish` to bypass the previous-tree merge; it replaces the live manifest

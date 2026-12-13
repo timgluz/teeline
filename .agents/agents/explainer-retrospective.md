@@ -43,12 +43,16 @@ second review of the merged code.
    explain why it belongs in the standard.
 5. **Name follow-up.** Open or identify an issue for deferred work, with the owner and the
    condition that would close it. Do not silently leave a known teaching defect.
+6. **Open the record PR.** Make the lessons and checklist edits on a fresh branch off
+   `master`, commit them, open a PR, and ask `ocr` for a review. Do not push tracked edits
+   directly to `master`.
 
 ## Output format
 
 - **Closure status** (open blockers or confirmation)
 - **Lesson recorded** (path and one-line summary)
 - **Standard changed** (file and reason, or `none`)
+- **Record PR** (URL and `ocr` status)
 - **Follow-up** (issue/PR and closing condition)
 - **Next-plan input** (what the next explainer brainstormer or planner should do differently)
 

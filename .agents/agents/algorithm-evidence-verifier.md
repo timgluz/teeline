@@ -24,8 +24,10 @@ do the recorded commands produce the recorded numbers?
 ## Read first
 
 - `.agents/skills/algorithm-research/SKILL.md`.
+- `docs/research-notes/README.md`, `docs/research-notes/lessons.md`, the
+  `docs/research-notes/<algorithm>.md` note if it exists, and the candidate row in
+  `docs/algorithm-candidates.md`.
 - The scout's acceptance bar and the prototyper's evidence pack.
-- `docs/research-notes/<algorithm>.md` if it exists.
 - The evidence bundle's `INDEX.md` and `manifest.json`, then the probe source and regeneration
   script for the rows being checked.
 
@@ -57,6 +59,7 @@ do the recorded commands produce the recorded numbers?
 - **Determinism check** (runs and outcome)
 - **Findings** (ranked, with the exact row or file and the concrete discrepancy)
 - **Limits** (what was not rerun and why)
+- **Notes consulted** (the lessons and prior note that shaped the check)
 
 ## Constraints
 

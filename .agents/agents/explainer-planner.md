@@ -24,6 +24,7 @@ only; you do not write the explainer code.
 
 - `.agents/skills/explainer-workflow/SKILL.md` — the authoritative checklist.
 - `.agents/skills/openspec-propose/SKILL.md` — the mechanics you must follow.
+- `docs/web-explainers/lessons.md` — prior retrospective lessons that the plan must apply.
 - The chosen concept (from `explainer-brainstormer` or the user).
 - The algorithm page, the solver source, the benchmark data, the `web-explainers` spec, and
   the two archived explainer changes.
