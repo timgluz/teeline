@@ -24,7 +24,7 @@
 
 ## 5. Integration verification
 
-- [ ] 5.1 Run `task agents:check`, `task agents:test`, `markdownlint` on the touched Markdown, and `openspec validate "add-blog-researcher" --strict`. Verify all pass after #914 is archived.
+- [x] 5.1 Run `task agents:check`, `task agents:test`, `markdownlint` on the touched Markdown, and `openspec validate "add-blog-researcher" --strict`. Verify all pass after #914 is archived.
 - [ ] 5.2 Run the blog flow on a repository-native POPMUSIC benchmark angle and an external literature or history angle. Verify the researcher is skipped for the first and runs for the second; the writer stays web-free; the editor verifies the external claims against the ledger; the ledger is in the PR body. Discard the dry-run drafts or keep them on a scratch branch, and record the sample ledger in the PR.
 - [x] 5.3 Confirm the change touches no solver, CLI, API, WASM, web, benchmark, or dependency files. Verify with `git diff --name-only master...HEAD`.
 
