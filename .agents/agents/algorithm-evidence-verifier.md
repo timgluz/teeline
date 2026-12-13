@@ -11,7 +11,7 @@ description: |
   Independent reproduction of the evidence is separate from reviewing its meaning.
   </commentary>
   </example>
-model: openrouter/openai/gpt-6.3-astra
+model: openrouter/openai/gpt-6.2-sol
 color: yellow
 summary: "Reproduces the decisive evidence rows and reports provenance and determinism discrepancies."
 permissions:

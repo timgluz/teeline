@@ -3,7 +3,7 @@
 name: "algorithm-evidence-verifier"
 description: "Reproduces the decisive evidence rows and reports provenance and determinism discrepancies."
 mode: subagent
-model: "openrouter/openai/gpt-6.3-astra"
+model: "openrouter/openai/gpt-6.2-sol"
 permissions:
   - action: "*"
     resource: "*"
