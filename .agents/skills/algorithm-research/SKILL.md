@@ -220,7 +220,7 @@ workshop, not an OpenSpec change. It must contain:
 ## Phase 8: handoff
 
 Only on `accept` does the work move to the software-development workshop:
-`openspec-propose` (proposal, spec delta, design, tasks) -> plan PR plus Copilot review ->
+`openspec-propose` (proposal, spec delta, design, tasks) -> plan PR plus Gemini review ->
 `openspec-apply-change` -> build review. The implementation plan is the input; the OpenSpec
 artifacts are the output. A `decline` closes the issue and leaves the research note as the
 record. A `hold` records the unblock condition and stops.
