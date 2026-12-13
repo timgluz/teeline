@@ -86,6 +86,10 @@ control.
 - **No self-verification.** The role that produces evidence does not judge it. The evidence
   verifier reproduces; the reviewer judges. The benchmarker measures; the build reviewer
   judges.
+- **Crash findings are visible and tracked.** A panic, crash, abort, data-loss, or
+  memory-safety finding is never a quiet low-severity note. Report it prominently. If it is
+  pre-existing or outside the current change, open or request a GitHub issue with the exact
+  reproduction before the review closes.
 - **Finding closure.** Every Check finding gets a disposition: `fixed`, `accepted-risk`, or
   `out-of-scope`, with a reason. The reviewer that raised a finding confirms its own blocking
   findings are closed. The build reviewer coordinates the delivery gate but cannot close
