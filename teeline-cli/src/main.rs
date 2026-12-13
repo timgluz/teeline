@@ -268,7 +268,7 @@ fn tuning_args() -> Vec<Arg> {
     vec![
         Arg::new("epochs")
             .long("epochs")
-            .help("maximum iterations before stopping, 0 is forever")
+            .help("maximum iterations before stopping, 0 is forever (rejected by ruin_recreate)")
             .required(false),
         Arg::new("stagnation_epochs")
             .long("stagnation_epochs")
@@ -290,7 +290,7 @@ fn tuning_args() -> Vec<Arg> {
         Arg::new("platoo_epochs")
             .long("plateau_epochs")
             .alias("platoo_epochs")
-            .help("steps without improvement before stopping (0 disables); ignored by vns")
+            .help("steps without improvement before stopping (0 disables); ignored by vns and ruin_recreate")
             .required(false),
         Arg::new("n_nearest")
             .long("n_nearest")
