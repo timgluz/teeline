@@ -35,6 +35,39 @@ it after five activations: keep it only if at least two activations produced a c
 actionable finding with a reproduction and the false-positive rate stayed low. Otherwise
 replace the model or retire the role. Fable is not a routine reviewer.
 
+## Runtime
+
+`.agents/agents/` is the source for every workshop agent. OpenCode reads the generated view in
+`.opencode/agents/`; run `task agents:sync` after editing a source agent. `task agents:check`
+fails when the generated view is stale, missing, extra, or ignored by git. The generated files
+carry a header and are not edited by hand.
+
+Every workshop agent is a subagent. The main session orchestrates and the agents cannot launch
+other subagents. Each source frontmatter carries a `summary` and role-specific `permissions`.
+The generator composes the runtime list from the shared baseline, the source role rules, and the
+shared hard-deny block.
+
+The baseline is a `* *` deny with explicit read, discovery, and question re-allows plus `shell *
+ask`. `edit`, `skill`, `subagent`, every MCP tool, and `execute` stay denied. The role layer is
+the source allows followed by its role-specific denies. The shared hard-deny block covers
+publish, deploy, `wrangler`, `fly`, `cf *`, `gh pr merge`, and pushes to `master`.
+
+Web search and fetch are role allows for the research agents (`algorithm-scout`,
+`algorithm-prototyper`, `algorithm-reviewer`, and `algorithm-education-reviewer`).
+`external_directory` is a role allow only for the scratch roles (`algorithm-prototyper`,
+`algorithm-evidence-verifier`, `explainer-plan-reviewer`, and `sd-plan-reviewer`). The blog
+writer has no web search; it validates with the exact `npx prettier`, `npx tsc`, `npx vitest`,
+and `npm run build:check` commands.
+
+The browser MCP tools are available to the learner and build reviewers. All other MCP tools are
+denied; GitHub is accessed through the `gh` CLI. Code-exploring roles get the read-only
+`graphify query`, `path`, and `explain` commands; `graphify update` stays with the implementors.
+
+The workshops run locally. The change adds no runners, webhooks, automations, or cloud workers;
+the agents workflow is a static check and the tests. OpenCode permissions are guardrails, not a
+sandbox: shell can still write files, so the prompt and the diff review remain the final
+control.
+
 ## PDCA rules shared by the workshops
 
 - **No self-verification.** The role that produces evidence does not judge it. The evidence

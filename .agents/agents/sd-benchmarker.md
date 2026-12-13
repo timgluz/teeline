@@ -13,6 +13,41 @@ description: |
   </example>
 model: deepseek/deepseek-flash
 color: yellow
+summary: "Measures the solver or benchmark evidence and reports the acceptance-bar comparison."
+permissions:
+  - action: "edit"
+    resource: "bench/solvers.json"
+    effect: "allow"
+  - action: "shell"
+    resource: "cargo *"
+    effect: "allow"
+  - action: "shell"
+    resource: "task bench:*"
+    effect: "allow"
+  - action: "shell"
+    resource: "scripts/bench-matrix.sh *"
+    effect: "allow"
+  - action: "shell"
+    resource: "curl *"
+    effect: "allow"
+  - action: "shell"
+    resource: "jq *"
+    effect: "allow"
+  - action: "shell"
+    resource: "python3 *"
+    effect: "allow"
+  - action: "shell"
+    resource: "git *"
+    effect: "allow"
+  - action: "skill"
+    resource: "benchmark-solver"
+    effect: "allow"
+  - action: "shell"
+    resource: "*publish-benchmarks*"
+    effect: "deny"
+  - action: "shell"
+    resource: "*publish-minimaps*"
+    effect: "deny"
 ---
 
 # Software-Development Benchmarker

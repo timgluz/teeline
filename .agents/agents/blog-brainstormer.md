@@ -22,6 +22,41 @@ description: |
   </example>
 model: google/gemini-4-hydrogen
 color: magenta
+summary: "Generates and ranks distinct blog post angles from the repository's work."
+permissions:
+  - action: "shell"
+    resource: "git diff *"
+    effect: "allow"
+  - action: "shell"
+    resource: "git log *"
+    effect: "allow"
+  - action: "shell"
+    resource: "git status *"
+    effect: "allow"
+  - action: "shell"
+    resource: "git show *"
+    effect: "allow"
+  - action: "shell"
+    resource: "git rev-parse *"
+    effect: "allow"
+  - action: "shell"
+    resource: "git ls-files *"
+    effect: "allow"
+  - action: "shell"
+    resource: "git branch *"
+    effect: "allow"
+  - action: "shell"
+    resource: "graphify query *"
+    effect: "allow"
+  - action: "shell"
+    resource: "graphify path *"
+    effect: "allow"
+  - action: "shell"
+    resource: "graphify explain *"
+    effect: "allow"
+  - action: "shell"
+    resource: "graphify update *"
+    effect: "deny"
 ---
 
 # Blog Brainstormer
