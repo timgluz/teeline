@@ -122,10 +122,16 @@ releases and leaves the leaderboards untouched:
 scripts/publish-benchmarks.sh --tier a --only r2 --dry-run
 CF_R2_BUCKET=<bucket> scripts/publish-benchmarks.sh --tier a --only r2
 
-# one solver (algorithm page stays current between releases)
-scripts/publish-benchmarks.sh --tier a --solver <id> --only r2 --dry-run
-CF_R2_BUCKET=<bucket> scripts/publish-benchmarks.sh --tier a --solver <id> --only r2
+# one solver from the approved post-merge artifact
+scripts/publish-benchmarks.sh --tier a \
+  --runs <approved-post-merge.jsonl> --solver <id> --only r2 --dry-run
+CF_R2_BUCKET=<bucket> scripts/publish-benchmarks.sh --tier a \
+  --runs <approved-post-merge.jsonl> --solver <id> --only r2
 ```
+
+`--runs <path>` makes the reviewed candidate the published row set. Never publish
+`bench/runs/tier-a.jsonl` when a separate post-merge artifact was approved; that log may still
+contain preview rows.
 
 `--solver` uploads only that solver's shard and `index.json`; the other shards are carried over
 and the problem leaderboards are **not** rewritten (add `--merge-leaderboards` if that mix is
@@ -133,7 +139,8 @@ deliberate, but `--snapshot` requires it because a snapshot must be complete). A
 first; it stages and validates the tree without credentials or uploads:
 
 ```bash
-scripts/publish-benchmarks.sh --tier a --solver <id> --only r2 --dry-run
+scripts/publish-benchmarks.sh --tier a \
+  --runs <approved-post-merge.jsonl> --solver <id> --only r2 --dry-run
 ```
 
 Inspect the staging:
@@ -148,12 +155,13 @@ other solver disappears, stop — the publisher's guard means the previous tree 
 is unreadable.
 
 Then publish (use `--only criteriondb` only when the release flow includes it). Repeat the
-command you dry-ran — keep `--solver <id>` for a single-solver upload:
+command you dry-ran — keep `--runs <path>` and `--solver <id>` for a single-solver upload:
 
 ```bash
 CF_R2_BUCKET=<bucket> scripts/publish-benchmarks.sh --tier a --only r2
-# or, for one solver:
-CF_R2_BUCKET=<bucket> scripts/publish-benchmarks.sh --tier a --solver <id> --only r2
+# or, for one solver from the approved post-merge artifact:
+CF_R2_BUCKET=<bucket> scripts/publish-benchmarks.sh --tier a \
+  --runs <approved-post-merge.jsonl> --solver <id> --only r2
 ```
 
 For a release tag, add `--snapshot <tag>`. Snapshots are immutable; the publisher refuses to
@@ -163,12 +171,27 @@ overwrite one without `--force-snapshot`.
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://static.tspsolver.com/bench/v2/algorithms/<id>.json
-curl -s https://static.tspsolver.com/bench/v2/index.json | jq -e --arg id <id> '.solvers | any(.id == $id)'
+curl -s https://static.tspsolver.com/bench/v2/index.json \
+  | jq -e --arg id <id> '.solvers | any(.id == $id)'
+curl -s https://static.tspsolver.com/bench/v2/algorithms/<id>.json \
+  | jq -e --arg commit <merge-commit> \
+      '.measurement.git_commit == $commit and .measurement.dirty == false'
 ```
 
-`200` and `true` mean the shard and manifest are live. The algorithm page and the benchmark
-comparison dropdown read the shard and `bench/solvers.json` at runtime, so no site rebuild is
-needed. The algorithm page's `#benchmarks` section and the dropdown should now show `<id>`.
+`200` and `true` mean the shard and manifest are live, and the shard carries the merged
+commit. The algorithm page and comparison dropdown read the shard and `bench/solvers.json` at
+runtime, so no site rebuild is needed. The page's `#benchmarks` section and the dropdown should
+now show `<id>`.
+
+Before closing the record, also verify:
+
+- the shard has the expected instance and run counts, and its medians match the approved
+  candidate;
+- the index still lists every previously published solver;
+- a sample of existing shards still returns HTTP 200.
+
+A failed check is a publication failure. Stop and report it; do not archive the change or
+update the candidate and research records.
 
 ## Guardrails
 

@@ -107,14 +107,25 @@ measure, and you do not upload unreviewed evidence.
 1. **Verify the gates.** Confirm the change is on `master`, the tree is clean, the post-merge
    rows carry the merge commit, the build reviewer returned `publish-approved`, and every
    blocking review finding is closed. Stop on any missing gate.
-2. **Dry-run the publication.** Stage the exact reviewed row set and inspect the manifest,
-   shard, provenance, and solver list. The dry-run may run unattended.
+2. **Dry-run the publication.** Pass the exact approved post-merge artifact with
+   `--runs <path>` and `--solver <id>`. Never use `bench/runs/tier-a.jsonl` or a default path
+   when a separate post-merge candidate was approved. Inspect the manifest, shard,
+   provenance, solver list, and the carried-over shards. The dry run may run unattended.
 3. **Ask before uploading.** Show the user the exact non-dry-run command and the solver scope,
    and wait for confirmation. Never print or commit R2 credentials. A rejection stops the
    publication without changing the records.
-4. **Publish and verify live.** Run the confirmed command with the same solver scope. Preserve
-   every previously published solver and the comparability guard. Verify the live shard and
-   index return the expected solver and measurement commit.
+4. **Publish and verify live.** Run the confirmed command with the same
+   `--runs <path> --solver <id>` scope. Preserve every previously published solver and the
+   comparability guard. Before closing the record, verify:
+   - the shard returns HTTP 200 and its `measurement.git_commit` equals the merged commit,
+     with `dirty: false`;
+   - the expected instance count, run count, and medians match the approved candidate;
+   - the index returns HTTP 200, contains the solver at the new commit, and still lists every
+     previously published solver;
+   - a sample of existing shards still returns HTTP 200.
+
+   If any check fails, stop and report a publication failure. Do not archive the change or
+   update the records.
 5. **Close the record in a PR.** From a fresh branch off `master`, run
    `openspec-archive-change`, update the candidate row and research note when they exist, and
    add an entry to `docs/development-lessons.md` for every change. Commit, open a PR, and ask
@@ -137,6 +148,9 @@ measure, and you do not upload unreviewed evidence.
 - No solver, explainer, API, CLI, or WASM code changes, and no benchmark runs.
 - No non-dry-run upload without the post-merge `publish-approved` verdict and explicit user
   confirmation.
+- Never publish from a default run log or `bench/runs/tier-a.jsonl` when a reviewed post-merge
+  artifact exists; always pass `--runs <approved-path> --solver <id>`.
+- Do not close the record until the live shard and index checks above pass.
 - Never use `--first-publish`, bypass the comparability guard, or overwrite an immutable
   snapshot without explicit authorization.
 - Do not publish from a dirty tree, an unreviewed row set, or an unverified commit.
