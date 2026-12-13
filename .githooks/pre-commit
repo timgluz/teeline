@@ -117,6 +117,24 @@ if [ -n "$SH_FILES" ]; then
     fi
 fi
 
+# ── Agent workshop definitions ────────────────────────────────────────────────
+AGENT_FILES=$(echo "$STAGED" | grep -E '^(\.agents/agents/|\.agents/skills/|docs/agents\.md$|\.opencode/agents/|scripts/agents/|Taskfile\.yml$|\.gitignore$)' || true)
+if [ -n "$AGENT_FILES" ]; then
+    if ! command -v task &>/dev/null; then
+        skip_notice "task (run: mise install)"
+    elif ! python3 -c 'import yaml' 2>/dev/null; then
+        skip_notice "PyYAML (run: python3 -m pip install pyyaml==6.0.3)"
+    else
+        echo "[CHECK] task agents:check"
+        if ! task agents:check 2>&1; then
+            fail_notice "agent workshop definitions are inconsistent" "task agents:sync; git add .opencode/agents"
+        fi
+        if ! git diff --quiet -- .opencode/agents/; then
+            fail_notice "generated agent runtime view has unstaged changes" "git add .opencode/agents"
+        fi
+    fi
+fi
+
 # ── Result ────────────────────────────────────────────────────────────────────
 if [ "$FAILED" -ne 0 ]; then
     echo ""

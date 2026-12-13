@@ -1,0 +1,54 @@
+name: agents
+
+"on":
+  push:
+    branches: [master]
+    paths:
+      - '.agents/agents/**'
+      - '.agents/skills/**'
+      - '.opencode/agents/**'
+      - 'docs/agents.md'
+      - 'scripts/agents/**'
+      - 'Taskfile.yml'
+      - '.gitignore'
+      - '.github/workflows/agents.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - '.agents/agents/**'
+      - '.agents/skills/**'
+      - '.opencode/agents/**'
+      - 'docs/agents.md'
+      - 'scripts/agents/**'
+      - 'Taskfile.yml'
+      - '.gitignore'
+      - '.github/workflows/agents.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agents-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5.5.0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install PyYAML
+        run: python3 -m pip install pyyaml==6.0.3
+
+      - name: Check agent workshop definitions
+        run: task agents:check
+
+      - name: Run agent workshop tool tests
+        run: task agents:test

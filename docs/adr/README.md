@@ -26,6 +26,7 @@ principles every decision must respect; an ADR must not contradict it.
 | [013](013-city-id-position.md) | Position boundary; defer the `CityId` newtype | Proposed |
 | [014](014-tabu-wall-clock-budget.md) | Wall-clock budget for the tabu search | Accepted |
 | [015](015-relaxation-family.md) | Relaxation solver family and its acceptance bar | Accepted |
+| [016](016-agent-workshop-runtime.md) | Local OpenCode workshop runtime | Proposed |
 
 ## Adding an ADR
 

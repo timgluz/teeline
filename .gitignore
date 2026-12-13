@@ -23,6 +23,11 @@ node_modules/
 .worktrees/
 .claude/projects/
 
+# OpenCode runtime: track the generated agent view, keep local plugins ignored.
+!/.opencode/
+/.opencode/*
+!/.opencode/agents/
+
 # benchmark output (raw TSV); baseline snapshots are force-added as needed
 bench/solvers-*.tsv
 # Raw benchmark sweeps (scripts/bench-matrix.sh) and the JSON staging directory

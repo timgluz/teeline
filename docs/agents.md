@@ -35,6 +35,31 @@ it after five activations: keep it only if at least two activations produced a c
 actionable finding with a reproduction and the false-positive rate stayed low. Otherwise
 replace the model or retire the role. Fable is not a routine reviewer.
 
+## Runtime
+
+`.agents/agents/` is the source for every workshop agent. OpenCode reads the generated view in
+`.opencode/agents/`; run `task agents:sync` after editing a source agent. `task agents:check`
+fails when the generated view is stale, missing, extra, or ignored by git. The generated files
+carry a header and are not edited by hand.
+
+Every workshop agent is a subagent. The main session orchestrates and the agents cannot launch
+other subagents. Each source frontmatter carries a `summary` for selection and an ordered
+`permissions` list with three layers: a `* *` deny baseline with explicit read, discovery, web,
+question, and external-directory re-allows plus `shell * ask`; the role's allows and
+role-specific denies; and a shared hard-deny block last. The block covers publish, deploy,
+`wrangler`, `fly`, `cf *`, `gh pr merge`, `master` pushes, GitHub MCP write patterns, and the
+`execute` Code Mode action.
+
+The browser MCP tools are available to the learner and build reviewers. Code-exploring roles
+get the read-only `graphify query`, `path`, and `explain` commands; `graphify update` stays
+with the implementors. Reviewers that need GitHub reads get the read-only GitHub MCP patterns;
+GitHub writes and `execute` are denied to every workshop agent.
+
+The workshops run locally. The change adds no runners, webhooks, automations, or cloud workers;
+the agents workflow is a static check and the tests. OpenCode permissions are guardrails, not a
+sandbox: shell can still write files, so the prompt and the diff review remain the final
+control.
+
 ## PDCA rules shared by the workshops
 
 - **No self-verification.** The role that produces evidence does not judge it. The evidence
