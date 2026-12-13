@@ -41,7 +41,8 @@ and because it clears the `or_opt` and `popmusic` floor without a final 2-opt pa
 ### Why a string, why simulated annealing
 
 The two null controls from the research (recorded in
-[`docs/research-notes/sisr-tsp.md`](../research-notes/sisr-tsp.md)) show what each piece does.
+[`docs/research-notes/sisr-tsp.md`](https://github.com/timgluz/teeline/blob/master/docs/research-notes/sisr-tsp.md))
+show what each piece does.
 Removing the same number of cities uniformly at random (`B1-rand`) instead of as one contiguous
 string lost on all four core instances, and accepting greedily (`B1-greedy`) instead of under the
 annealing schedule lost on all four too. The contiguous string opens one localized gap whose
@@ -61,7 +62,8 @@ four core instances, five seeds each at 300,000 iterations, measured these media
 | dsj1000 | 20,006,674 | 20,247,142 |
 
 Zero blink wins three of four medians and ties the fourth, so the default stays 0.01 in this
-release and a follow-up tracks removing the blink as a separate behaviour change.
+release and [issue #925](https://github.com/timgluz/teeline/issues/925) tracks removing the blink
+as a separate behaviour change.
 
 ## Options
 
@@ -130,12 +132,13 @@ with the seeded evidence recorded.
 
 - Schrimpf, G., Schneider, J., Stamm-Wilbrandt, H. & Dueck, G. (2000). "Record breaking
   optimization results using the ruin and recreate principle", *Journal of Computational
-  Physics*, 159(2), 139-171.
+  Physics*, 159(2), 139-171. <https://doi.org/10.1006/jcph.1999.6413>
 - Ruiz, R. & Stützle, T. (2007). "A simple and effective iterated greedy algorithm for the
   permutation flowshop scheduling problem", *European Journal of Operational Research*, 177(3),
-  2033-2049.
+  2033-2049. <https://doi.org/10.1016/j.ejor.2005.12.009>
 - Christiaens, J. & Vanden Berghe, G. (2020). "Slack induction by string removals for vehicle
   routing problems", *Transportation Science*, 54(2), 417-433.
+  <https://doi.org/10.1287/trsc.2019.0914>
 
 ## Changelog
 
