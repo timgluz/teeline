@@ -39,3 +39,13 @@ record PR.
   not a reason to archive or update the records.
 - **Escaped findings:** none after merge; the preview-to-post-merge deltas were within the run-to-run spread, and the live shard matches the approved rows.
 - **Links:** PR [#927](https://github.com/timgluz/teeline/pull/927), merge `ff274060`, issue [#925](https://github.com/timgluz/teeline/issues/925), shard [ruin_recreate](https://static.tspsolver.com/bench/v2/algorithms/ruin_recreate.json), research [sisr-tsp.md](research-notes/sisr-tsp.md), plan [plans/sisr-tsp.md](research-notes/plans/sisr-tsp.md).
+
+### 2026-12-13: `or_opt` Tier A rebaseline to the candidate-list default
+
+- **Change:** `or_opt` Tier A rebaseline, issue [#935](https://github.com/timgluz/teeline/issues/935), measured from clean master `823688ed`.
+- **Predicted:** replace the stale full-scan `or_opt` shard (measured at `fe89b6a9`) with the current candidate-list default, accepting a small cost increase for a large wall-time reduction while preserving the other 27 shards and the leaderboards.
+- **Shipped:** live `or_opt` shard at `823688ed` (`dirty=false`), 60/60 `ok`, 0 timeouts; dsj1000 median 20,754,002 in 95.9 s becomes 20,921,296 in 1.25 s, a deliberate +0.806% cost increase and a 76.9x median wall-time improvement. ch150 +11 and a280 +22 were disclosed. Live shard: [or_opt](https://static.tspsolver.com/bench/v2/algorithms/or_opt.json).
+- **Lesson:** a benchmark shard must be remeasured when the shipped default search strategy changes; the old full-scan row is not comparable with the candidate-list default, even when the tour costs look close.
+- **Preventive change:** the publish gate for a deliberate single-solver/mixed-tree replacement requires an explicit `sd-build-reviewer` exception that names the changed default and the preserved shards; the two residual gaps are tracked as [#936](https://github.com/timgluz/teeline/issues/936) and [#937](https://github.com/timgluz/teeline/issues/937).
+- **Escaped findings:** the stale a280 note in `bench/solvers.json` ([#936](https://github.com/timgluz/teeline/issues/936)) and the candidate-list docs gap in `docs/algorithms/or-opt.md` ([#937](https://github.com/timgluz/teeline/issues/937)); both are nonblocking and assigned to `sd-implementor`.
+- **Links:** issue [#935](https://github.com/timgluz/teeline/issues/935), shard [or_opt](https://static.tspsolver.com/bench/v2/algorithms/or_opt.json), follow-ups [#936](https://github.com/timgluz/teeline/issues/936), [#937](https://github.com/timgluz/teeline/issues/937).
