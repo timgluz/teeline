@@ -52,7 +52,7 @@ export const EXPLAINER_META: Record<string, ExplainerMeta> = {
   lk: {
     title: 'Lin-Kernighan ILS: Interactive Explainer | Teeline',
     description:
-      'Watch simplified 2-opt local search and double-bridge perturbation run step-by-step in your browser.',
+      'Step through one sequential LK chain search on a pinned tour, then watch double-bridge ILS escape local optima.',
     backLabel: 'LK',
   },
   sa: {

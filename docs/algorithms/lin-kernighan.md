@@ -1,9 +1,9 @@
 ---
 id: "lk"
 name: "Lin-Kernighan ILS"
-version: "1.0.1"
+version: "1.0.2"
 typeBadge: "Heuristic / iterated local search"
-description: "Iterated Local Search (ILS) built around a candidate-list 2-opt move with the Lin-Kernighan gain criterion."
+description: "Iterated Local Search (ILS) built around sequential Lin-Kernighan chain search with double-bridge perturbation."
 hasExplainer: true
 ---
 # Lin-Kernighan ILS
@@ -20,7 +20,7 @@ hasExplainer: true
 
 ## Description
 
-Iterated Local Search (ILS) built around a candidate-list 2-opt move with the Lin-Kernighan gain criterion. Each iteration of the inner loop scans every edge of the tour and tests replacements restricted to a pre-built candidate list of the `k` nearest neighbours. The LK gain bound short-circuits the search: when the cheapest candidate edge already costs more than the edge being removed, no profitable swap exists further down the sorted list, so the scan stops early. The inner loop repeats until no improving move remains (a local optimum is reached).
+Iterated Local Search (ILS) built around sequential Lin-Kernighan chain search. Each iteration of the inner loop breaks a tour edge to open a gain budget, adds a candidate edge from a pre-built list of the `k` nearest neighbours, breaks the forced next tour edge, and keeps extending while the running gain stays positive, backtracking when a branch runs dry. The LK gain bound short-circuits the scan: when the cheapest remaining candidate already costs more than the gain budget, no profitable extension exists further down the sorted list, so the scan stops. A chain only commits when a positive closing edge leaves one valid tour, and the inner loop repeats until no improving move remains (a local optimum is reached).
 
 Once the inner optimizer stalls, a **double-bridge** perturbation kicks the tour out of the current basin of attraction. Double-bridge is a non-sequential 4-opt move that splits the tour at four random cut points and reconnects the four segments in a different order — the resulting tour cannot be reached by any 2-opt or 3-opt move, so it provides a genuinely different starting point for the next optimization pass. The best tour seen across all restarts is kept; a configurable plateau counter terminates early if no improvement is found for `platoo_epochs` consecutive restarts.
 
@@ -31,7 +31,7 @@ procedure LinKernighan(cities, epochs):
     tour ← nearest_neighbor(cities)
     best ← tour
     for epoch in 1..epochs:
-        tour ← two_opt_with_candidate_list(tour)
+        tour ← sequential_lk_chain(tour)
         if length(tour) < length(best):
             best ← tour
         tour ← double_bridge_kick(best)   // escape local optimum
@@ -143,8 +143,8 @@ LK chain search (issue #184) is implemented and shipped, not a future improvemen
   them: that earlier comparison used a different (unseeded) random point generator and
   an implementation that no longer exists in the tree to re-run head-to-head. In the
   context of a full `solve()`
-  call, this step is a small fraction of total wall time (100 ILS epochs of candidate-
-  restricted 2-opt dominate), so the end-to-end wall-clock difference is within
+  call, this step is a small fraction of total wall time (100 ILS epochs of sequential
+  LK chain search dominate), so the end-to-end wall-clock difference is within
   run-to-run noise at the instance sizes and epoch counts this solver is typically run
   at (LK's ILS loop uses an unseeded RNG and a plateau-based early exit, both of which
   add their own run-to-run variance independent of this change) — the win is real and
@@ -162,4 +162,5 @@ LK chain search (issue #184) is implemented and shipped, not a future improvemen
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.0.2 | 13&nbsp;Dec&nbsp;2026 | Corrected the description: the inner search is sequential LK chain search, not a candidate-list 2-opt move. |
 | 1.0.1 | 6&nbsp;Dec&nbsp;2026 | Added the API `seed` alias and documented its precedence over `heuristic.seed`. |

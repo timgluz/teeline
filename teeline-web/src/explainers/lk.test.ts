@@ -9,7 +9,6 @@ import {
   INIT_TOUR,
   doubleBridge,
   lcgRand,
-  computeLocalSearchFrames,
   computeILSFrames,
 } from './lk'
 
@@ -123,46 +122,8 @@ describe('lcgRand', () => {
   })
 })
 
-describe('computeLocalSearchFrames', () => {
-  const frames = computeLocalSearchFrames(INIT_TOUR, DIST)
-
-  it('last frame has overlay "Local optimum"', () => {
-    expect(frames[frames.length - 1].overlay).toBe('Local optimum')
-  })
-
-  it('last frame has no scan or swap edges', () => {
-    const last = frames[frames.length - 1]
-    expect(last.scanEdges).toBeNull()
-    expect(last.swapEdges).toBeNull()
-  })
-
-  it('swap frames have isScan = false', () => {
-    const swapFrames = frames.filter((f) => f.swapEdges !== null)
-    expect(swapFrames.every((f) => !f.isScan)).toBe(true)
-  })
-
-  it('scan frames have isScan = true', () => {
-    const scanFrames = frames.filter((f) => f.scanEdges !== null)
-    expect(scanFrames.every((f) => f.isScan)).toBe(true)
-  })
-
-  it('final tour distance is no worse than initial', () => {
-    const initDist = tourDist(INIT_TOUR, DIST)
-    const finalDist = frames[frames.length - 1].dist
-    expect(finalDist).toBeLessThanOrEqual(initDist + 1e-9)
-  })
-
-  it('all swap frames have improving dist (each swap reduces distance)', () => {
-    const swapFrames = frames.filter((f) => f.swapEdges !== null)
-    expect(swapFrames.length).toBeGreaterThan(0) // NN tour should have crossings
-    for (let i = 1; i < swapFrames.length; i++) {
-      expect(swapFrames[i].dist).toBeLessThan(swapFrames[i - 1].dist + 1e-9)
-    }
-  })
-})
-
 describe('computeILSFrames', () => {
-  const rand = lcgRand(42)
+  const rand = lcgRand(2026)
   const frames = computeILSFrames(INIT_TOUR, DIST, 30, 5, rand)
 
   it('last frame has overlay starting with "Done"', () => {
@@ -188,5 +149,40 @@ describe('computeILSFrames', () => {
 
   it('all tour arrays have length 15', () => {
     expect(frames.every((f) => f.tour.length === 15)).toBe(true)
+  })
+
+  it('the first pass ends at 1047.44', () => {
+    const firstBest = frames.find((f) => f.highlight === 'best')
+    expect(firstBest?.bestDist).toBeCloseTo(1047.44, 2)
+  })
+
+  it('the run ends with best 1002.88 after 6 epochs and exactly one improving kick', () => {
+    expect(frames[frames.length - 1].bestDist).toBeCloseTo(1002.88, 2)
+    // Exactly one kick improves the best (the first kick); the run then stops
+    // after five plateau epochs, i.e. six epochs in total.
+    const improvingKicks = new Set(
+      frames
+        .filter((f) => f.highlight === 'best' && f.restarts > 0)
+        .map((f) => f.restarts),
+    )
+    expect(improvingKicks.size).toBe(1)
+    expect([...improvingKicks][0]).toBe(1)
+    expect(frames[frames.length - 1].restarts).toBe(6)
+  })
+
+  it('every move frame lowers the current distance', () => {
+    let prev = Infinity
+    for (const f of frames) {
+      if (f.highlight === 'swap') {
+        expect(f.currentDist).toBeLessThan(prev)
+      }
+      prev = f.currentDist
+    }
+  })
+
+  it('the final frame tour equals the best tour at the best distance', () => {
+    const last = frames[frames.length - 1]
+    expect(last.tour).toEqual(last.bestTour)
+    expect(tourDist(last.tour, DIST)).toBeCloseTo(last.bestDist, 2)
   })
 })
