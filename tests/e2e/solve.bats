@@ -97,6 +97,12 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
+@test "solve RR is case-insensitive" {
+    run bash -c "\"$BIN\" solve RR --epochs 2000 -i \"$GR17\" 2>/dev/null"
+    [ "$status" -eq 0 ]
+    echo "$output" | head -1 | grep -E '^[0-9]+\.[0-9]+ [01]$'
+}
+
 @test "solve ruin_recreate --seed is reproducible" {
     first=$(bash -c "\"$BIN\" solve ruin_recreate --seed 7 --epochs 2000 -i \"$BERLIN52\" 2>/dev/null")
     second=$(bash -c "\"$BIN\" solve ruin_recreate --seed 7 --epochs 2000 -i \"$BERLIN52\" 2>/dev/null")
