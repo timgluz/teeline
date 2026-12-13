@@ -9,7 +9,7 @@ const SPEED_LABELS = ['1x', '2x', '3x', '4x', '5x', '6x', '7x']
 const INF = Infinity
 
 // ---------------------------------------------------------------
-// DpTable — rows = end city, columns = subset bitmask. Base cells
+// DpTable: rows = end city, columns = subset bitmask. Base cells
 // pre-filled; the next cell to compute is ringed; click a cell to
 // inspect its computation. Read-back cells turn gold.
 // ---------------------------------------------------------------
@@ -26,7 +26,7 @@ function DpTable({
   const full = (1 << m) - 1
   const masks = Array.from({ length: full }, (_, i) => i + 1)
 
-  // cells of the optimal route (mask, row) — gold in readback/done
+  // cells of the optimal route (mask, row): gold in readback/done
   const routeCells = useMemo(() => {
     const cells = new Set<string>()
     if (!sim.route) return cells
@@ -95,7 +95,7 @@ function DpTable({
 }
 
 // ---------------------------------------------------------------
-// CityMap — current subset (forward) or revealed route (read-back)
+// CityMap: current subset (forward) or revealed route (read-back)
 // ---------------------------------------------------------------
 function CityMap({ sim }: { sim: SimState }) {
   const m = sim.m
@@ -257,9 +257,9 @@ export default function BhkExplainer() {
   if (selectedCell) {
     const { value, mask, row } = selectedCell
     if (value === INF) {
-      cellInfo = `dp[${mask.toString(2).padStart(s.m, '0')}][${row + 1}] — not computed (city ${row + 1} not in subset)`
+      cellInfo = `dp[${mask.toString(2).padStart(s.m, '0')}][${row + 1}]: not computed (city ${row + 1} not in subset)`
     } else if (popcount(mask) === 1) {
-      cellInfo = `base — dp[{${row + 1}}][${row + 1}] = d(0, ${row + 1}) = ${value.toFixed(1)}`
+      cellInfo = `base: dp[{${row + 1}}][${row + 1}] = d(0, ${row + 1}) = ${value.toFixed(1)}`
     } else {
       const rest = mask & ~(1 << row)
       const via = s.pred[row][mask]
@@ -268,7 +268,7 @@ export default function BhkExplainer() {
   }
 
   let chipText =
-    s.lastEvent ?? 'Bellman-Held-Karp — the DP table fills subset by subset'
+    s.lastEvent ?? 'Bellman-Held-Karp: the DP table fills subset by subset'
   let chipClass = 'bhk-chip bhk-chip-idle'
   if (s.phase === 'done') chipClass = 'bhk-chip bhk-chip-done'
   else if (s.phase === 'readback') chipClass = 'bhk-chip bhk-chip-readback'
@@ -279,24 +279,23 @@ export default function BhkExplainer() {
       <style>{CSS}</style>
 
       <header className="bhk-header">
-        <div className="bhk-eyebrow">teeline · algorithms/bhk</div>
         <h2 className="bhk-title">
-          Bellman-Held-Karp — exact dynamic programming
+          Bellman-Held-Karp: exact dynamic programming
         </h2>
         <p className="bhk-sub">
           BHK fills a table of <strong>subset costs</strong>:{' '}
           <code>dp[mask][i]</code> is the cheapest path from city 0 that visits
           exactly the cities in <code>mask</code> and ends at city{' '}
           <code>i</code>. Every cell is built from one smaller subset plus one
-          edge — then the optimal route is <strong>read back</strong> through
-          the recorded predecessors.
+          edge: then the optimal route is <strong>read back</strong> through the
+          recorded predecessors.
         </p>
       </header>
 
       <div className="bhk-viz-row">
         <div className="bhk-side">
           <div className="bhk-section-label">
-            DP table — rows end city, columns subset
+            DP table: rows end city, columns subset
           </div>
           <DpTable
             sim={s}
@@ -318,7 +317,7 @@ export default function BhkExplainer() {
           <div className="bhk-best">
             <span className="bhk-mono">
               {s.optCost === null
-                ? '— (after the table fills)'
+                ? ': (after the table fills)'
                 : s.route!.join(' → ') + ' = ' + s.optCost.toFixed(1)}
             </span>
           </div>
@@ -431,7 +430,7 @@ export default function BhkExplainer() {
           onClick={() => setRunning(!running)}
           disabled={s.phase === 'done'}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button
           className="bhk-btn"
@@ -496,11 +495,6 @@ const CSS = `
 }
 
 .bhk-header { margin-bottom: 2px; }
-.bhk-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .bhk-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .bhk-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .bhk-sub code {

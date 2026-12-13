@@ -541,7 +541,7 @@ function runEvents(mode: ScanMode): RunResult {
 }
 
 function seedCopy(): string {
-  return `Seed tour of ${N_CITIES} cities, total length ${tourLength(SEED_TOUR).toFixed(3)}. POPMUSIC improves an existing tour — a pipeline warm start, or a nearest-neighbour tour when there is none.`
+  return `Seed tour of ${N_CITIES} cities, total length ${tourLength(SEED_TOUR).toFixed(3)}. POPMUSIC improves an existing tour: a pipeline warm start, or a nearest-neighbour tour when there is none.`
 }
 
 function pinCopy(layout: WindowLayout): string {

@@ -39,17 +39,17 @@ export const SCENARIOS: Record<
 > = {
   balanced: {
     label: 'Balanced',
-    desc: 'Start from city 0 (top) — walks clockwise, decent result',
+    desc: 'Start from city 0 (top): walks clockwise, decent result',
     startCity: 0,
   },
   worst_leg: {
     label: 'Worst leg',
-    desc: 'Start from city 4 (bottom) — last visited city is far from start',
+    desc: 'Start from city 4 (bottom): last visited city is far from start',
     startCity: 4,
   },
   centre_out: {
     label: 'Centre out',
-    desc: 'Start from city 8 (centre) — builds outward in both directions',
+    desc: 'Start from city 8 (centre): builds outward in both directions',
     startCity: 8,
   },
 }
@@ -77,7 +77,7 @@ export function stepOnce(state: SimState): SimState {
   const current = state.tour[state.tour.length - 1]
 
   if (state.unvisited.length === 0) {
-    // Closing step — return to start
+    // Closing step: return to start
     const start = state.tour[0]
     const d = dist(current, start)
     return {

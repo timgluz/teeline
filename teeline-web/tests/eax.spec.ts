@@ -26,7 +26,7 @@ test.describe('memetic EAX explainer', () => {
     page,
   }) => {
     await expect(page.locator('.eax-title')).toHaveText(
-      'Memetic EAX — one crossover event',
+      'Memetic EAX: one crossover event',
     )
     await expect(page.locator('.eax-stage-label')).toHaveText('Compare Parents')
     await expect(page.locator('.eax-city')).toHaveCount(16)

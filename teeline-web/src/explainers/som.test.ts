@@ -132,8 +132,8 @@ describe('phaseLabel', () => {
     const label = phaseLabel('done', 123.456)
     expect(label).toContain('123')
   })
-  test('done phase shows — when lastTourLength is null', () => {
+  test('done phase shows: when lastTourLength is null', () => {
     const label = phaseLabel('done', null)
-    expect(label).toContain('—')
+    expect(label).toContain('n/a')
   })
 })

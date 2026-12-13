@@ -245,16 +245,16 @@ export default function SavingsExplainer() {
   let chipText = 'Press Step or Run to scan the highest-savings edges first'
   let chipClass = 'sav-chip sav-chip-idle'
   if (lastEvent === 'accepted' && lastEdge) {
-    chipText = `✅ accepted  (${lastEdge.u}, ${lastEdge.v})  — saving = +${lastEdge.val.toFixed(1)}`
+    chipText = `accepted  (${lastEdge.u}, ${lastEdge.v}): saving = +${lastEdge.val.toFixed(1)}`
     chipClass = 'sav-chip sav-chip-accept'
   } else if (lastEvent === 'rejected-degree' && lastEdge) {
-    chipText = `✗ rejected  (${lastEdge.u}, ${lastEdge.v})  — would give a city degree 3`
+    chipText = `✗ rejected  (${lastEdge.u}, ${lastEdge.v}): would give a city degree 3`
     chipClass = 'sav-chip sav-chip-degree'
   } else if (lastEvent === 'rejected-cycle' && lastEdge) {
-    chipText = `✗ rejected  (${lastEdge.u}, ${lastEdge.v})  — premature sub-cycle`
+    chipText = `✗ rejected  (${lastEdge.u}, ${lastEdge.v}): premature sub-cycle`
     chipClass = 'sav-chip sav-chip-cycle'
   } else if (lastEvent === 'closing' && lastEdge) {
-    chipText = `🔒 closing edge  (${lastEdge.u}, ${lastEdge.v})  — the path becomes a cycle`
+    chipText = `closing edge  (${lastEdge.u}, ${lastEdge.v}): the path becomes a cycle`
     chipClass = 'sav-chip sav-chip-closing'
   }
 
@@ -267,13 +267,12 @@ export default function SavingsExplainer() {
       <style>{CSS}</style>
 
       <header className="sav-header">
-        <div className="sav-eyebrow">teeline · algorithms/savings</div>
         <h2 className="sav-title">Savings Construction</h2>
         <p className="sav-sub">
           Every pairwise edge is ranked by{' '}
           <strong>Clarke-Wright savings</strong> s(i,j) = d(hub,i) + d(hub,j) −
-          d(i,j) and scanned highest-first. The <strong>hub city</strong> (★,
-          nearest the centroid) is visited like any other city — it only biases
+          d(i,j) and scanned highest-first. The <strong>hub city</strong>
+          (nearest the centroid) is visited like any other city: it only biases
           the <em>ordering</em> of candidate merges. Acceptance rules reuse the
           same Kruskal-style scan as Greedy Edge (degree ≤ 2, no premature
           sub-cycle).
@@ -301,10 +300,10 @@ export default function SavingsExplainer() {
           <span className="sav-swatch sav-swatch-accepted" /> accepted edge
         </span>
         <span>
-          <span className="sav-swatch sav-swatch-degree" /> rejected — degree
+          <span className="sav-swatch sav-swatch-degree" /> rejected: degree
         </span>
         <span>
-          <span className="sav-swatch sav-swatch-cycle" /> rejected — cycle
+          <span className="sav-swatch sav-swatch-cycle" /> rejected: cycle
         </span>
         <span>
           <span className="sav-swatch sav-swatch-closing" /> closing edge
@@ -369,7 +368,7 @@ export default function SavingsExplainer() {
             }
           />
           <div className="sav-hint">
-            Savings is parameter-free — no other knobs to tune.
+            Savings is parameter-free: no other knobs to tune.
           </div>
         </div>
       </div>
@@ -380,14 +379,14 @@ export default function SavingsExplainer() {
           onClick={step_fn}
           disabled={running || done}
         >
-          ◀ Step
+          Step back
         </button>
         <button
           className={`sav-btn ${!running ? 'sav-btn-primary' : ''}`}
           onClick={() => setRunning((r) => !r)}
           disabled={done}
         >
-          {running ? '⏸ Pause' : done ? '✓ Done' : '▶ Run'}
+          {running ? 'Pause' : done ? 'Done' : 'Run'}
         </button>
         <button className="sav-btn" onClick={reinit}>
           ↺ Reset
@@ -437,11 +436,6 @@ const CSS = `
 }
 
 .sav-header { margin-bottom: 2px; }
-.sav-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .sav-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .sav-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .sav-sub code {

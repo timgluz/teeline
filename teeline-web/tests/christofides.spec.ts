@@ -11,7 +11,7 @@ async function waitHydrated(page: import('@playwright/test').Page) {
   const step = page.getByRole('button', { name: 'Step' })
   await expect(async () => {
     await step.click()
-    await expect(chip).toContainText('MST —', { timeout: 1500 })
+    await expect(chip).toContainText('MST:', { timeout: 1500 })
   }).toPass({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Reset' }).click()
   await expect(chip).toContainText('grow the tree')
@@ -27,7 +27,7 @@ test.describe('christofides explainer', () => {
     page,
   }) => {
     await expect(page.locator('.chr-title')).toHaveText(
-      'Christofides — a ≤1.5× Approximation',
+      'Christofides: a ≤1.5× Approximation',
     )
     await expect(page.locator('.chr-canvas')).toBeVisible()
 
@@ -75,7 +75,7 @@ test.describe('christofides explainer', () => {
     await expect(chip).toContainText('Eulerian circuit')
 
     await page.getByRole('button', { name: 'Done' }).click()
-    await expect(chip).toContainText('Done —')
+    await expect(chip).toContainText('Done:')
     await expect(page.locator('.chr-meter-value')).toContainText('× optimal')
   })
 
@@ -89,7 +89,7 @@ test.describe('christofides explainer', () => {
       .locator('.chr-mono')
 
     await page.getByRole('button', { name: 'Run' }).click()
-    await expect(chip).toContainText('Done —', { timeout: 20_000 })
+    await expect(chip).toContainText('Done:', { timeout: 20_000 })
     await expect(step).not.toHaveText('0')
 
     await page.getByRole('button', { name: 'Reset' }).click()

@@ -8,21 +8,21 @@
 // exported (aliased to its own layout), so components and tests are untouched.
 //
 // Not covered here (structurally different):
-//   - lk.ts  — uses a 15-city layout with euclidDist(a, b) on coordinate pairs
+//   - lk.ts: uses a 15-city layout with euclidDist(a, b) on coordinate pairs
 //              plus a distance matrix, not the index-based dist(i, j) API
-//   - som-algo.ts — generates its 12 cities programmatically on a circle
+//   - som-algo.ts: generates its 12 cities programmatically on a circle
 
 export const CITIES_10: [number, number][] = [
-  [150, 20], // 0 — top
-  [270, 70], // 1 — top-right
-  [260, 180], // 2 — right
-  [180, 280], // 3 — bottom-right
-  [120, 290], // 4 — bottom
-  [35, 220], // 5 — bottom-left
-  [25, 80], // 6 — left
-  [80, 25], // 7 — top-left
-  [155, 155], // 8 — centre
-  [90, 140], // 9 — inner-left
+  [150, 20], // 0: top
+  [270, 70], // 1: top-right
+  [260, 180], // 2: right
+  [180, 280], // 3: bottom-right
+  [120, 290], // 4: bottom
+  [35, 220], // 5: bottom-left
+  [25, 80], // 6: left
+  [80, 25], // 7: top-left
+  [155, 155], // 8: centre
+  [90, 140], // 9: inner-left
 ]
 
 export const CITIES_12: [number, number][] = [
@@ -41,14 +41,14 @@ export const CITIES_12: [number, number][] = [
 ]
 
 export const CITIES_8: [number, number][] = [
-  [150, 20], // 0 — top
-  [270, 70], // 1 — top-right
-  [260, 180], // 2 — right
-  [180, 280], // 3 — bottom-right
-  [120, 290], // 4 — bottom
-  [35, 220], // 5 — bottom-left
-  [25, 80], // 6 — left
-  [80, 25], // 7 — top-left
+  [150, 20], // 0: top
+  [270, 70], // 1: top-right
+  [260, 180], // 2: right
+  [180, 280], // 3: bottom-right
+  [120, 290], // 4: bottom
+  [35, 220], // 5: bottom-left
+  [25, 80], // 6: left
+  [80, 25], // 7: top-left
 ]
 
 export function makeDist(
@@ -87,10 +87,10 @@ export const tourLength12 = makeTourLength(dist12)
 export const dist8 = makeDist(CITIES_8)
 export const tourLength8 = makeTourLength(dist8)
 
-// Defaults (the 10-city layout) — the local-search explainers re-export these
+// Defaults (the 10-city layout): the local-search explainers re-export these
 // names directly; the 12/8-city explainers alias the *_12 / *_8 bindings.
 /** Distance matrix for an arbitrary small city layout (the exact-algorithm
- * explainers — B&B, BHK — run on custom ≤6-city layouts). */
+ * explainers: B&B, BHK: run on custom ≤6-city layouts). */
 export function makeDm(cities: [number, number][]): number[][] {
   const n = cities.length
   const dm: number[][] = Array.from({ length: n }, () => new Array(n).fill(0))

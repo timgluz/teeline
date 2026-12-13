@@ -34,7 +34,7 @@ function midTick(
 }
 
 // ---------------------------------------------------------------
-// TourCanvas — current tour with segment/cut/paste highlights,
+// TourCanvas: current tour with segment/cut/paste highlights,
 // faint scan ticks at improving insertion gaps, and a CSS morph
 // that makes the tour flow to its new shape when a move applies.
 // ---------------------------------------------------------------
@@ -144,7 +144,7 @@ function TourCanvas({
           )
         })}
         {/* Proposed paste edges (the 3 new edges), drawn as a dashed overlay
-            during the candidate phase — the tour itself is still unchanged. */}
+            during the candidate phase: the tour itself is still unchanged. */}
         {showCandidate &&
           pending &&
           pending.pasteEdges.map(([a, b]) => (
@@ -301,14 +301,14 @@ export default function OrOptExplainer() {
   let chipClass = 'or-chip or-chip-idle'
   if (phase === 'candidate' && pending) {
     const rev = pending.reversed ? ' ↺ reversed' : ''
-    chipText = `Candidate — move ${pending.segCities.join('→')} (k=${pending.segLen}) after ${pending.insertAfter}${rev}  (Δ=${pending.delta.toFixed(0)})`
+    chipText = `Candidate: move ${pending.segCities.join('→')} (k=${pending.segLen}) after ${pending.insertAfter}${rev}  (Δ=${pending.delta.toFixed(0)})`
     chipClass = 'or-chip or-chip-candidate'
   } else if (phase === 'move_applied' && lastMove) {
     const rev = lastMove.reversed ? ' ↺ reversed' : ''
-    chipText = `Moved — ${lastMove.segCities.join('→')} relocated after ${lastMove.insertAfter}${rev}  (Δ=${lastMove.delta.toFixed(0)})`
+    chipText = `Moved: ${lastMove.segCities.join('→')} relocated after ${lastMove.insertAfter}${rev}  (Δ=${lastMove.delta.toFixed(0)})`
     chipClass = 'or-chip or-chip-applied'
   } else if (phase === 'local_optimum') {
-    chipText = `Local optimum — no improving Or-1/2/3 relocation exists (${moves} moves, ${pass} passes)`
+    chipText = `Local optimum: no improving Or-1/2/3 relocation exists (${moves} moves, ${pass} passes)`
     chipClass = 'or-chip or-chip-done'
   }
 
@@ -317,15 +317,14 @@ export default function OrOptExplainer() {
       <style>{CSS}</style>
 
       <header className="or-header">
-        <div className="or-eyebrow">teeline · algorithms/or_opt</div>
         <h2 className="or-title">Or-opt Local Search</h2>
         <p className="or-sub">
           Or-opt relocates <strong>segments of 1–3 consecutive cities</strong>{' '}
-          to a better position elsewhere in the tour — a <em>cut-and-paste</em>{' '}
+          to a better position elsewhere in the tour: a <em>cut-and-paste</em>{' '}
           move, unlike 2-opt's edge reversal. Every relocation{' '}
-          <strong>cuts</strong> three edges (removed — dashed orange) and{' '}
-          <strong>pastes</strong> three new ones (added — green). Each pass
-          scans every segment size (Or-1, Or-2, Or-3) and every insertion point,
+          <strong>cuts</strong> three edges (removed: dashed orange) and{' '}
+          <strong>pastes</strong> three new ones (added: green). Each pass scans
+          every segment size (Or-1, Or-2, Or-3) and every insertion point,
           applying the single <strong>best-improving</strong> relocation
           (reversed insertions are also tried for Or-2/Or-3). Repeats until no
           relocation improves the tour.
@@ -392,7 +391,7 @@ export default function OrOptExplainer() {
               color: lastMove && lastMove.delta < 0 ? '#16a34a' : 'inherit',
             }}
           >
-            {lastMove ? lastMove.delta.toFixed(0) : '—'}
+            {lastMove ? lastMove.delta.toFixed(0) : 'n/a'}
           </div>
         </div>
         <div>
@@ -439,7 +438,7 @@ export default function OrOptExplainer() {
           onClick={() => setRunning(!running)}
           disabled={phase === 'local_optimum'}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button
           className="or-btn"
@@ -505,11 +504,6 @@ const CSS = `
 }
 
 .or-header { margin-bottom: 2px; }
-.or-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .or-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .or-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 

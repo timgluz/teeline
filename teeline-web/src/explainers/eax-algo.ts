@@ -443,7 +443,7 @@ export function bestTwoOpt(tour: number[]): TwoOptMove | null {
   return best
 }
 
-/** Mulberry32 — the seeded PRNG used by `Rand`. */
+/** Mulberry32: the seeded PRNG used by `Rand`. */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0
   return () => {

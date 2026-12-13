@@ -225,10 +225,10 @@ test.describe('POPMUSIC explainer', () => {
   }) => {
     await page.getByRole('button', { name: /3\. Offset-0 Scan/ }).click()
     await page.locator('.pm-run').click()
-    await expect(page.locator('.pm-run')).toHaveText('⏸ Pause')
+    await expect(page.locator('.pm-run')).toHaveText('Pause')
 
     await page.getByRole('button', { name: 'Offset 0 only' }).click()
-    await expect(page.locator('.pm-run')).toHaveText('▶ Run')
+    await expect(page.locator('.pm-run')).toHaveText('Run')
     await expect(page.locator('.pm-stage-label')).toHaveText('Offset-0 Scan')
 
     const hint = await page.locator('.pm-hint').textContent()
@@ -291,12 +291,12 @@ test.describe('POPMUSIC explainer', () => {
 
     await page.locator('.pm-run').focus()
     await page.keyboard.press('Enter')
-    await expect(page.locator('.pm-run')).toHaveText('⏸ Pause')
+    await expect(page.locator('.pm-run')).toHaveText('Pause')
 
     await page.locator('.pm-reset').focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('.pm-stage-label')).toHaveText('Seed Tour')
-    await expect(page.locator('.pm-run')).toHaveText('▶ Run')
+    await expect(page.locator('.pm-run')).toHaveText('Run')
   })
 
   test('the summary is the live region and the stage label is focusable', async ({

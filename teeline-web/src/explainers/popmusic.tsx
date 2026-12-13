@@ -451,7 +451,7 @@ function Inspector({ slot }: { slot: Slot | null }) {
         </div>
         <div className="pm-mono">
           endpoints ({slot.u}, {slot.v}) · interior{' '}
-          {slot.interior.join(', ') || '—'}
+          {slot.interior.join(', ') || 'n/a'}
         </div>
       </div>
     )
@@ -479,23 +479,23 @@ function Inspector({ slot }: { slot: Slot | null }) {
 function StatsPanel({ frame }: { frame: Frame }) {
   const w = frame.window
   const cells: Array<{ label: string; value: string; cls?: string }> = [
-    { label: 'pass', value: frame.pass === null ? '—' : String(frame.pass) },
+    { label: 'pass', value: frame.pass === null ? 'n/a' : String(frame.pass) },
     {
       label: 'offset',
-      value: frame.offset === null ? '—' : String(frame.offset),
+      value: frame.offset === null ? 'n/a' : String(frame.offset),
     },
-    { label: 'active window', value: w ? `W${w.start}` : '—' },
-    { label: 'current', value: w ? fmt(w.current) : '—' },
-    { label: 'candidate', value: w ? fmt(w.candidate) : '—' },
+    { label: 'active window', value: w ? `W${w.start}` : 'n/a' },
+    { label: 'current', value: w ? fmt(w.current) : 'n/a' },
+    { label: 'candidate', value: w ? fmt(w.candidate) : 'n/a' },
     {
       label: 'Δ',
-      value: w ? fmtDelta(w.delta) : '—',
+      value: w ? fmtDelta(w.delta) : 'n/a',
       cls: w && w.verdict === 'splice' ? 'pm-delta-neg' : undefined,
     },
-    { label: 'eps', value: w ? w.eps.toExponential(1) : '—' },
+    { label: 'eps', value: w ? w.eps.toExponential(1) : 'n/a' },
     {
       label: 'verdict',
-      value: w ? VERDICT_LABEL[w.verdict] : '—',
+      value: w ? VERDICT_LABEL[w.verdict] : 'n/a',
       cls: w ? `pm-verdict pm-verdict-${w.verdict}` : undefined,
     },
     { label: 'splices', value: String(frame.splices) },
@@ -525,15 +525,15 @@ function VerdictLegend() {
   return (
     <div className="pm-legend" role="group" aria-label="Verdict legend">
       <span>
-        <span className="pm-swatch pm-swatch-splice" /> splice — the DP found a
+        <span className="pm-swatch pm-swatch-splice" /> splice: the DP found a
         strictly shorter open path
       </span>
       <span>
-        <span className="pm-swatch pm-swatch-unchanged" /> unchanged — the DP
+        <span className="pm-swatch pm-swatch-unchanged" /> unchanged: the DP
         returned the identity order
       </span>
       <span>
-        <span className="pm-swatch pm-swatch-eps" /> within eps — a different
+        <span className="pm-swatch pm-swatch-eps" /> within eps: a different
         order that does not beat current − eps
       </span>
     </div>
@@ -674,8 +674,7 @@ export default function PopmusicExplainer() {
       <style>{CSS}</style>
 
       <header className="pm-header">
-        <div className="pm-eyebrow">teeline · algorithms/popmusic</div>
-        <h2 className="pm-title">POPMUSIC — exact windows on a cyclic tour</h2>
+        <h2 className="pm-title">POPMUSIC: exact windows on a cyclic tour</h2>
         <p className="pm-sub">
           POPMUSIC cuts short contiguous windows out of a cyclic tour and
           re-optimizes each exactly with a fixed-endpoint Held–Karp path DP.
@@ -768,7 +767,7 @@ export default function PopmusicExplainer() {
           onClick={stepBack}
           disabled={safeIndex === 0}
         >
-          ◀ Back
+          Back
         </button>
         <button
           type="button"
@@ -776,14 +775,14 @@ export default function PopmusicExplainer() {
           onClick={stepForward}
           disabled={safeIndex >= frames.length - 1}
         >
-          Step ▶
+          Step forward
         </button>
         <button
           type="button"
           className={`pm-run${running ? ' pm-run-active' : ''}`}
           onClick={run}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button type="button" className="pm-reset" onClick={reset}>
           ↺ Reset
@@ -835,11 +834,6 @@ const CSS = `
 .pm-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
 
 .pm-header { margin-bottom: 2px; }
-.pm-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--pm-accent); margin-bottom: 6px;
-}
 .pm-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .pm-sub { margin: 0; color: var(--pm-muted); font-size: 0.88rem; line-height: 1.55; }
 .pm-sub code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: rgba(99,102,241,0.1); color: #4338ca; padding: 1px 4px; border-radius: 4px; }

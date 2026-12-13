@@ -1,5 +1,5 @@
 // Pure simulation logic for the Greedy Edge Construction explainer.
-// Mirrors the Rust `select_edges` scan in src/tsp/graph.rs:98-130 — same
+// Mirrors the Rust `select_edges` scan in src/tsp/graph.rs:98-130: same
 // invariants (degree <= 2, no premature sub-cycle via union-find), same
 // guarantee of terminating with exactly n accepted edges on a complete graph.
 
@@ -70,7 +70,7 @@ function union(parent: number[], a: number, b: number): void {
   if (ra !== rb) parent[ra] = rb
 }
 
-// Current union-find components as sets of city indices — for the side panel.
+// Current union-find components as sets of city indices: for the side panel.
 export function components(parent: number[]): number[][] {
   const groups: Record<number, number[]> = {}
   for (let i = 0; i < parent.length; i++) {
@@ -97,7 +97,7 @@ export function makeInitState(): SimState {
 }
 
 // Walks the accepted degree-2 cycle into an ordered path starting at city 0.
-// Mirrors Rust `hamiltonian_cycle_to_path` (graph.rs:140) — only called once
+// Mirrors Rust `hamiltonian_cycle_to_path` (graph.rs:140): only called once
 // the scan has placed all n edges.
 function walkCycle(accepted: Edge[]): number[] {
   const n = accepted.length
@@ -123,7 +123,7 @@ function walkCycle(accepted: Edge[]): number[] {
 // Evaluate edges one at a time, skipping rejects, until one is accepted OR a
 // reject worth showing is found. A single user "step" advances the *accepted*
 // frontier by one (skipping over any intervening rejects), so the viz always
-// shows forward progress — mirroring how the Rust loop's `continue` statements
+// shows forward progress: mirroring how the Rust loop's `continue` statements
 // are invisible bookkeeping around each acceptance.
 export function stepOnce(s: SimState): SimState {
   if (s.done) return s
@@ -148,7 +148,7 @@ export function stepOnce(s: SimState): SimState {
       continue
     }
     // The n-th accepted edge (0-indexed n-1) closes the cycle and MUST be a
-    // same-component edge — the only time that is allowed.
+    // same-component edge: the only time that is allowed.
     const isClosing = accepted.length === N_CITIES - 1
     if (connected(parent, e.u, e.v) && !isClosing) {
       rejected.push({ edge: e, reason: 'cycle' })
@@ -197,7 +197,7 @@ export function stepOnce(s: SimState): SimState {
   }
 }
 
-// Run to completion from any state — used by the "Run" button and by tests.
+// Run to completion from any state: used by the "Run" button and by tests.
 export function runToCompletion(s: SimState): SimState {
   let cur = s
   while (!cur.done) cur = stepOnce(cur)

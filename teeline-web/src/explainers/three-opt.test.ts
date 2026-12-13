@@ -41,7 +41,7 @@ describe('dist / tourLength', () => {
 })
 
 // ---------------------------------------------------------------
-// apply3Opt — the 7 reconnection cases
+// apply3Opt: the 7 reconnection cases
 // ---------------------------------------------------------------
 describe('apply3Opt (the 7 cases)', () => {
   // tour: 0 → [A=1, B=2, C=3, D=4, E=5] → 6  (i=1, j=3, k=5)

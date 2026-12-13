@@ -14,7 +14,7 @@ const SPEEDS = [600, 420, 280, 180, 100, 50, 25]
 const SPEED_LABELS = ['1x', '2x', '3x', '4x', '5x', '6x', '7x']
 
 // ---------------------------------------------------------------
-// TourCanvas — current tour with highlighted swap edges
+// TourCanvas: current tour with highlighted swap edges
 // ---------------------------------------------------------------
 function TourCanvas({
   tour,
@@ -143,7 +143,7 @@ export default function TwoOptExplainer() {
   ])
   const [step, setStep] = useState(0)
   const [running, setRunning] = useState(false)
-  const [speedIdx, setSpeedIdx] = useState(0) // 1x = 600ms — slow enough to observe swaps
+  const [speedIdx, setSpeedIdx] = useState(0) // 1x = 600ms: slow enough to observe swaps
 
   const simRef = useRef(makeInitState(DEFAULT_TOUR))
   const historyRef = useRef<Array<typeof simRef.current>>([])
@@ -204,15 +204,15 @@ export default function TwoOptExplainer() {
   if (phase === 'candidate' && lastSwap) {
     const [r0a, r0b] = lastSwap.removed[0]
     const [r1a, r1b] = lastSwap.removed[1]
-    chipText = `Candidate — edges to remove: ${r0a}→${r0b} and ${r1a}→${r1b}  (Δ=${lastSwap.delta.toFixed(0)})`
+    chipText = `Candidate: edges to remove: ${r0a}→${r0b} and ${r1a}→${r1b}  (Δ=${lastSwap.delta.toFixed(0)})`
     chipClass = 'topt-chip topt-chip-candidate'
   } else if (phase === 'swap_found' && lastSwap) {
     const [r0a, r0b] = lastSwap.removed[0]
     const [a0a, a0b] = lastSwap.added[0]
-    chipText = `Swapped — removed ${r0a}→${r0b}, added ${a0a}→${a0b}  (Δ=${lastSwap.delta.toFixed(0)})`
+    chipText = `Swapped: removed ${r0a}→${r0b}, added ${a0a}→${a0b}  (Δ=${lastSwap.delta.toFixed(0)})`
     chipClass = 'topt-chip topt-chip-swap'
   } else if (phase === 'local_optimum') {
-    chipText = `Local optimum reached — no improving swap exists (${totalSwaps} swaps, ${pass} passes)`
+    chipText = `Local optimum reached: no improving swap exists (${totalSwaps} swaps, ${pass} passes)`
     chipClass = 'topt-chip topt-chip-done'
   }
 
@@ -221,11 +221,10 @@ export default function TwoOptExplainer() {
       <style>{CSS}</style>
 
       <header className="topt-header">
-        <div className="topt-eyebrow">teeline · algorithms/2opt</div>
         <h2 className="topt-title">2-opt Local Search</h2>
         <p className="topt-sub">
           2-opt iteratively improves a tour by removing two edges and
-          reconnecting the resulting segments in the only other valid way —
+          reconnecting the resulting segments in the only other valid way:
           reversing the segment between the two removed edges. Each pass scans
           all edge pairs and applies the <strong>best-improving</strong> swap;
           the algorithm stops when no improving swap exists (local optimum).
@@ -330,7 +329,7 @@ export default function TwoOptExplainer() {
           onClick={() => setRunning(!running)}
           disabled={phase === 'local_optimum'}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button className="topt-btn" onClick={() => reinit([...tour])}>
           ↺ Reset
@@ -389,11 +388,6 @@ const CSS = `
 }
 
 .topt-header { margin-bottom: 2px; }
-.topt-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .topt-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .topt-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 

@@ -46,7 +46,7 @@ function shuffle(n: number): number[] {
   return t
 }
 
-// Random non-adjacent pair (i < j, j − i ≥ 2) — mirrors random_position_pair in Rust
+// Random non-adjacent pair (i < j, j − i ≥ 2): mirrors random_position_pair in Rust
 function randomPair(n: number): [number, number] {
   for (let attempt = 0; attempt < 20; attempt++) {
     const i = Math.floor(Math.random() * (n - 2))
@@ -56,7 +56,7 @@ function randomPair(n: number): [number, number] {
   return [0, n - 1]
 }
 
-// Ordered crossover — mirrors ordered_crossover_genes in Rust exactly
+// Ordered crossover: mirrors ordered_crossover_genes in Rust exactly
 // Segment [from..to] is copied from p2; remaining cities filled from p1 in order
 function orderedCrossover(
   p1: number[],
@@ -84,7 +84,7 @@ function orderedCrossover(
   return child
 }
 
-// Segment reversal mutation — mirrors TspGenotype.mutate
+// Segment reversal mutation: mirrors TspGenotype.mutate
 function mutate(tour: number[]): number[] {
   const [from, to] = randomPair(tour.length)
   const next = tour.slice()
@@ -98,7 +98,7 @@ function mutate(tour: number[]): number[] {
   return next
 }
 
-// Fitness-proportionate (roulette wheel) selection — mirrors TspPopulation.random_selection
+// Fitness-proportionate (roulette wheel) selection: mirrors TspPopulation.random_selection
 function rouletteSelect(fitnesses: number[]): number {
   const total = fitnesses.reduce((a, b) => a + b, 0)
   if (total === 0) return Math.floor(Math.random() * fitnesses.length)
@@ -167,7 +167,7 @@ function polyPts(tour: number[]): string {
 }
 
 // ---------------------------------------------------------------
-// BestTourSVG — current global best
+// BestTourSVG: current global best
 // ---------------------------------------------------------------
 function BestTourSVG({ tour }: { tour: number[] }) {
   return (
@@ -192,7 +192,7 @@ function BestTourSVG({ tour }: { tour: number[] }) {
 }
 
 // ---------------------------------------------------------------
-// PopulationHeatmap — adapted from CS NestHeatmap
+// PopulationHeatmap: adapted from CS NestHeatmap
 // ---------------------------------------------------------------
 interface PopulationHeatmapProps {
   fitnesses: number[]
@@ -253,7 +253,7 @@ function PopulationHeatmap({
 }
 
 // ---------------------------------------------------------------
-// MiniTourSVG — for the crossover panel
+// MiniTourSVG: for the crossover panel
 // ---------------------------------------------------------------
 interface MiniTourSVGProps {
   tour: number[]
@@ -304,7 +304,7 @@ function MiniTourSVG({
 }
 
 // ---------------------------------------------------------------
-// CrossoverPanel — three mini SVGs side by side
+// CrossoverPanel: three mini SVGs side by side
 // ---------------------------------------------------------------
 interface CrossoverPanelProps {
   parentA: number[]
@@ -327,7 +327,7 @@ function CrossoverPanel({
   return (
     <div className="ga-crossover-panel">
       <div className="ga-crossover-title">
-        Ordered Crossover — positions [{from}..{to}] inherited from B
+        Ordered Crossover: positions [{from}..{to}] inherited from B
       </div>
       <div className="ga-crossover-row">
         <MiniTourSVG
@@ -357,7 +357,7 @@ function CrossoverPanel({
 }
 
 // ---------------------------------------------------------------
-// FitnessSparkline — best distance per completed generation
+// FitnessSparkline: best distance per completed generation
 // ---------------------------------------------------------------
 function FitnessSparkline({ history }: { history: number[] }) {
   const W = 300,
@@ -466,7 +466,7 @@ export default function GAExplainer() {
     const parentA = s.population[aIdx]
     const parentB = s.population[bIdx]
 
-    // OX crossover — produce two children from swapped parents
+    // OX crossover: produce two children from swapped parents
     const [from, to] = randomPair(N_CITIES)
     const child1 = orderedCrossover(parentA, parentB, from, to)
     const child2 = orderedCrossover(parentB, parentA, from, to)
@@ -556,19 +556,19 @@ export default function GAExplainer() {
 
     if (genJustCompleted) {
       setChipText(
-        `⭐ Generation ${newGeneration} complete — best ${newBestCost.toFixed(0)}`,
+        `Generation ${newGeneration} complete: best ${newBestCost.toFixed(0)}`,
       )
       setChipMode('gen')
     } else {
       const delta = child1Cost - parentACost
       const sign = delta < 0 ? '✅' : '➡️'
-      const mutStr = mut1 ? ' · 🔬 mutated' : ''
+      const mutStr = mut1 ? ' · mutated' : ''
       setChipText(
-        `🧬 [${from}..${to}] from B → child  ${sign} ${delta < 0 ? `−${Math.abs(delta).toFixed(0)}` : `+${delta.toFixed(0)}`}${mutStr}`,
+        `[${from}..${to}] from B → child  ${sign} ${delta < 0 ? `−${Math.abs(delta).toFixed(0)}` : `+${delta.toFixed(0)}`}${mutStr}`,
       )
       setChipMode('cross')
     }
-  }, []) // no deps — all mutable state read from simRef / nEliteRef / mutProbRef
+  }, []) // no deps: all mutable state read from simRef / nEliteRef / mutProbRef
 
   // Running loop
   useEffect(() => {
@@ -586,7 +586,6 @@ export default function GAExplainer() {
       <style>{CSS}</style>
 
       <div className="ga-header">
-        <div className="ga-eyebrow">teeline · algorithms/ga</div>
         <h2 className="ga-title">Genetic Algorithm</h2>
         <p className="ga-sub">
           A population of tours evolves step by step. Two parents are chosen by{' '}
@@ -786,11 +785,6 @@ const CSS = `
 
 /* Header */
 .ga-header { margin-bottom: 16px; }
-.ga-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .ga-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .ga-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .ga-sub code {

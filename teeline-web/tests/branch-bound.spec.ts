@@ -66,7 +66,7 @@ test.describe('branch & bound explainer', () => {
     const chip = page.locator('.bb-chip')
 
     await page.getByRole('button', { name: 'Run' }).click()
-    await expect(chip).toContainText('Done — optimal tour', { timeout: 30_000 })
+    await expect(chip).toContainText('Done: optimal tour', { timeout: 30_000 })
 
     await page.getByRole('button', { name: 'Reset' }).click()
     await expect(chip).toContainText('search tree grows')

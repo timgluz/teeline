@@ -33,7 +33,7 @@ function getEdgeDiff(
 }
 
 // ---------------------------------------------------------------
-// CurrentTourSVG — gray tour, edge diff; best tour underlay when paused
+// CurrentTourSVG: gray tour, edge diff; best tour underlay when paused
 // ---------------------------------------------------------------
 interface CurrentTourSVGProps {
   tour: number[]
@@ -113,7 +113,7 @@ function CurrentTourSVG({
 }
 
 // ---------------------------------------------------------------
-// TabuListPanel — (i,j) badges, fading by age
+// TabuListPanel: (i,j) badges, fading by age
 // ---------------------------------------------------------------
 interface TabuListPanelProps {
   tabuList: TabuEntry[]
@@ -147,7 +147,7 @@ function TabuListPanel({ tabuList, tenure, step }: TabuListPanelProps) {
 }
 
 // ---------------------------------------------------------------
-// CostSparkline — cost per step
+// CostSparkline: cost per step
 // ---------------------------------------------------------------
 function CostSparkline({ costHistory }: { costHistory: number[] }) {
   const W = 300,
@@ -197,7 +197,7 @@ function CostSparkline({ costHistory }: { costHistory: number[] }) {
 }
 
 // ---------------------------------------------------------------
-// TabuExplainer — main component
+// TabuExplainer: main component
 // ---------------------------------------------------------------
 export default function TabuExplainer() {
   const [tenure, setTenure] = useState(7)
@@ -267,13 +267,13 @@ export default function TabuExplainer() {
   let chipText = 'Press Step or Run to begin'
   let chipClass = 'tabu-chip tabu-chip-idle'
   if (eventMode === 'improvement' && lastMove !== null) {
-    chipText = `✅ improved  Δ = ${lastDelta !== null ? lastDelta.toFixed(1) : '—'}  (${lastMove[0]},${lastMove[1]})`
+    chipText = `improved  Δ = ${lastDelta !== null ? lastDelta.toFixed(1) : 'n/a'}  (${lastMove[0]},${lastMove[1]})`
     chipClass = 'tabu-chip tabu-chip-improve'
   } else if (eventMode === 'admissible' && lastMove !== null) {
-    chipText = `➡️ best admissible  Δ = +${lastDelta !== null ? Math.abs(lastDelta).toFixed(1) : '—'}  (tabu avoided)`
+    chipText = `best admissible  Δ = +${lastDelta !== null ? Math.abs(lastDelta).toFixed(1) : 'n/a'}  (tabu avoided)`
     chipClass = 'tabu-chip tabu-chip-admissible'
   } else if (eventMode === 'aspiration' && lastMove !== null) {
-    chipText = `⭐ aspiration — new global best!  (${lastMove[0]},${lastMove[1]})`
+    chipText = `aspiration: new global best!  (${lastMove[0]},${lastMove[1]})`
     chipClass = 'tabu-chip tabu-chip-aspiration'
   }
 
@@ -282,12 +282,11 @@ export default function TabuExplainer() {
       <style>{CSS}</style>
 
       <header className="tabu-header">
-        <div className="tabu-eyebrow">teeline · algorithms/tabu</div>
         <h2 className="tabu-title">Tabu Search</h2>
         <p className="tabu-sub">
           A single tour improves via <strong>best-admissible 2-opt</strong>{' '}
           moves. Recent moves are added to the <strong>tabu list</strong> and
-          forbidden for <code>tenure</code> steps — preventing cycles. If a
+          forbidden for <code>tenure</code> steps: preventing cycles. If a
           forbidden move beats the global best, the{' '}
           <strong>aspiration criterion</strong> overrides the ban.
         </p>
@@ -413,13 +412,13 @@ export default function TabuExplainer() {
 
       <div className="tabu-controls">
         <button className="tabu-btn" onClick={step_fn} disabled={running}>
-          ◀ Step
+          Step back
         </button>
         <button
           className={`tabu-btn ${!running ? 'tabu-btn-primary' : ''}`}
           onClick={() => setRunning((r) => !r)}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button className="tabu-btn" onClick={() => reinit(tenure, sampleSize)}>
           ↺ Reset
@@ -468,11 +467,6 @@ const CSS = `
 
 /* Header */
 .tabu-header { margin-bottom: 2px; }
-.tabu-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .tabu-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .tabu-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .tabu-sub code {

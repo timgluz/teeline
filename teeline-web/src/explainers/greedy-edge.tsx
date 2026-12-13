@@ -33,7 +33,7 @@ function edgeKey(e: Edge): string {
 }
 
 // ---------------------------------------------------------------
-// ScanCanvas — cities (coloured by component, degree badge), accepted
+// ScanCanvas: cities (coloured by component, degree badge), accepted
 // edges, the candidate edge under evaluation, and the final tour.
 // ---------------------------------------------------------------
 interface ScanCanvasProps {
@@ -161,7 +161,7 @@ function ScanCanvas({
 }
 
 // ---------------------------------------------------------------
-// ComponentPanel — union-find component groups (analogous to the tabu list)
+// ComponentPanel: union-find component groups (analogous to the tabu list)
 // ---------------------------------------------------------------
 function ComponentPanel({ parent }: { parent: number[] }) {
   const comps = useMemo(() => components(parent), [parent])
@@ -185,7 +185,7 @@ function ComponentPanel({ parent }: { parent: number[] }) {
 }
 
 // ---------------------------------------------------------------
-// GreedyEdgeExplainer — main component
+// GreedyEdgeExplainer: main component
 // ---------------------------------------------------------------
 export default function GreedyEdgeExplainer() {
   const [speed, setSpeed] = useState(5)
@@ -253,16 +253,16 @@ export default function GreedyEdgeExplainer() {
   let chipText = 'Press Step or Run to scan the shortest edges first'
   let chipClass = 'gec-chip gec-chip-idle'
   if (lastEvent === 'accepted' && lastEdge) {
-    chipText = `✅ accepted  (${lastEdge.u}, ${lastEdge.v})  — degree/union updated`
+    chipText = `accepted  (${lastEdge.u}, ${lastEdge.v}): degree/union updated`
     chipClass = 'gec-chip gec-chip-accept'
   } else if (lastEvent === 'rejected-degree' && lastEdge) {
-    chipText = `✗ rejected  (${lastEdge.u}, ${lastEdge.v})  — would give a city degree 3`
+    chipText = `✗ rejected  (${lastEdge.u}, ${lastEdge.v}): would give a city degree 3`
     chipClass = 'gec-chip gec-chip-degree'
   } else if (lastEvent === 'rejected-cycle' && lastEdge) {
-    chipText = `✗ rejected  (${lastEdge.u}, ${lastEdge.v})  — premature sub-cycle`
+    chipText = `✗ rejected  (${lastEdge.u}, ${lastEdge.v}): premature sub-cycle`
     chipClass = 'gec-chip gec-chip-cycle'
   } else if (lastEvent === 'closing' && lastEdge) {
-    chipText = `🔒 closing edge  (${lastEdge.u}, ${lastEdge.v})  — the path becomes a cycle`
+    chipText = `closing edge  (${lastEdge.u}, ${lastEdge.v}): the path becomes a cycle`
     chipClass = 'gec-chip gec-chip-closing'
   }
 
@@ -274,7 +274,6 @@ export default function GreedyEdgeExplainer() {
       <style>{CSS}</style>
 
       <header className="gec-header">
-        <div className="gec-eyebrow">teeline · algorithms/greedy-edge</div>
         <h2 className="gec-title">Greedy Edge Construction</h2>
         <p className="gec-sub">
           Every pairwise edge is scanned shortest-first and accepted unless it
@@ -305,10 +304,10 @@ export default function GreedyEdgeExplainer() {
           <span className="gec-swatch gec-swatch-accepted" /> accepted edge
         </span>
         <span>
-          <span className="gec-swatch gec-swatch-degree" /> rejected — degree
+          <span className="gec-swatch gec-swatch-degree" /> rejected: degree
         </span>
         <span>
-          <span className="gec-swatch gec-swatch-cycle" /> rejected — cycle
+          <span className="gec-swatch gec-swatch-cycle" /> rejected: cycle
         </span>
         <span>
           <span className="gec-swatch gec-swatch-closing" /> closing edge
@@ -370,7 +369,7 @@ export default function GreedyEdgeExplainer() {
             }
           />
           <div className="gec-hint">
-            Edges are parameter-free — no other knobs to tune.
+            Edges are parameter-free: no other knobs to tune.
           </div>
         </div>
       </div>
@@ -381,14 +380,14 @@ export default function GreedyEdgeExplainer() {
           onClick={step_fn}
           disabled={running || done}
         >
-          ◀ Step
+          Step back
         </button>
         <button
           className={`gec-btn ${!running ? 'gec-btn-primary' : ''}`}
           onClick={() => setRunning((r) => !r)}
           disabled={done}
         >
-          {running ? '⏸ Pause' : done ? '✓ Done' : '▶ Run'}
+          {running ? 'Pause' : done ? 'Done' : 'Run'}
         </button>
         <button className="gec-btn" onClick={reinit}>
           ↺ Reset
@@ -437,11 +436,6 @@ const CSS = `
 
 /* Header */
 .gec-header { margin-bottom: 2px; }
-.gec-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .gec-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .gec-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .gec-sub code {

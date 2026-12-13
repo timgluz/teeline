@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'preact/hooks'
 import type { Particle, VelocityBreakdown, SimState } from './pso-algo'
 import { CITIES, N_CITIES, makeInitState, stepEpoch } from './pso-algo'
 
-// PSO display constants — for UI labels and gauge only
+// PSO display constants: for UI labels and gauge only
 const W_MAX = 0.9
 const W_MIN = 0.4
 const C1 = 1.5
@@ -17,7 +17,7 @@ function polyPts(tour: number[]): string {
 }
 
 // ---------------------------------------------------------------
-// SwarmHeatmap — color cells by current tour cost, outline gbest holder
+// SwarmHeatmap: color cells by current tour cost, outline gbest holder
 // ---------------------------------------------------------------
 interface SwarmHeatmapProps {
   particles: Particle[]
@@ -57,7 +57,7 @@ function SwarmHeatmap({ particles, gbest_cost }: SwarmHeatmapProps) {
 }
 
 // ---------------------------------------------------------------
-// TourSVG — gbest (green), best-position particle (purple), ghosts (grey)
+// TourSVG: gbest (green), best-position particle (purple), ghosts (grey)
 // ---------------------------------------------------------------
 interface TourSVGProps {
   particles: Particle[]
@@ -109,7 +109,7 @@ function TourSVG({ particles, gbest, newGbest }: TourSVGProps) {
 }
 
 // ---------------------------------------------------------------
-// VelocityChip — epoch-level aggregate breakdown of ω / C₁ / C₂ swaps
+// VelocityChip: epoch-level aggregate breakdown of ω / C₁ / C₂ swaps
 // ---------------------------------------------------------------
 function VelocityChip({
   breakdown,
@@ -127,7 +127,7 @@ function VelocityChip({
     <div
       className={`pso-chip ${newGbest ? 'pso-chip-gbest' : 'pso-chip-normal'}`}
     >
-      {newGbest ? '⭐ new gbest!  ' : ''}
+      {newGbest ? 'new gbest!  ' : ''}
       ω: {breakdown.inertia} · C₁: {breakdown.cognitive} · C₂:{' '}
       {breakdown.social} → {breakdown.applied} swaps applied
     </div>
@@ -135,16 +135,16 @@ function VelocityChip({
 }
 
 // ---------------------------------------------------------------
-// InertiaGauge — horizontal bar showing current ω decaying from W_MAX to W_MIN
+// InertiaGauge: horizontal bar showing current ω decaying from W_MAX to W_MIN
 // ---------------------------------------------------------------
 function InertiaGauge({ w }: { w: number }) {
   const pct = ((w - W_MIN) / (W_MAX - W_MIN)) * 100
   const hint =
     w > 0.7
-      ? 'High — broad exploration'
+      ? 'High: broad exploration'
       : w < 0.5
-        ? 'Low — local exploitation'
-        : 'Mid — balanced'
+        ? 'Low: local exploitation'
+        : 'Mid: balanced'
   return (
     <div className="pso-gauge">
       <div className="pso-gauge-label">
@@ -162,7 +162,7 @@ function InertiaGauge({ w }: { w: number }) {
 }
 
 // ---------------------------------------------------------------
-// PSOExplainer — main component
+// PSOExplainer: main component
 // ---------------------------------------------------------------
 export default function PSOExplainer() {
   const [nParticles, setNParticles] = useState(6)
@@ -215,14 +215,13 @@ export default function PSOExplainer() {
 
   const avgDist = particles.length
     ? (particles.reduce((s, p) => s + p.cost, 0) / particles.length).toFixed(0)
-    : '—'
+    : 'n/a'
 
   return (
     <div className="pso-root">
       <style>{CSS}</style>
 
       <header className="pso-header">
-        <div className="pso-eyebrow">teeline · algorithms/pso</div>
         <h2 className="pso-title">Particle Swarm Optimisation</h2>
         <p className="pso-sub">
           A swarm of tour-particles updates each epoch. Each particle's{' '}
@@ -300,9 +299,9 @@ export default function PSOExplainer() {
           />
           <div className="pso-hint">
             {nParticles <= 4
-              ? 'Small swarm — fast but low diversity'
+              ? 'Small swarm: fast but low diversity'
               : nParticles >= 10
-                ? 'Large swarm — high diversity, slower per epoch'
+                ? 'Large swarm: high diversity, slower per epoch'
                 : 'Balanced swarm size'}
           </div>
         </div>
@@ -325,13 +324,13 @@ export default function PSOExplainer() {
 
       <div className="pso-controls">
         <button className="pso-btn" onClick={stepOnce} disabled={running}>
-          ◀ Step
+          Step back
         </button>
         <button
           className={`pso-btn ${!running ? 'pso-btn-primary' : ''}`}
           onClick={() => setRunning((r) => !r)}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button className="pso-btn" onClick={() => reinit(nParticles)}>
           ↺ Reset
@@ -352,7 +351,7 @@ export default function PSOExplainer() {
 }
 
 // ---------------------------------------------------------------
-// Styles — self-contained, scoped via pso- prefix
+// Styles: self-contained, scoped via pso- prefix
 // ---------------------------------------------------------------
 const CSS = `
 .pso-root {
@@ -386,11 +385,6 @@ const CSS = `
 
 /* Header */
 .pso-header { margin-bottom: 2px; }
-.pso-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .pso-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .pso-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .pso-sub code {

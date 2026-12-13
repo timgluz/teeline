@@ -67,7 +67,7 @@ docs-only layer does not contain the implementation it describes.
 ## 7. Anti-slop and content honesty sweep
 
 - [x] 7.1 Grep the public pages and components for stale counts, `v0.2.1`, `18 algorithms`, invented timings and placeholder copy; fix every hit and verify the grep returns only real source data.
-- [x] 7.2 Grep hand-written UI copy in layouts, components and pages for em dashes and forbidden AI marketing words; rewrite every hit and verify the content collections are untouched.
+- [x] 7.2 Grep hand-written UI copy in layouts, components and pages for em dashes and forbidden AI marketing words; rewrite every hit and verify only structural frontmatter and duplicate H1 lines changed in content collections, not body prose.
 - [x] 7.3 Grep for eyebrow pills, `animate-ping`, decorative arrows on same-site buttons, `backdrop-blur`, emoji icons, pill-shaped controls and generic text glyphs; verify each remaining use has a written reason in `docs/web-design.md`.
 - [x] 7.4 Verify `package.json` has no icon-library dependency and that every icon in site chrome is an inline route or state glyph; verify the build has no unused icon package.
 - [x] 7.5 Crawl every public route for empty links, `href="#"`, dead navigation items and controls with no behavior; verify the new design-system spec or a one-off Playwright link audit reports none.
@@ -79,7 +79,7 @@ docs-only layer does not contain the implementation it describes.
 - [x] 8.2 Run the manual click-through at 1440px and 390px for landing, algorithms, problems, solver, one algorithm doc, one problem page, blog index, blog post, API key, WebMCP, TSP guide and 404; record the element-by-element result.
 - [x] 8.3 Run the antislop Delivery Gate and record a PASS/FAIL line for every Hard Gate, Purpose-Gate, Liveliness and Craftsmanship item, with concrete evidence for each PASS.
 - [x] 8.4 Verify the unchanged behavior contracts: routes, canonical URLs, JSON-LD, benchmark data, solver results and explainer simulations; confirm no Rust, API or WASM file changed.
-- [ ] 8.5 Open the stacked PRs with conventional commits, include the design and click-through evidence, and request `open-code-review` (`ocr`) on each PR.
+- [x] 8.5 Open the stacked PRs with conventional commits, include the design and click-through evidence, and request `open-code-review` (`ocr`) on each PR.
 
 ## Workflow follow-up
 

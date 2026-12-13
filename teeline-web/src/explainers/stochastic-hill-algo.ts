@@ -13,8 +13,7 @@
 // inside SimState, so Back/Step replay identically and tests can assert exact
 // sequences. No DOM, fully testable.
 
-// 8 cities in a rough ring (the 10-city layout minus the two inner points) —
-// small enough that a full scenario run stays short, which suits an explainer
+// 8 cities in a rough ring (the 10-city layout minus the two inner points): // small enough that a full scenario run stays short, which suits an explainer
 // whose job is to show the mechanics (random 2-opt, accept-if-better,
 // restart-when-stale), not to solve the instance.
 import {
@@ -29,7 +28,7 @@ export type Phase =
   'idle' | 'propose' | 'accepted' | 'rejected' | 'restart' | 'done'
 
 // ---------------------------------------------------------------
-// Seeded RNG — pure (seed, counter) → [0, 1), so it can be
+// Seeded RNG: pure (seed, counter) → [0, 1), so it can be
 // structuredClone'd as part of SimState and replay identically.
 // ---------------------------------------------------------------
 export interface RngState {
@@ -53,7 +52,7 @@ export function nextRand(rng: RngState): { value: number; rng: RngState } {
 }
 
 // ---------------------------------------------------------------
-// Moves — Rust route.rs semantics
+// Moves: Rust route.rs semantics
 // ---------------------------------------------------------------
 export function seededShuffle(rng: RngState): {
   tour: number[]
@@ -70,7 +69,7 @@ export function seededShuffle(rng: RngState): {
   return { tour, rng: r }
 }
 
-// Reverse the inclusive segment [i..=j] on a copy (Rust swap_cities — the
+// Reverse the inclusive segment [i..=j] on a copy (Rust swap_cities: the
 // "2-OPT keeps changes more stable" reversal).
 export function reverseSegment(tour: number[], i: number, j: number): number[] {
   const next = [...tour]
@@ -142,7 +141,7 @@ export interface Scenario {
   label: string
   desc: string
   seed: number
-  // Optional crafted starting tour (Rust's init_tour path — used by the
+  // Optional crafted starting tour (Rust's init_tour path: used by the
   // "quick convergence" scenario, whose premise is a *good* start). When
   // omitted the tour starts as a seeded random shuffle, like the solver's
   // default `shuffle` auto-seed.
@@ -185,16 +184,16 @@ export interface SimState {
 
 // Seeds tuned so each scenario reliably behaves as its name suggests
 // (see stochastic-hill.test.ts for the assertions that pin them):
-//   quick  — seed 371 + a crafted start (the optimal perimeter with its head
+//   quick: seed 371 + a crafted start (the optimal perimeter with its head
 //            segment reversed, [2,1,0,3,4,5,6,7], 1.36× optimal): reaches the
 //            optimum (827.8) at epoch 15, ZERO restarts
-//   rugged — seed 917: 9 restarts, ends at 1.65× the optimum
-//   needle — seed 1548: the optimum is only found at epoch 37, after 4
+//   rugged: seed 917: 9 restarts, ends at 1.65× the optimum
+//   needle: seed 1548: the optimum is only found at epoch 37, after 4
 //            restarts have wandered through mediocre local optima
 export const SCENARIOS: Record<string, Scenario> = {
   quick_convergence: {
     label: 'Quick convergence',
-    desc: 'A good starting tour — a few improving moves reach the optimum, no restarts',
+    desc: 'A good starting tour: a few improving moves reach the optimum, no restarts',
     seed: 371,
     initTour: [2, 1, 0, 3, 4, 5, 6, 7],
     epochs: 30,
@@ -202,14 +201,14 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   rugged_landscape: {
     label: 'Rugged landscape',
-    desc: 'Many mediocre local optima — the search keeps stalling and restarting',
+    desc: 'Many mediocre local optima: the search keeps stalling and restarting',
     seed: 917,
     epochs: 50,
     patience: 5,
   },
   needle_in_haystack: {
     label: 'Needle in haystack',
-    desc: 'One good optimum hidden among many — only a rare restart finds it',
+    desc: 'One good optimum hidden among many: only a rare restart finds it',
     seed: 1548,
     epochs: 60,
     patience: 6,
@@ -252,12 +251,12 @@ export function makeInitState(scenario: Scenario): SimState {
 //   idle | verdict-phase  → 'propose'   (draw a random candidate, tour unchanged)
 //   'propose'             → verdict phase ('accepted' | 'rejected' | 'restart',
 //                            or 'done' when the epoch cap is hit)
-// Everything is a pure function of the input state — no mutation, fully
+// Everything is a pure function of the input state: no mutation, fully
 // deterministic for a given seed.
 export function stepOnce(state: SimState): SimState {
   if (state.phase === 'done') return { ...state, step: state.step + 1 }
 
-  // Phase 2 — apply the pending verdict
+  // Phase 2: apply the pending verdict
   if (state.phase === 'propose' && state.pending) {
     const p = state.pending
     const epoch = state.epoch + 1
@@ -295,7 +294,7 @@ export function stepOnce(state: SimState): SimState {
     }
   }
 
-  // Phase 1 — draw the next random candidate
+  // Phase 1: draw the next random candidate
   if (state.epoch >= state.maxEpochs) {
     return { ...state, phase: 'done', step: state.step + 1 }
   }

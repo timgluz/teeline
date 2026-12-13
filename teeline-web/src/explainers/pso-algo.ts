@@ -48,7 +48,7 @@ export type SimState = {
 // ---------------------------------------------------------------
 // Pure helpers
 // ---------------------------------------------------------------
-// Adjacent transpositions transforming a into b — mirrors swap_sequence in Rust
+// Adjacent transpositions transforming a into b: mirrors swap_sequence in Rust
 export function swapSequence(a: number[], b: number[]): Swap[] {
   const arr = a.slice()
   const swaps: Swap[] = []
@@ -63,7 +63,7 @@ export function swapSequence(a: number[], b: number[]): Swap[] {
   return swaps
 }
 
-// Apply first n swaps to a copy of tour — mirrors apply_swaps in Rust
+// Apply first n swaps to a copy of tour: mirrors apply_swaps in Rust
 export function applySwaps(tour: number[], swaps: Swap[], n: number): number[] {
   const t = tour.slice()
   const lim = Math.min(n, swaps.length)
@@ -113,7 +113,7 @@ export function makeInitState(nParticles: number): SimState {
   }
 }
 
-// Advance one full epoch (all particles) — mirrors the epoch loop in particle_swarm.rs
+// Advance one full epoch (all particles): mirrors the epoch loop in particle_swarm.rs
 export function stepEpoch(s: SimState): SimState {
   const epoch = s.epoch + 1
   const w = W_MAX - (W_MAX - W_MIN) * Math.min(epoch / MAX_DISPLAY_EPOCHS, 1.0)

@@ -10,7 +10,7 @@ function polyPts(tour: number[]): string {
 }
 
 // ---------------------------------------------------------------
-// AgentHeatmap — colored cells, hover reveals index + mass + dist
+// AgentHeatmap: colored cells, hover reveals index + mass + dist
 // ---------------------------------------------------------------
 interface AgentHeatmapProps {
   agents: Agent[]
@@ -71,7 +71,7 @@ function AgentHeatmap({
 }
 
 // ---------------------------------------------------------------
-// TourSVG — gbest (green), active agent (amber), ghosts (gray)
+// TourSVG: gbest (green), active agent (amber), ghosts (gray)
 // ---------------------------------------------------------------
 interface TourSVGProps {
   agents: Agent[]
@@ -120,7 +120,7 @@ function TourSVG({ agents, gbest, activeIdx, newGbest }: TourSVGProps) {
 }
 
 // ---------------------------------------------------------------
-// ForceChip — per-step annotation: agent, G, pulls, swaps
+// ForceChip: per-step annotation: agent, G, pulls, swaps
 // ---------------------------------------------------------------
 interface ForceChipProps {
   breakdown: ForceBreakdown | null
@@ -134,7 +134,7 @@ function ForceChip({ breakdown, agentIdx, newGbest }: ForceChipProps) {
     )
   }
   const { pulls, totalApplied, G } = breakdown
-  const prefix = newGbest ? '⭐ new gbest!  ' : ''
+  const prefix = newGbest ? 'new gbest!  ' : ''
   return (
     <div
       className={`gsa-chip ${newGbest ? 'gsa-chip-gbest' : 'gsa-chip-normal'}`}
@@ -146,16 +146,16 @@ function ForceChip({ breakdown, agentIdx, newGbest }: ForceChipProps) {
 }
 
 // ---------------------------------------------------------------
-// GGauge — horizontal bar showing G decay from G0 → 0
+// GGauge: horizontal bar showing G decay from G0 → 0
 // ---------------------------------------------------------------
 function GGauge({ G }: { G: number }) {
   const pct = (G / G0) * 100
   const hint =
     G > 15
-      ? 'High — broad exploration'
+      ? 'High: broad exploration'
       : G > 8
-        ? 'Mid — balanced'
-        : 'Low — exploitation focus'
+        ? 'Mid: balanced'
+        : 'Low: exploitation focus'
   return (
     <div className="gsa-gauge">
       <div className="gsa-gauge-label">
@@ -173,7 +173,7 @@ function GGauge({ G }: { G: number }) {
 }
 
 // ---------------------------------------------------------------
-// GSAExplainer — main component
+// GSAExplainer: main component
 // ---------------------------------------------------------------
 export default function GSAExplainer() {
   const [nAgents, setNAgents] = useState(8)
@@ -230,7 +230,7 @@ export default function GSAExplainer() {
 
   const avgDist = agents.length
     ? (agents.reduce((s, a) => s + a.cost, 0) / agents.length).toFixed(0)
-    : '—'
+    : 'n/a'
 
   const displayAgentIdx = breakdown
     ? simRef.current.agentIdx === 0
@@ -243,11 +243,10 @@ export default function GSAExplainer() {
       <style>{CSS}</style>
 
       <header className="gsa-header">
-        <div className="gsa-eyebrow">teeline · algorithms/gsa</div>
         <h2 className="gsa-title">Gravitational Search Algorithm</h2>
         <p className="gsa-sub">
           Each candidate TSP tour is an <strong>agent</strong> with a{' '}
-          <strong>mass</strong> proportional to its fitness — better tours weigh
+          <strong>mass</strong> proportional to its fitness: better tours weigh
           more. Every step, the active agent is pulled toward the{' '}
           <strong>k-best</strong> (heaviest) neighbours via swap-move{' '}
           <strong>velocity</strong>. The gravitational constant <code>G</code>{' '}
@@ -340,9 +339,9 @@ export default function GSAExplainer() {
           />
           <div className="gsa-hint">
             {nAgents <= 5
-              ? 'Small swarm — fast but low diversity'
+              ? 'Small swarm: fast but low diversity'
               : nAgents >= 10
-                ? 'Large swarm — high diversity, slower per epoch'
+                ? 'Large swarm: high diversity, slower per epoch'
                 : 'Balanced swarm size'}
           </div>
         </div>
@@ -364,13 +363,13 @@ export default function GSAExplainer() {
 
       <div className="gsa-controls">
         <button className="gsa-btn" onClick={stepOnce} disabled={running}>
-          ◀ Step
+          Step back
         </button>
         <button
           className={`gsa-btn ${!running ? 'gsa-btn-primary' : ''}`}
           onClick={() => setRunning((r) => !r)}
         >
-          {running ? '⏸ Pause' : '▶ Run'}
+          {running ? 'Pause' : 'Run'}
         </button>
         <button className="gsa-btn" onClick={() => reinit(nAgents)}>
           ↺ Reset
@@ -391,7 +390,7 @@ export default function GSAExplainer() {
 }
 
 // ---------------------------------------------------------------
-// Styles — self-contained, scoped via gsa- prefix
+// Styles: self-contained, scoped via gsa- prefix
 // ---------------------------------------------------------------
 const CSS = `
 .gsa-root {
@@ -425,11 +424,6 @@ const CSS = `
 
 /* Header */
 .gsa-header { margin-bottom: 2px; }
-.gsa-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 6px;
-}
 .gsa-title { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; line-height: 1.3; }
 .gsa-sub { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .gsa-sub code {

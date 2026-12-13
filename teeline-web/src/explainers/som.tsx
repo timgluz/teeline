@@ -94,11 +94,11 @@ export default function SomExplainer() {
       <style>{CSS}</style>
 
       <header class="som-header">
-        <span class="som-emoji">🧠</span>
+        <span class="som-emoji"></span>
         <div>
           <h2 class="som-title">Kohonen SOM</h2>
           <p class="som-subtitle">
-            Self-Organising Map — topology-preserving TSP heuristic
+            Self-Organising Map: topology-preserving TSP heuristic
           </p>
         </div>
       </header>
@@ -211,7 +211,7 @@ export default function SomExplainer() {
             <div class="som-stat">
               <span>Tour</span>
               <strong>
-                {lastTourLength !== null ? lastTourLength.toFixed(0) : '—'}
+                {lastTourLength !== null ? lastTourLength.toFixed(0) : 'n/a'}
               </strong>
             </div>
           </div>
@@ -364,7 +364,6 @@ const CSS = `
   gap: 0.75rem;
   margin-bottom: 1.25rem;
 }
-.som-emoji { font-size: 2rem; line-height: 1; }
 .som-title { margin: 0; font-size: 1.25rem; }
 .som-subtitle { margin: 0; color: var(--muted); font-size: 0.875rem; }
 
