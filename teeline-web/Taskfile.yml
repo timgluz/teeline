@@ -30,13 +30,16 @@ tasks:
       - 'pkill -f "astro/bin/astro" 2>/dev/null || true'
 
   build:
-    desc: Type-check and build production bundle to dist/
+    desc: Install dependencies, type-check, and build the production bundle to dist/
     # astro 7.2 static builds exceed Node's default ~4 GB heap and OOM
     # (exit 134). CI sets NODE_OPTIONS=6144 per-step; the local task needs
     # its own bump so `task web:build` works out of the box.
     env:
       NODE_OPTIONS: --max-old-space-size=8192
     cmds:
+      # Keep the build working after a dependency-only master update: a stale
+      # node_modules fails the Astro bundle with an unresolved import.
+      - npm install --no-audit --no-fund
       - npm run build
 
   preview:
