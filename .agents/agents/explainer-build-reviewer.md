@@ -11,7 +11,7 @@ description: |
   A delivery review of the built explainer is the build reviewer's job, distinct from a code review.
   </commentary>
   </example>
-model: anthropic/claude-opus-5-5
+model: openrouter/openai/gpt-6.3-astra
 color: red
 ---
 

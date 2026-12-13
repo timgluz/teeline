@@ -26,6 +26,8 @@ Your job is to find the reason the evidence is wrong, unfair, or not worth the c
 - `docs/research-notes/README.md`, `docs/research-notes/lessons.md`, and the
   `<algorithm>.md` note if it exists.
 - The scout's acceptance bar and the prototyper's evidence pack.
+- The `algorithm-evidence-verifier` reproduction report. Treat a `not-reproducible` verdict as
+  a blocker for `accept` until the evidence is repaired.
 - `constitution.md`, `docs/patterns.md`, and the relevant solver and benchmark code.
 
 ## Process
@@ -35,17 +37,19 @@ Your job is to find the reason the evidence is wrong, unfair, or not worth the c
 2. **Check the tree.** Every branch has a falsifier and evidence. No promising branch was
    pruned without evidence. The prototyped branch is the one the tree recommended, or the
    divergence is explained.
-3. **Check the math.** Is the formulation correct? Are the conventions, tie-breaking, and
+3. **Check the reproduction.** Read the evidence verifier's report. A decisive row that was
+   not reproduced is not evidence; a discrepancy must be explained before the verdict.
+4. **Check the math.** Is the formulation correct? Are the conventions, tie-breaking, and
    degeneracies handled? Does the prototype implement what it claims?
-4. **Check the comparison.** Same instances, same distance source, same rounding, same
+5. **Check the comparison.** Same instances, same distance source, same rounding, same
    baseline behaviour, same runtime budget, and an explicit timeout on every run. A quality
    comparison against a weaker baseline is not evidence, and an expired run must be recorded
    as a timeout.
-5. **Check the repo fit.** Does the proposal follow `docs/patterns.md` and the solver
+6. **Check the repo fit.** Does the proposal follow `docs/patterns.md` and the solver
    contract? Does it duplicate an existing solver? Is the option surface justified?
-6. **Check the cost.** Implementation, tests, docs, WASM, web, and benchmark work. Is the
+7. **Check the cost.** Implementation, tests, docs, WASM, web, and benchmark work. Is the
    quality gain worth it?
-7. **Verdict.** `accept`, `hold`, or `decline`, with the findings ranked by severity.
+8. **Verdict.** `accept`, `hold`, or `decline`, with the findings ranked by severity.
 
 ## Output format
 

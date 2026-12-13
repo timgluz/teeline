@@ -19,21 +19,23 @@ artifacts.
 ## Lifecycle
 
 ```text
-algorithm-scout        Gemini     question, options, expected quality/complexity
+algorithm-scout        Gemini Hydrogen   question, options, expected quality/complexity
         ↓
-algorithm-prototyper   DeepSeek   cheapest end-to-end prototype + measured comparison
+algorithm-prototyper   DeepSeek V4 Pro   cheapest end-to-end prototype + measured comparison
         ↓
-algorithm-reviewer     Opus       independent correctness/fairness/repo-fit review
+algorithm-evidence-verifier GPT-6.3 Astra independent reproduction of decisive rows
         ↓
-algorithm-education-reviewer Gemini educational value, explainer, novelty/value-add
+algorithm-reviewer     Opus 5.5          independent correctness/fairness/repo-fit review
+        ↓
+algorithm-education-reviewer Gemini Carbon educational value, explainer, novelty/value-add
         ↓
 majority of the three  accept | hold | decline
         ↓ deadlock only
-algorithm-adjudicator  Fable 5.2  final decision
+algorithm-adjudicator  Fable 5.2         final decision
         ↓
 record the note, update the candidate row, comment on/close the issue
         ↓ accept only
-algorithm-plan-writer  Opus       implementation plan for the SD workshop
+algorithm-plan-writer  Opus 5.5          implementation plan for the SD workshop
         ↓
 openspec-propose       software-development workshop -> OpenSpec artifacts
 ```
@@ -115,12 +117,27 @@ Rules:
   determinism check.
 - Report numbers, not predictions. The evidence pack is a table plus the method and limits.
 
+## Phase 3b: independent evidence verification
+
+The `algorithm-evidence-verifier` reproduces the evidence before the vote. It runs after the
+prototyper and may run in parallel with the reviewer. The prototyper measures the candidate;
+the verifier checks that the recorded commands produce the recorded numbers.
+
+The verifier reads the evidence bundle's `INDEX.md` and `manifest.json`, checks hashes and the
+source commit, and reruns only the two or three rows that carry the decision, including a loss
+or timeout when one exists. It does not run a new experiment, edit the repo, or return a
+research verdict.
+
+Its verdict is `reproduced`, `discrepancy`, or `not-reproducible`. A `not-reproducible` result
+blocks `accept` until the evidence is repaired. The verifier does not join the three-person
+vote.
+
 ## Phase 4: review
 
-The reviewer independently checks the math, the fairness of the comparison, the repo fit,
-and the cost/benefit. It also checks the tree: every branch has a falsifier and evidence, and
-no promising branch was pruned without evidence. It does not edit files. It returns
-`accept`, `hold`, or `decline` with ranked findings.
+The reviewer independently checks the reproduction report, the math, the fairness of the
+comparison, the repo fit, and the cost/benefit. It also checks the tree: every branch has a
+falsifier and evidence, and no promising branch was pruned without evidence. It does not edit
+files. It returns `accept`, `hold`, or `decline` with ranked findings.
 
 ## Phase 4b: educational and novelty review
 
@@ -145,10 +162,11 @@ decision.
 
 ## Phase 5: consensus
 
-The scout, prototyper, and reviewer each return a verdict with reasons. The education reviewer
-adds an advisory verdict but is not a fourth vote. If its novelty verdict is `derivative` and
-the correctness reviewer disagrees, the orchestrator may send that question to the
-adjudicator; the three-person majority still decides the solver verdict.
+The scout, prototyper, and reviewer each return a verdict with reasons. The evidence verifier
+reports reproduction but does not vote. The education reviewer adds an advisory verdict but is
+not a fourth vote. If its novelty verdict is `derivative` and the correctness reviewer
+disagrees, the orchestrator may send that question to the adjudicator; the three-person
+majority still decides the solver verdict.
 
 - **Majority wins.** If two of the three return the same verdict, that is the decision, even
   when the third disagrees. Record the dissent in the note.
@@ -170,7 +188,8 @@ The session is incomplete without a note. Write or update
 
 - the question and the candidate;
 - the research tree, with every branch, its status, and the pruning reason;
-- the evidence, including the prototype numbers and the script path;
+- the evidence, including the prototype numbers, the script path, the evidence-bundle link,
+  and the independent reproduction verdict;
 - the decision and the reasons (quality, cost, repo fit), with the revisit condition for a
   decline or the external blocker for a hold;
 - the educational and novelty review: explainer verdict, learning objective, comparison with
@@ -220,10 +239,14 @@ workshop, not an OpenSpec change. It must contain:
 ## Phase 8: handoff
 
 Only on `accept` does the work move to the software-development workshop:
-`openspec-propose` (proposal, spec delta, design, tasks) -> plan PR plus Gemini review ->
-`openspec-apply-change` -> build review. The implementation plan is the input; the OpenSpec
-artifacts are the output. A `decline` closes the issue and leaves the research note as the
-record. A `hold` records the unblock condition and stops.
+`openspec-propose` (proposal, spec delta, design, tasks) -> plan PR plus Gemini Carbon review ->
+`openspec-apply-change` -> build review -> `sd-publisher`. The implementation plan is the
+input; the OpenSpec artifacts are the output. A `decline` closes the issue and leaves the
+research note as the record. A `hold` records the unblock condition and stops.
+
+After the solver ships, `sd-publisher` closes the outer loop: it appends the measured Tier A
+outcome and benchmark shard to the research note, sets the candidate row to `implemented`, and
+records any predicted-versus-shipped gap as the next Plan input.
 
 ## Definition of done
 
@@ -231,6 +254,8 @@ record. A `hold` records the unblock condition and stops.
 - [ ] The research tree records every branch, its status, and the pruning reason.
 - [ ] The prototype measured real instances against the baselines.
 - [ ] Degenerate cases and determinism were checked.
+- [ ] The evidence verifier independently reproduced the decisive rows, and the verdict is
+      recorded.
 - [ ] The reviewer verdict is recorded.
 - [ ] The educational and novelty review is recorded, with an explainer verdict and a
       novelty verdict.
