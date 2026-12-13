@@ -180,8 +180,8 @@ cap, do not tune knobs; prune `B1` and close with a decline.
 ## Prototype evidence (reported 2026-12-13, verification found a budget discrepancy)
 
 Branch `B1` was prototyped in a throwaway crate at `/tmp/opencode/research/sisr-tsp/`
-(`src/main.rs`, `run.sh`, `results.jsonl`, `raw.log`, `INDEX.md`, `manifest.json`), built
-against repo HEAD `3d86b560`. The prototype is dense and full-scan, not the production
+(public bundle: [INDEX.md](https://static.tspsolver.com/evidences/sisr-tsp/INDEX.md)),
+built against repo HEAD `3d86b560`. The prototype is dense and full-scan, not the production
 candidate-list implementation. Five seeds, one fixed iteration count per instance, target caps
 of 1/2/6/30 s, hard shell timeouts of 10/10/20/60 s. No run hit the hard timeout. The
 calibrated counts were berlin52 282,611; kroA100 310,577; a280 323,456; dsj1000 295,651, each
@@ -259,9 +259,10 @@ kroA100 with seed 7 produced identical full 100-city routes, matching the logged
 cost 21,742. A near-time-matched diagnostic, not a gate row, ran B1 on dsj1000 seed 1 with
 9,700 iterations: 20,337,032 in 1.08 s, beating `or_opt` by 584,264 (2.79%). Exact route
 rescoring with the repo metric differs from the reported costs by one unit, so the dense
-`f32` matrix is not material. The public R2 bundle is not uploaded yet and returns 404, and
-the manifest does not hash the executables, input fixtures, or `Cargo.lock`; the verifier
-rebuilt the binary byte-identically to compensate.
+`f32` matrix is not material. The public bundle is live at
+[INDEX.md](https://static.tspsolver.com/evidences/sisr-tsp/INDEX.md), and the manifest does not
+hash the executables, input fixtures, or `Cargo.lock`; the verifier rebuilt the binary
+byte-identically to compensate.
 
 ### Prototyper verdict
 
@@ -291,8 +292,8 @@ Ranked findings:
 4. **Medium, optional:** add an SA over plain Or-opt control to separate scattering from segment
    relocation. Not required for the decision.
 5. **Low:** open a separate `or_opt` rebaseline issue.
-6. **Low:** upload the R2 bundle and extend the manifest with the binaries, fixtures, and
-   `Cargo.lock`.
+6. **Low, partially fixed:** the R2 bundle is uploaded; extend the manifest with the binaries,
+   fixtures, and `Cargo.lock`.
 
 The reviewer could read only `src/main.rs` and `run.sh` from the bundle; the provenance check
 rests on the verifier's report.
@@ -354,8 +355,8 @@ The implementation plan carries these gates and requirements:
 4. **Blink treatment.** The 1% blink is unablated and is not the distinctive mechanism. Treat
    it as insertion noise, or add a `gamma = 0` ablation before claiming it. The optional
    Or-opt-SA control is a plan follow-up, not a blocker.
-5. **Separate follow-ups.** Open an `or_opt` rebaseline issue, upload the R2 bundle, and extend
-   the manifest with the binaries, fixtures, and `Cargo.lock`.
+5. **Separate follow-ups.** Open an `or_opt` rebaseline issue and extend the manifest with the
+   binaries, fixtures, and `Cargo.lock`; the evidence bundle is uploaded.
 
 ## Educational and novelty review
 
@@ -461,9 +462,10 @@ stays open as [#925](https://github.com/timgluz/teeline/issues/925).
 - A per-algorithm note at this path with the question, tree, evidence, decision, education and
   novelty review, reusable findings, and review trail.
 - The candidate row updated to `accepted`, `hold`, or `declined` in the same session.
-- A public evidence bundle under `https://static.tspsolver.com/evidences/sisr-tsp/` with
-  `INDEX.md`, `manifest.json`, the prototype source, the run script, and the raw log. The local
-  bundle is complete; the R2 upload is pending, so the URL currently returns 404.
+- A public evidence bundle at
+  `https://static.tspsolver.com/evidences/sisr-tsp/INDEX.md` with `INDEX.md`,
+  `manifest.json`, the prototype source, the run script, and the raw log. The upload is
+  complete; the manifest still does not hash the binaries, fixtures, or `Cargo.lock`.
 - A cross-algorithm lesson in `lessons.md` if one emerges.
 - On accept, `docs/research-notes/plans/sisr-tsp.md` for the software-development workshop.
 
