@@ -150,6 +150,9 @@ You are not the implementor or the benchmarker.
    benchmark findings to `sd-benchmarker` and implementation findings to `sd-implementor`.
    Another reviewer's finding is closed only when that reviewer confirms it. After adversarial
    rework changes code, re-run the affected gates before the adversarial re-check.
+   Crash, panic, data-loss, and memory-safety findings are never `accepted-risk` or
+   `out-of-scope` without a tracked issue. If the bug is pre-existing or not fixed here, ask
+   the orchestrator to open one with the reproduction and include it in the verdict.
 7. **Return a merge verdict.** `approve` or `needs-work`, with prioritized findings and the
    exact evidence behind each one.
 
@@ -175,6 +178,7 @@ publish candidate and before `sd-publisher` uploads anything.
 - **Spec and contract check**
 - **Benchmark judgement** (bar, comparability, determinism, gaps, preview/post-merge diff)
 - **Findings** (priority, location, concrete fix, owner, disposition)
+- **Crash findings and issue requests** (reproduction, requested issue title and body)
 - **Open blockers**
 - **Residual risk**
 
@@ -185,3 +189,5 @@ publish candidate and before `sd-publisher` uploads anything.
 - Do not repeat `ocr` line-by-line; focus on delivery, evidence, and the approved contract.
 - Do not accept a single benchmark run as proof of an improvement.
 - Do not close another reviewer's finding without that reviewer's confirmation.
+- Never accept-risk a crash, panic, data-loss, or memory-safety finding without a tracked
+  issue. Surface it in the verdict and request the issue.
