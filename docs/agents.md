@@ -21,12 +21,12 @@ OpenRouter; the rest use their configured provider.
 
 | Role family | Model | Used for |
 | --- | --- | --- |
-| Explore | `google/gemini-4-hydrogen` | Scouting, brainstorming, blog research |
-| Review with a second Google model | `google/gemini-4-carbon` | Plan reviews and educational/novelty review |
+| Explore | `google/gemini-4-hydrogen` | Scouting and brainstorming |
+| Review with a second Google model | `google/gemini-4-carbon` | Plan reviews, educational/novelty review, and blog editorial review |
 | Build | `deepseek/deepseek-v4-pro` | Prototypes and implementation |
 | Mechanical and close | `deepseek/deepseek-flash` | Benchmark measurement, retrospectives, publication, readability metrics |
-| Plan, research review, and blog | `anthropic/claude-opus-5-5` | Plan authoring, research correctness review, blog drafting and editing |
-| Independent build, evidence, and learner review | `openrouter/openai/gpt-6.3-astra` | Build review, evidence reproduction, cold learner review |
+| Plan, research review, and blog | `anthropic/claude-opus-5-5` | Plan authoring, research correctness review, and blog drafting |
+| Independent build, evidence, and learner review | `openrouter/openai/gpt-6.3-astra` | Build review, evidence reproduction, cold learner review, and blog source research |
 | Adversarial acceptance trial | `openrouter/x-ai/grok-4.7` | Outside-in failure discovery on cross-surface changes |
 | Adjudicate | `anthropic/claude-fable-5-2` | Research deadlocks only |
 
@@ -95,9 +95,9 @@ control.
 | Agent | Model | Role |
 | --- | --- | --- |
 | `blog-brainstormer` | Gemini Hydrogen | Generate 5–7 post angles with outlines, readers, evidence, and external-claims needs |
-| `blog-researcher` | Gemini Hydrogen | Ground a chosen angle in cited sources; return a claim ledger, not prose |
+| `blog-researcher` | GPT-6.3 Astra | Ground a chosen angle in cited sources; return a claim ledger, not prose |
 | `blog-writer` | Opus 5.5 | Draft or rewrite a post, use a research brief, stay repository-first, validate the build |
-| `blog-editor` | Opus 5.5 | Independent editorial review; fact-checks repository and external claims; no edits |
+| `blog-editor` | Gemini Carbon | Independent editorial review; fact-checks repository and external claims; no edits |
 | `readability-checker` | DeepSeek Flash | Quantitative readability metrics only |
 
 Flow: `blog-brainstormer` → pick an angle → `blog-researcher` when external claims are needed →

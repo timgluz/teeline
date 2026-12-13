@@ -3,7 +3,7 @@
 name: "blog-researcher"
 description: "Grounds a chosen blog angle in cited sources and returns a claim ledger before drafting."
 mode: subagent
-model: "google/gemini-4-hydrogen"
+model: "openrouter/openai/gpt-6.3-astra"
 permissions:
   - action: "*"
     resource: "*"

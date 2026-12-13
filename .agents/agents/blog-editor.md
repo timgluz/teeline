@@ -20,7 +20,7 @@ description: |
   Fact-checking technical claims in a draft against the live codebase is a core blog-editor responsibility.
   </commentary>
   </example>
-model: anthropic/claude-opus-5-5
+model: google/gemini-4-carbon
 color: cyan
 summary: "Reviews a blog draft as an independent editor and fact-checks its claims."
 permissions:

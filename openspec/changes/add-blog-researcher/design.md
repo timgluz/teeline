@@ -72,7 +72,8 @@ Alternatives considered:
 
 ### The researcher is an evidence producer
 
-`blog-researcher` uses the Explore model, Gemini Hydrogen. It has `webfetch` and `websearch`,
+`blog-researcher` uses GPT-6.3 Astra, an OpenAI model routed through OpenRouter. It is
+tool-capable and adds a third provider to the blog flow. It has `webfetch` and `websearch`,
 read-only git, and the read-only `graphify query`, `path`, and `explain` commands. It has no edit,
 no skills, and no subagents. Its role layer adds shell denies for `npx`, `npm`, `curl`, `wget`,
 and `pip`: it reads untrusted web content, so a fetched page must not become a package-runner or
@@ -143,8 +144,10 @@ The editor gets a short addition:
 - deny `npx`, `npm`, `curl`, `wget`, and `pip` in its role layer.
 
 The editor's `webfetch` is deliberate: if it relied only on the researcher's quotes, it would
-judge the producer's evidence using only the producer's material. The editor is Opus and the
-researcher is Gemini, so evidence production and judgement sit in different model families. The
+judge the producer's evidence using only the producer's material. The writer is Opus
+(Anthropic), the editor is Gemini Carbon (Google), and the researcher is GPT-6.3 Astra (OpenAI
+via OpenRouter), so evidence production and judgement sit in different model families and
+providers. The
 editor still gets no search.
 
 ### Documentation and flow
@@ -197,8 +200,9 @@ exist before that. No runtime code is duplicated here.
   cited URLs.
 - **The editor opens arbitrary URLs.** The prompt limits `webfetch` to cited URLs; the permission
   is a guardrail, not a sandbox.
-- **The researcher and brainstormer use the same model.** The researcher produces evidence and the
-  editor judges it; the roles are separate even when the model family is shared.
+- **The blog roles share model families.** The writer is Anthropic, the researcher is OpenAI via
+  OpenRouter, and the editor is Google. The brainstormer and editor are both Google but different
+  models. Evidence production and judgement sit in different families.
 - **Briefs are not durable.** The ledger goes into the post's PR body, so the later editor pass
   can read it.
 
