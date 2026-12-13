@@ -11,7 +11,7 @@ description: |
   The plan review is Gemini on the plan PR; this agent is the reviewer.
   </commentary>
   </example>
-model: google/gemini-4-carbon
+model: google/gemini-4-hydrogen
 color: cyan
 summary: "Validates an explainer plan and posts checklist findings on the plan PR."
 permissions:

@@ -3,7 +3,7 @@
 name: "explainer-plan-reviewer"
 description: "Validates an explainer plan and posts checklist findings on the plan PR."
 mode: subagent
-model: "google/gemini-4-carbon"
+model: "google/gemini-4-hydrogen"
 permissions:
   - action: "*"
     resource: "*"

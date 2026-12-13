@@ -3,7 +3,7 @@
 name: "algorithm-education-reviewer"
 description: "Reviews educational value, explainer potential, and novelty separately from correctness."
 mode: subagent
-model: "google/gemini-4-carbon"
+model: "google/gemini-4-hydrogen"
 permissions:
   - action: "*"
     resource: "*"
