@@ -1,11 +1,10 @@
 ---
 id: "nn"
 name: "Nearest Neighbor"
-typeBadge: "Heuristic — constructive"
+typeBadge: "Heuristic / constructive"
 description: "Greedy construction heuristic: start from an arbitrary city and repeatedly move to the closest unvisited city until all cities have been visited. Uses a KD-tree for efficient nearest-neighbor queries."
 hasExplainer: true
 ---
-
 # Nearest Neighbor
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -13,7 +12,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `nn`, `nearest_neighbor` |
-| **Type** | Heuristic — constructive |
+| **Type** | Heuristic / constructive |
 | **Complexity** | O(n²) worst case |
 | **Deterministic** | Yes — given the same input, always the same tour |
 | **Benchmarks** | [published results ↓](#benchmarks) |

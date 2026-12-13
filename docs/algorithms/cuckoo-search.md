@@ -2,11 +2,10 @@
 id: "cs"
 name: "Cuckoo Search"
 version: "1.0.1"
-typeBadge: "Heuristic — nature-inspired metaheuristic"
+typeBadge: "Heuristic / nature-inspired metaheuristic"
 description: "Nature-inspired metaheuristic that models brood parasitism in cuckoos. Maintains a population of nests (candidate tours). Each epoch:"
 hasExplainer: true
 ---
-
 # Cuckoo Search
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -14,7 +13,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `cs`, `cuckoo_search` |
-| **Type** | Heuristic — nature-inspired metaheuristic |
+| **Type** | Heuristic / nature-inspired metaheuristic |
 | **Complexity** | O(epochs · nests · n) |
 | **Auto-seeds from** | `shuffle` (random nests) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

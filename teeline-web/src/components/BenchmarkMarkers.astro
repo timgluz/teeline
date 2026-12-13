@@ -17,7 +17,13 @@ const { kind } = Astro.props
 <p class="mt-2 font-mono text-xs text-text-dim" data-bench-count data-bench-kind={kind} hidden>
   <span data-bench-count-text></span>
   {' · '}
-  <a href={indexUrl(import.meta.env.DEV)} target="_blank" rel="noopener">manifest ↗</a>
+  <a
+    href={indexUrl(import.meta.env.DEV)}
+    target="_blank"
+    rel="noopener"
+    class="text-route no-underline hover:underline"
+    aria-label="Open the benchmark manifest in a new tab"
+  >manifest</a>
 </p>
 
 <script>

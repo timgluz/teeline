@@ -1,0 +1,22 @@
+---
+interface Props {
+  caption?: string
+  provenance?: string
+  paper?: boolean
+  class?: string
+}
+
+const { caption, provenance, paper = false, class: className } = Astro.props
+---
+
+<figure class:list={['plate overflow-hidden', paper && 'plate--paper', className]}>
+  <slot />
+  {
+    (caption || provenance) && (
+      <figcaption class:list={['plate__caption px-4 pb-4', paper ? 'text-[var(--plate-muted)]' : '']}>
+        {caption && <span>{caption}</span>}
+        {provenance && <span>{provenance}</span>}
+      </figcaption>
+    )
+  }
+</figure>

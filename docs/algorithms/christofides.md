@@ -1,17 +1,18 @@
 ---
 id: "christofides"
 name: "Christofides"
-typeBadge: "Heuristic — constructive approximation"
+typeBadge: "Heuristic / constructive approximation"
 description: "The only TSP heuristic with a provable worst-case bound: the output tour is always within 1.5× the optimal length, provided the distance matrix satisfies the triangle inequality (TSPLIB EUC_2D instances do; arbitrary FULL_MATRIX instances may not)."
 hasExplainer: true
 ---
-
 # Christofides
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `christofides`, `chr` |
-| **Type** | Heuristic — constructive approximation |
+| **Type** | Heuristic / constructive approximation |
 | **Complexity** | O(n²) |
 | **Approximation bound** | ≤ 1.5× optimal (EUC_2D only) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

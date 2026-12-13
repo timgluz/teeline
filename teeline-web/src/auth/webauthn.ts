@@ -30,7 +30,7 @@ async function withCancellation<T>(
     ) {
       throw new Error(cancelledMessage)
     }
-    throw new Error('Passkey operation failed — please try again')
+    throw new Error('Passkey operation failed. Please try again.')
   }
 }
 

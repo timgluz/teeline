@@ -6,7 +6,6 @@ typeBadge: "Exact"
 description: "Dynamic programming algorithm that solves TSP exactly. It builds up solutions for subsets of cities, combining the optimal sub-tour results to find the globally optimal tour. Returns the provably shortest Hamiltonian circuit."
 hasExplainer: true
 ---
-
 # Bellman–Held–Karp
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->

@@ -1,0 +1,38 @@
+---
+import { routePath, stretchedRoute } from '../lib/route-glyph'
+
+interface Props {
+  class?: string
+  count?: number
+}
+
+const { class: className, count = 18 } = Astro.props
+const points = stretchedRoute(600, 24, 2, count)
+const path = routePath(points)
+---
+
+<svg
+  viewBox="0 0 600 24"
+  preserveAspectRatio="none"
+  aria-hidden="true"
+  class:list={['h-6 w-full text-border-hover', className]}
+>
+  <path
+    d={path}
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1"
+    vector-effect="non-scaling-stroke"
+  />
+  {
+    points.map((point) => (
+      <path
+        d={`M${point.x} ${point.y} l0 0`}
+        stroke="currentColor"
+        stroke-width="3.2"
+        stroke-linecap="round"
+        vector-effect="non-scaling-stroke"
+      />
+    ))
+  }
+</svg>

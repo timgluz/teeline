@@ -1,59 +1,104 @@
 ---
-// Server-rendered site navigation. Used by LandingLayout (landing page) and
-// BaseLayout (all docs pages) with a single dark-theme styling via Tailwind.
-// (nav-data no longer imported here — the algorithms index page owns the list)
+import RouteGlyph from './RouteGlyph.astro'
+
+const path = Astro.url.pathname
+const links = [
+  { href: '/algorithms/', label: 'Algorithms' },
+  { href: '/solve/', label: 'Solver' },
+  { href: '/problems/', label: 'Problems' },
+  { href: '/blog/', label: 'Blog' },
+  {
+    href: 'https://github.com/timgluz/teeline',
+    label: 'GitHub',
+    external: true,
+  },
+]
+const isActive = (href: string) =>
+  href === '/' ? path === '/' : path === href || path.startsWith(href)
 ---
 
-<nav class="sticky top-0 z-50 border-b border-border bg-canvas/90 backdrop-blur" aria-label="Site navigation">
+<nav id="site-nav" class="sticky top-0 z-50 border-b border-border bg-canvas" aria-label="Site navigation">
   <div class="mx-auto flex max-w-content items-center gap-6 px-6 py-3">
-    <ul class="flex list-none items-center gap-6 p-0">
-      <li>
-        <a class="topbar-logo text-lg font-semibold tracking-tight text-text no-underline" href="/">teeline</a>
-      </li>
-    </ul>
+    <a
+      href="/"
+      class="topbar-logo inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-text no-underline"
+      aria-label="teeline home"
+    >
+      <span class="text-route"><RouteGlyph size={20} /></span>
+      <span class="font-display">teeline</span>
+    </a>
     <button
       type="button"
       id="topbar-toggle"
-      class="topbar-hamburger ml-auto border-0 bg-transparent text-xl text-text md:hidden"
+      class="topbar-hamburger ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-border bg-transparent text-text md:hidden"
       aria-label="Toggle menu"
       aria-expanded="false"
       aria-controls="topbar-menu"
     >
-      <span aria-hidden="true">☰</span>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
     </button>
-    <ul id="topbar-menu" class="topbar-menu absolute left-0 right-0 top-full hidden flex-col items-start gap-3 border-b border-border bg-canvas px-6 py-4 md:static md:ml-auto md:flex md:list-none md:flex-row md:items-center md:gap-6 md:border-b-0 md:bg-transparent md:p-0">
-      <li>
-        <a href="/algorithms/" class="font-mono text-sm text-text-dim no-underline transition-colors hover:text-text">Algorithms</a>
-      </li>
-      <li>
-        <a href="/solve/" class="font-mono text-sm text-text-dim no-underline transition-colors hover:text-text">Solver</a>
-      </li>
-      <li>
-        <a href="/problems/" class="font-mono text-sm text-text-dim no-underline transition-colors hover:text-text">Problems</a>
-      </li>
-      <li>
-        <a href="/blog/" class="font-mono text-sm text-text-dim no-underline transition-colors hover:text-text">Blog</a>
-      </li>
-      <li>
-        <a href="https://github.com/timgluz/teeline" target="_blank" rel="noopener noreferrer" class="font-mono text-sm text-text-dim no-underline transition-colors hover:text-text">GitHub ↗</a>
-      </li>
+    <ul
+      id="topbar-menu"
+      class="topbar-menu absolute left-0 right-0 top-full hidden flex-col items-start gap-1 border-b border-border bg-canvas px-6 py-4 md:static md:ml-auto md:flex md:list-none md:flex-row md:items-center md:gap-6 md:border-b-0 md:bg-transparent md:p-0"
+    >
+      {
+        links.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              target={link.external ? '_blank' : undefined}
+              rel={link.external ? 'noopener noreferrer' : undefined}
+              aria-current={link.external ? undefined : path === link.href ? 'page' : isActive(link.href) ? 'true' : undefined}
+              class:list={[
+                'inline-flex min-h-11 items-center py-2 font-mono text-sm no-underline transition-colors md:min-h-0 md:py-0',
+                isActive(link.href)
+                  ? 'text-text underline decoration-route decoration-2 underline-offset-8'
+                  : 'text-text-dim hover:text-text',
+              ]}
+            >
+              {link.label}
+            </a>
+          </li>
+        ))
+      }
     </ul>
   </div>
 </nav>
 
 <script>
-  const nav = document.querySelector('nav')
+  const nav = document.getElementById('site-nav')
   const toggle = document.getElementById('topbar-toggle')
   const menu = document.getElementById('topbar-menu')
 
-  toggle?.addEventListener('click', () => {
-    menu?.classList.toggle('hidden')
-    toggle.setAttribute('aria-expanded', menu?.classList.contains('hidden') ? 'false' : 'true')
-  })
+  function closeMenu(): void {
+    menu?.classList.add('hidden')
+    toggle?.setAttribute('aria-expanded', 'false')
+  }
+
+  function toggleMenu(): void {
+    if (!menu || !toggle) return
+    const isOpen = !menu.classList.contains('hidden')
+    if (isOpen) {
+      closeMenu()
+      return
+    }
+    menu.classList.remove('hidden')
+    toggle.setAttribute('aria-expanded', 'true')
+  }
+
+  toggle?.addEventListener('click', toggleMenu)
 
   document.addEventListener('click', (event) => {
-    if (nav && !nav.contains(event.target as Node)) {
-      menu?.classList.add('hidden')
-      toggle?.setAttribute('aria-expanded', 'false')
+    if (nav && !nav.contains(event.target as Node)) closeMenu()
+  })
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return
+    if (menu && !menu.classList.contains('hidden')) {
+      closeMenu()
+      toggle?.focus()
     }
-  })</script>
+  })
+</script>

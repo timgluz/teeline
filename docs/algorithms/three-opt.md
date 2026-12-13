@@ -1,17 +1,18 @@
 ---
 id: "3opt"
 name: "3-opt"
-typeBadge: "Heuristic — local search"
+typeBadge: "Heuristic / local search"
 description: "Extension of 2-opt that removes three edges per iteration and reconnects the three segments in the best of the eight possible reconnection configurations."
 hasExplainer: true
 ---
-
 # 3-opt
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `3opt`, `three_opt` |
-| **Type** | Heuristic — local search |
+| **Type** | Heuristic / local search |
 | **Complexity** | O(n³) / pass |
 | **Auto-seeds from** | `nn` (nearest neighbor) |
 | **Benchmarks** | [published results ↓](#benchmarks) |

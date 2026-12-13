@@ -7,7 +7,7 @@ draft: false
 ---
 
 [teeline](/) is a browser-based Traveling Salesman Problem solver. Upload a `.tsp` file, pick from
-18 algorithms, get a tour back — all in-browser via WebAssembly. It also has an API, and that API
+a catalogue of algorithms, get a tour back, all in-browser via WebAssembly. It also has an API, and that API
 needs keys, and those keys need accounts. This post is the story of how I ripped out the hosted
 identity stack I'd been using and replaced it with passkeys running on my own infrastructure — in
 one day, at zero users, with my eyes open about what I gave up.

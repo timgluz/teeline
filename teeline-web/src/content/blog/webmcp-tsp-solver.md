@@ -6,7 +6,7 @@ tags: ["webmcp", "ai-agents", "mcp"]
 draft: false
 ---
 
-[teeline](/) is a browser-based Traveling Salesman Problem solver. Upload a `.tsp` file, pick from 18 algorithms, get a tour back, all running in-browser via WebAssembly.
+[teeline](/) is a browser-based Traveling Salesman Problem solver. Upload a `.tsp` file, pick from the solver catalogue, get a tour back, all running in-browser via WebAssembly.
 
 A few weeks ago I added a second way to reach it: [WebMCP](https://developer.chrome.com/docs/ai/webmcp), Chrome's experimental declarative API for exposing page functionality as tools an AI agent can call directly, no server round-trip and no API key.
 

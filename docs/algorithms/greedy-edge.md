@@ -1,17 +1,18 @@
 ---
 id: "greedy_edge"
 name: "Greedy Edge Construction"
-typeBadge: "Heuristic — constructive"
-description: "Sorts every pairwise edge shortest-first and greedily accepts each one unless it would give a city degree 3+ or close a sub-cycle before all cities are covered (Kruskal-style). Unlike nearest-neighbor's city-to-city walk, it defers hard decisions — cheap edges are grabbed regardless of tour position."
+typeBadge: "Heuristic / constructive"
+description: "Sorts every pairwise edge shortest-first and greedily accepts each one unless it would give a city degree 3+ or close a sub-cycle before all cities are covered (Kruskal-style). Unlike nearest-neighbor's city-to-city walk, it defers hard decisions, cheap edges are grabbed regardless of tour position."
 hasExplainer: true
 ---
-
 # Greedy Edge Construction
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `greedy_edge`, `gec` |
-| **Type** | Heuristic — constructive |
+| **Type** | Heuristic / constructive |
 | **Complexity** | O(n² log n) edge sort + O(n² α(n)) scan |
 | **Benchmarks** | [published results ↓](#benchmarks) |
 

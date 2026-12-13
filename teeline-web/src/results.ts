@@ -18,7 +18,7 @@ export function formatRuntime(ms: number): string {
 }
 
 function formatGapPct(c: ComparisonStats | undefined): string {
-  return c !== undefined ? `${c.gapPct.toFixed(1)}%` : '—'
+  return c !== undefined ? `${c.gapPct.toFixed(1)}%` : 'n/a'
 }
 
 // ---- DOM module ----
@@ -68,7 +68,7 @@ function setTourStatus(
   const el = document.getElementById('tour-status')
   if (!el) return
   el.textContent = status
-  el.className = `font-mono text-xs ${state === 'positive' ? 'text-positive' : 'text-accent'}`
+  el.className = `status text-xs ${state === 'positive' ? 'text-positive' : 'text-accent'}`
 }
 
 export function showRunning(): void {
@@ -91,7 +91,7 @@ export function showResult(record: RunRecord): void {
   const gapMetric = document.getElementById('result-gap-metric')
   if (gapMetric) {
     gapMetric.textContent = formatGapPct(record.comparison)
-    gapMetric.className = `mt-0.5 font-mono text-lg ${record.comparison !== undefined && record.comparison.gapPct > 0 ? 'text-negative' : 'text-positive'}`
+    gapMetric.className = `mt-0.5 font-mono text-lg ${record.comparison === undefined ? 'text-text' : record.comparison.gapPct > 0 ? 'text-negative' : 'text-positive'}`
   }
 
   const svgEl = document.getElementById('tour-svg') as unknown as SVGSVGElement
@@ -146,7 +146,7 @@ export function patchComparison(
 }
 
 function applyComparisonCells(c: ComparisonStats | undefined): void {
-  const dash = '—'
+  const dash = 'n/a'
   document.getElementById('result-shared-edges')!.textContent =
     c !== undefined ? String(c.sharedEdges) : dash
   document.getElementById('result-solver-only-edges')!.textContent =
@@ -159,7 +159,7 @@ function renderHistoryRow(record: RunRecord): void {
   const list = document.getElementById('run-history-list')!
   const li = document.createElement('li')
   li.className = 'run-history-item'
-  li.textContent = `${record.solver} — ${record.total.toFixed(1)} ${formatGapPct(record.comparison)} ${formatRuntime(record.runtime)}`
+  li.textContent = `${record.solver}: ${record.total.toFixed(1)} ${record.comparison ? formatGapPct(record.comparison) : 'gap n/a'} ${formatRuntime(record.runtime)}`
   li.setAttribute('role', 'button')
   li.setAttribute('tabindex', '0')
   li.addEventListener('click', () => replayRecord(record))

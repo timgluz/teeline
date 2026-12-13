@@ -1,0 +1,28 @@
+---
+interface Props {
+  items?: Array<string | { label: string; href?: string }>
+  class?: string
+}
+
+const { items = [], class: className } = Astro.props
+---
+
+{
+  items.length > 0 && (
+    <div class:list={['meta-strip', className]}>
+      {items.map((item) => (
+        <span>
+          {typeof item === 'string' ? (
+            item
+          ) : item.href ? (
+            <a href={item.href} class="no-underline hover:text-text">
+              {item.label}
+            </a>
+          ) : (
+            item.label
+          )}
+        </span>
+      ))}
+    </div>
+  )
+}

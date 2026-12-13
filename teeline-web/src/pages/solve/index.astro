@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import PageHeader from '../../components/PageHeader.astro'
 
 const description =
-  "Traveling Salesman Problem solver — upload a TSPLIB .tsp file, pick an algorithm, and get an optimized tour. Runs entirely in-browser via WebAssembly."
+  'Traveling Salesman Problem solver: upload a TSPLIB .tsp file, pick an algorithm, and get an optimized tour. Runs entirely in-browser via WebAssembly.'
 const ogDescription =
-  "Browser-based Traveling Salesman Problem solver. Upload a TSPLIB .tsp file, pick an algorithm and download the optimised tour — runs entirely in-browser via WebAssembly."
+  'Browser-based Traveling Salesman Problem solver. Upload a TSPLIB .tsp file, pick an algorithm and download the optimised tour. Runs entirely in-browser via WebAssembly.'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -17,16 +18,22 @@ const jsonLd = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 }
 ---
-<BaseLayout title="Solve — Teeline TSP Solver" description={description} ogDescription={ogDescription} path="/solve/">
+<BaseLayout title="Solve | Teeline TSP Solver" description={description} ogDescription={ogDescription} path="/solve/">
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </Fragment>
-  <main class="mx-auto max-w-content px-6 py-8">
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
+    <PageHeader
+      title="Solver"
+      standfirst="Upload a TSPLIB instance, choose an algorithm, and inspect the tour against a published optimum. The solver runs in your browser."
+      meta={['TSPLIB .tsp', 'Optional .opt.tour', 'WebAssembly']}
+    />
+
     <nav aria-label="Solver steps">
       <ol class="stepper" role="list">
         <li class="stepper-step stepper-step--active" aria-current="step">
           <span class="stepper-number">1</span>
-          <span class="stepper-label">Load Data</span>
+          <span class="stepper-label">Load data</span>
         </li>
         <li class="stepper-step">
           <span class="stepper-number">2</span>
@@ -42,73 +49,78 @@ const jsonLd = {
     <section id="step-content">
       <!-- Step 01: Load Data -->
       <section id="step-01" class="step-panel" aria-labelledby="step-01-heading">
-        <h2 id="step-01-heading">Load Data</h2>
+        <h2 id="step-01-heading" class="font-display text-xl font-semibold tracking-tight text-text lg:text-2xl">Load data</h2>
+        <p class="mt-2 max-w-2xl text-sm text-text-dim">
+          The problem file is required. An optimal tour file is optional and unlocks the edge
+          comparison in the results.
+        </p>
 
-        <div class="drop-zones">
-          <!-- Required .tsp zone -->
+        <div class="drop-zones mt-5">
           <div id="zone-tsp" class="drop-zone drop-zone--required" role="region" aria-label="TSP problem file (.tsp)">
             <div id="zone-tsp-idle" class="drop-zone__idle">
               <p class="drop-zone__hint">Drag a <strong>.tsp</strong> file here</p>
               <p class="drop-zone__or"><small>or</small></p>
-              <button type="button" class="outline" id="btn-browse-tsp">Browse…</button>
+              <button type="button" class="btn btn--secondary" id="btn-browse-tsp">Browse files</button>
               <input id="input-tsp" type="file" accept=".tsp" hidden aria-hidden="true" />
             </div>
             <div id="zone-tsp-chip" class="drop-zone__chip" hidden>
-              <span class="chip-icon" aria-hidden="true">✓</span>
+              <span class="chip-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               <span class="chip-name" id="tsp-chip-name"></span>
-              <button type="button" class="outline secondary chip-replace" id="btn-replace-tsp">replace</button>
+              <button type="button" class="btn btn--secondary chip-replace" id="btn-replace-tsp">Replace</button>
             </div>
           </div>
 
-          <!-- Optional .opt.tour zone -->
           <div id="zone-opt" class="drop-zone drop-zone--optional" role="region" aria-label="Optimal tour file (.opt.tour, optional)">
             <div id="zone-opt-idle" class="drop-zone__idle">
               <p class="drop-zone__hint">Drag a <strong>.opt.tour</strong> file here</p>
               <p class="drop-zone__or"><small>or</small></p>
-              <button type="button" class="outline" id="btn-browse-opt">Browse…</button>
+              <button type="button" class="btn btn--secondary" id="btn-browse-opt">Browse files</button>
               <input id="input-opt" type="file" accept=".opt.tour" hidden aria-hidden="true" />
-              <p class="drop-zone__hint-secondary"><small>optional reference tour</small></p>
+              <p class="drop-zone__hint-secondary"><small>Optional reference tour</small></p>
             </div>
             <div id="zone-opt-chip" class="drop-zone__chip" hidden>
-              <span class="chip-icon" aria-hidden="true">✓</span>
+              <span class="chip-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               <span class="chip-name" id="opt-chip-name"></span>
-              <button type="button" class="outline secondary chip-replace" id="btn-replace-opt">replace</button>
+              <button type="button" class="btn btn--secondary chip-replace" id="btn-replace-opt">Replace</button>
             </div>
           </div>
         </div>
-        <!-- /.drop-zones -->
 
         <p id="metadata-line" class="metadata-line" hidden></p>
         <p id="error-line" class="upload-error" hidden></p>
 
-        <fieldset>
-          <legend>Example datasets</legend>
+        <fieldset class="mt-5">
+          <legend class="font-mono text-xs text-text-dim">Example datasets</legend>
           <div class="example-buttons">
-            <button type="button" class="outline secondary" data-example="berlin52">berlin52</button>
-            <button type="button" class="outline secondary" data-example="burma14">burma14</button>
-            <button type="button" class="outline secondary" data-example="ulysses22">ulysses22</button>
+            <button type="button" class="btn btn--secondary" data-example="berlin52">berlin52</button>
+            <button type="button" class="btn btn--secondary" data-example="burma14">burma14</button>
+            <button type="button" class="btn btn--secondary" data-example="ulysses22">ulysses22</button>
           </div>
         </fieldset>
 
         <div class="step-actions">
-          <button type="button" id="btn-continue" hidden>Continue →</button>
+          <button type="button" id="btn-continue" class="btn btn--primary" hidden>Continue</button>
         </div>
       </section>
 
       <!-- Step 02: Configure -->
       <section id="step-02" class="step-panel" aria-labelledby="step-02-heading" hidden>
-        <h2 id="step-02-heading">Configure Solver</h2>
+        <h2 id="step-02-heading" class="font-display text-xl font-semibold tracking-tight text-text lg:text-2xl">Configure solver</h2>
+        <p class="mt-2 max-w-2xl text-sm text-text-dim">
+          Pick a solver, adjust its options, then run it. The checklist shows what is still
+          missing.
+        </p>
 
-        <div class="solver-pills">
-          <button type="button" class="pill outline secondary" data-solver="nn" aria-current="false">NN</button>
-          <button type="button" class="pill outline secondary" data-solver="2opt" aria-current="false">2-opt</button>
-          <button type="button" class="pill outline secondary" data-solver="sa" aria-current="false">SA</button>
-          <button type="button" class="pill outline secondary" data-solver="ga" aria-current="false">GA</button>
-          <button type="button" class="pill outline secondary" data-solver="gec" aria-current="false">GEC</button>
-          <button type="button" class="pill outline secondary" data-solver="aco" aria-current="false">ACO</button>
-          <button type="button" class="pill outline secondary" data-solver="sav" aria-current="false">SAV</button>
+        <div class="solver-pills mt-5">
+          <button type="button" class="pill" data-solver="nn" aria-current="false">NN</button>
+          <button type="button" class="pill" data-solver="2opt" aria-current="false">2-opt</button>
+          <button type="button" class="pill" data-solver="sa" aria-current="false">SA</button>
+          <button type="button" class="pill" data-solver="ga" aria-current="false">GA</button>
+          <button type="button" class="pill" data-solver="gec" aria-current="false">GEC</button>
+          <button type="button" class="pill" data-solver="aco" aria-current="false">ACO</button>
+          <button type="button" class="pill" data-solver="sav" aria-current="false">SAV</button>
           <select id="solver-select" aria-label="All solvers">
-            <option value="">All solvers…</option>
+            <option value="">All solvers</option>
           </select>
         </div>
 
@@ -123,40 +135,40 @@ const jsonLd = {
         </ul>
 
         <div class="step-actions step-actions--spread">
-          <button type="button" id="btn-change-file" class="outline secondary">← Change file</button>
-          <button type="button" id="btn-run" disabled>Run Solver</button>
+          <button type="button" id="btn-change-file" class="btn btn--secondary">Change file</button>
+          <button type="button" id="btn-run" class="btn btn--primary" disabled>Run solver</button>
         </div>
       </section>
 
-      <!-- Step 04: Results -->
+      <!-- Step 03: Results -->
       <section id="step-04" class="step-panel" aria-labelledby="step-04-heading" hidden>
-        <h2 id="step-04-heading">Results</h2>
+        <h2 id="step-04-heading" class="font-display text-xl font-semibold tracking-tight text-text lg:text-2xl">Results</h2>
 
-        <div class="step-04-body">
+        <div class="step-04-body mt-5">
           <figure class="tour-figure">
             <div class="tour-figure__header">
               <div>
-                <p id="tour-problem-name" class="font-mono text-sm text-text">—</p>
-                <p id="tour-solver-name" class="font-mono text-xs text-text-dim">—</p>
+                <p id="tour-problem-name" class="font-mono text-sm text-text">Not loaded</p>
+                <p id="tour-solver-name" class="font-mono text-xs text-text-dim">No solver</p>
               </div>
-              <span id="tour-status" class="font-mono text-xs text-accent">idle</span>
+              <span id="tour-status" class="status text-route">idle</span>
             </div>
             <div id="solving-overlay" class="solving-overlay" hidden>
-              <p>Solving…</p>
+              <p>Solving</p>
             </div>
             <svg id="tour-svg" class="tour-svg" viewBox="0 0 600 400" role="img" aria-label="TSP tour map"></svg>
             <div class="tour-figure__metrics">
               <div>
-                <p class="font-mono text-xs uppercase tracking-wider text-text-dim">tour length</p>
-                <p id="result-tour-length" class="mt-0.5 font-mono text-lg text-text">—</p>
+                <p class="font-mono text-xs text-text-dim">tour length</p>
+                <p id="result-tour-length" class="mt-0.5 font-mono text-lg text-text">Not run</p>
               </div>
               <div>
-                <p class="font-mono text-xs uppercase tracking-wider text-text-dim">runtime</p>
-                <p id="result-runtime-metric" class="mt-0.5 font-mono text-lg text-text">—</p>
+                <p class="font-mono text-xs text-text-dim">runtime</p>
+                <p id="result-runtime-metric" class="mt-0.5 font-mono text-lg text-text">Not run</p>
               </div>
               <div>
-                <p class="font-mono text-xs uppercase tracking-wider text-text-dim">gap vs optimal</p>
-                <p id="result-gap-metric" class="mt-0.5 font-mono text-lg text-positive">—</p>
+                <p class="font-mono text-xs text-text-dim">gap vs optimal</p>
+                <p id="result-gap-metric" class="mt-0.5 font-mono text-lg text-text">Not run</p>
               </div>
             </div>
           </figure>
@@ -175,12 +187,12 @@ const jsonLd = {
               </thead>
               <tbody>
                 <tr>
-                  <td id="result-total">—</td>
-                  <td id="result-gap">—</td>
-                  <td id="result-shared-edges">—</td>
-                  <td id="result-solver-only-edges">—</td>
-                  <td id="result-optimal-only-edges">—</td>
-                  <td id="result-runtime">—</td>
+                  <td id="result-total">Not run</td>
+                  <td id="result-gap">Not run</td>
+                  <td id="result-shared-edges">Not run</td>
+                  <td id="result-solver-only-edges">Not run</td>
+                  <td id="result-optimal-only-edges">Not run</td>
+                  <td id="result-runtime">Not run</td>
                 </tr>
               </tbody>
             </table>
@@ -188,38 +200,37 @@ const jsonLd = {
             <p id="comparison-error" class="comparison-error" hidden aria-live="polite"></p>
 
             <section aria-labelledby="run-history-heading">
-              <h3 id="run-history-heading">Run history</h3>
+              <h3 id="run-history-heading" class="font-mono text-xs uppercase tracking-wide text-text-dim">Run history</h3>
               <ol id="run-history-list" class="run-history-list" aria-label="Previous runs"></ol>
             </section>
           </div>
         </div>
 
         <div id="download-actions" class="download-actions step-04-actions" hidden>
-          <button type="button" id="btn-download-tour" class="outline secondary">⬇ .tour</button>
-          <button type="button" id="btn-download-csv" class="outline secondary">⬇ .csv</button>
-          <button type="button" id="btn-download-json" class="outline secondary">⬇ .json</button>
-          <button type="button" id="btn-download-svg" class="outline secondary">⬇ .svg</button>
+          <button type="button" id="btn-download-tour" class="btn btn--secondary">Download .tour</button>
+          <button type="button" id="btn-download-csv" class="btn btn--secondary">Download .csv</button>
+          <button type="button" id="btn-download-json" class="btn btn--secondary">Download .json</button>
+          <button type="button" id="btn-download-svg" class="btn btn--secondary">Download .svg</button>
         </div>
 
         <div class="step-actions step-actions--spread step-04-actions">
-          <button type="button" id="btn-new-dataset" class="outline secondary">← New dataset</button>
-          <button type="button" id="btn-try-again" class="outline secondary">↻ try another solver</button>
+          <button type="button" id="btn-new-dataset" class="btn btn--secondary">New dataset</button>
+          <button type="button" id="btn-try-again" class="btn btn--secondary">Try another solver</button>
         </div>
       </section>
     </section>
-    <!-- /#step-content -->
   </main>
 
-  <footer id="app-footer">
+  <div id="app-footer" role="status" aria-live="polite">
     <span id="wasm-status" class="status-dot status-dot--loading"></span>
-    <span id="wasm-version">Connecting…</span>
-  </footer>
+    <span id="wasm-version">Loading solver</span>
+  </div>
 
   <script>
     import '../../main.ts'
   </script>
 
-  <!-- WebMCP tools — hidden forms for AI agent access -->
+  <!-- WebMCP tools: hidden forms for agent access -->
   <form id="webmcp-solve" toolname="solveTSP"
         tooldescription="Solve a TSP problem using a named algorithm. Returns tour cost and city sequence."
         toolautosubmit hidden>
@@ -228,11 +239,11 @@ const jsonLd = {
            toolparamdescription="Algorithm ID: nn, 2opt, lk, sa, ga, pso, cs, fpa, or_opt, christofides, gsa, fourier, aco. Default: lk">
     <input name="epochs" type="number" toolparamdescription="Iteration count. Default: 500">
     <input name="max_temperature" type="number" toolparamdescription="Max temperature for SA. Default: 1000">
-    <input name="mutation_probability" type="number" toolparamdescription="Mutation rate for GA (0–1). Default: 0.05">
+    <input name="mutation_probability" type="number" toolparamdescription="Mutation rate for GA (0-1). Default: 0.05">
     <input name="n_nearest" type="number" toolparamdescription="KD-tree candidate list size. Default: 5">
     <input name="alpha" type="number" toolparamdescription="ACO pheromone influence. Default: 1.0">
-    <input name="beta" type="number" toolparamdescription="ACO heuristic (1/distance) influence, 0–6. Default: 2.0">
-    <input name="evaporation_rate" type="number" toolparamdescription="ACO pheromone evaporation per epoch (0–1). Default: 0.5">
+    <input name="beta" type="number" toolparamdescription="ACO heuristic (1/distance) influence, 0-6. Default: 2.0">
+    <input name="evaporation_rate" type="number" toolparamdescription="ACO pheromone evaporation per epoch (0-1). Default: 0.5">
     <input name="num_ants" type="number" toolparamdescription="ACO colony size (tours per epoch). Default: 25">
   </form>
 

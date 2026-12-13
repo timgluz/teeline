@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import PageHeader from '../../components/PageHeader.astro'
 import ApiKeyManager from '../../components/ApiKeyManager'
 
 const description = 'Sign in with a passkey and generate a personal API key for the Teeline TSP solver REST API.'
@@ -14,61 +15,61 @@ const jsonLd = {
   mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
 }
 ---
-<BaseLayout
-  title="Get an API key — Teeline"
-  description={description}
-  path="/api-key/"
-  ogType="article"
->
+<BaseLayout title="Get an API key | Teeline" description={description} path="/api-key/" ogType="article">
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </Fragment>
-  <main class="prose-dark mx-auto max-w-content px-6 py-8">
-    <p class="mb-4 font-mono text-xs text-text-dim">
-      <a href="/" class="text-accent no-underline hover:underline">← Back to Teeline</a>
-    </p>
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
+    <PageHeader
+      title="Get an API key"
+      standfirst="Create a passkey, then mint a personal key for the REST API."
+      meta={['Passkey sign-in', 'REST API', 'Shown once']}
+    />
 
-    <h1>Get an API key</h1>
-    <p>
-      The <a href="https://api.tspsolver.com/docs" target="_blank" rel="noopener">Teeline REST API</a>
-      requires a personal API key for every endpoint except <code>/api/v1/health</code>.
-      Getting one takes about a minute — no account, no password, no third-party sign-in.
-      Your <strong>passkey</strong> (stored by your browser or password manager) is your identity.
-    </p>
+    <div class="prose-dark max-w-3xl">
+      <p>
+        The <a href="https://api.tspsolver.com/docs" target="_blank" rel="noopener">Teeline REST API</a>{' '}
+        requires a personal API key for every endpoint except <code>/api/v1/health</code>.
+        Getting one takes about a minute: no account, no password, no third-party sign-in.
+        Your <strong>passkey</strong> (stored by your browser or password manager) is your
+        identity.
+      </p>
 
-    <ApiKeyManager client:visible />
+      <ApiKeyManager client:visible />
 
-    <h2>Save it now — it's shown once</h2>
-    <p>
-      Your new key (it looks like <code>ak_&hellip;</code>) is revealed exactly once, right after
-      you create it. We only store a fingerprint of it, so it can never be shown to you again.
-    </p>
-    <p>
-      <strong>Copy it straight into a password manager</strong> (1Password, Bitwarden, or similar)
-      before you refresh or leave the page. If you lose it, there's no way to recover it — revoke it
-      on this page and create a new one.
-    </p>
+      <h2>Save it now, because it is shown once</h2>
+      <p>
+        Your new key (it looks like <code>ak_&hellip;</code>) is revealed exactly once, right
+        after you create it. We only store a fingerprint of it, so it can never be shown to
+        you again.
+      </p>
+      <p>
+        <strong>Copy it straight into a password manager</strong> (1Password, Bitwarden or
+        similar) before you refresh or leave the page. If you lose it, there is no way to
+        recover it. Revoke it on this page and create a new one.
+      </p>
 
-    <h2>Using your key</h2>
-    <p>Send it as a bearer token on every request:</p>
-    <pre><code>curl -H "Authorization: Bearer ak_your_key_here" \
+      <h2>Using your key</h2>
+      <p>Send it as a bearer token on every request:</p>
+      <pre><code>curl -H "Authorization: Bearer ak_your_key_here" \
   https://api.tspsolver.com/api/v1/solvers</code></pre>
-    <p>
-      An <code>X-Api-Key</code> header works the same way, if that fits your tooling better:
-    </p>
-    <pre><code>curl -H "X-Api-Key: ak_your_key_here" \
+      <p>
+        An <code>X-Api-Key</code> header works the same way, if that fits your tooling better:
+      </p>
+      <pre><code>curl -H "X-Api-Key: ak_your_key_here" \
   https://api.tspsolver.com/api/v1/solvers</code></pre>
 
-    <h2>Managing or revoking a key</h2>
-    <p>
-      Sign back in with your passkey any time — you'll land on your keys, where you can add more
-      or revoke ones you no longer use.
-    </p>
+      <h2>Managing or revoking a key</h2>
+      <p>
+        Sign back in with your passkey at any time. You will land on your keys, where you can
+        add more or revoke ones you no longer use.
+      </p>
 
-    <p>
-      For the full list of endpoints, request/response shapes, and to try requests
-      directly in the browser, see the
-      <a href="https://api.tspsolver.com/docs" target="_blank" rel="noopener">API reference (Scalar docs)</a>.
-    </p>
+      <p>
+        For the full list of endpoints, request and response shapes, and to try requests
+        directly in the browser, see the
+        <a href="https://api.tspsolver.com/docs" target="_blank" rel="noopener">API reference (Scalar docs)</a>.
+      </p>
+    </div>
   </main>
 </BaseLayout>

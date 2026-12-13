@@ -1,11 +1,10 @@
 ---
 id: "fourier"
 name: "Fourier-basis Constructive Solver"
-typeBadge: "Heuristic — constructive"
+typeBadge: "Heuristic / constructive"
 description: "Encodes a TSP tour as a closed curve in the complex plane and optimises the Fourier coefficients of that curve with gradient descent. Decoding is a pure argsort: no penalty, no repair step, and no possibility of producing an invalid tour."
 hasExplainer: true
 ---
-
 # Fourier-basis Constructive Solver
 
 <!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
@@ -13,7 +12,7 @@ hasExplainer: true
 | | |
 | --- | --- |
 | **Alias** | `fourier` |
-| **Type** | Heuristic — constructive |
+| **Type** | Heuristic / constructive |
 | **Complexity** | O(K_max · epochs · (n + M) log M) per run |
 | **Benchmarks** | [published results ↓](#benchmarks) |
 

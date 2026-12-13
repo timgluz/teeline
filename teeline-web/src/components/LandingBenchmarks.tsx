@@ -38,9 +38,10 @@ type State =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; shard: ProblemShard; index: BenchmarkIndex | null }
 
-const AXIS_COLOR = '#232327'
-const LABEL_COLOR = '#8A8A92'
-const TEXT_COLOR = '#F5F5F6'
+const AXIS_COLOR = '#2A3530'
+const LABEL_COLOR = '#9AA69E'
+const TEXT_COLOR = '#F0ECE2'
+const POSITIVE_COLOR = '#34D399'
 const FAMILIES: SolverFamily[] = [
   'exact',
   'constructive',
@@ -69,6 +70,7 @@ export default function LandingBenchmarks({
 }: LandingBenchmarksProps) {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [hidden, setHidden] = useState<Set<SolverFamily>>(() => new Set())
+  const [showTable, setShowTable] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -96,16 +98,13 @@ export default function LandingBenchmarks({
     return (
       <section
         id="benchmarks"
-        class="mx-auto max-w-content px-6 py-16 lg:py-24"
+        class="mx-auto max-w-content border-b border-border px-6 py-16 lg:py-24"
         aria-busy="true"
       >
-        <p class="mb-3 font-mono text-xs uppercase tracking-wider text-accent">
-          benchmarks
-        </p>
-        <h2 class="text-2xl font-semibold tracking-tight lg:text-4xl">
+        <h2 class="font-display text-2xl font-semibold tracking-tight lg:text-3xl">
           Every measured solver, one chart.
         </h2>
-        <p class="mt-3 text-text-dim">
+        <p class="mt-3 max-w-2xl text-text-dim">
           {state.kind === 'error'
             ? `The published benchmark data could not be read (${state.message}).`
             : 'Loading published results…'}
@@ -137,7 +136,7 @@ export default function LandingBenchmarks({
         }. Lower-left is better: faster and closer to optimal.`
       : `Runtime against tour length on ${instance}${
           cities ? ` (${cities} cities)` : ''
-        }, because no optimum is published for this instance — so this shows scale, not quality.`
+        }, because no optimum is published for this instance, so this shows scale, not quality.`
 
   const omitted = [
     series.omitted.noResult > 0
@@ -202,18 +201,18 @@ export default function LandingBenchmarks({
   }
 
   return (
-    <section id="benchmarks" class="mx-auto max-w-content px-6 py-16 lg:py-24">
+    <section
+      id="benchmarks"
+      class="mx-auto max-w-content border-b border-border px-6 py-16 lg:py-24"
+    >
       <div class="mb-10 max-w-2xl">
-        <p class="mb-3 font-mono text-xs uppercase tracking-wider text-accent">
-          benchmarks
-        </p>
-        <h2 class="text-2xl font-semibold tracking-tight lg:text-4xl">
+        <h2 class="font-display text-2xl font-semibold tracking-tight lg:text-3xl">
           Every measured solver, one chart.
         </h2>
         <p class="mt-3 text-text-dim">{subtitle}</p>
       </div>
 
-      <div class="rounded-lg border border-border bg-surface p-4 lg:p-6">
+      <div class="rounded-md border border-border bg-surface p-4 lg:p-6">
         {series.points.length > 0 ? (
           <Scatter series={series} points={shownPoints} yTop={yTop} />
         ) : (
@@ -279,6 +278,15 @@ export default function LandingBenchmarks({
             {hiddenPoints > 0 ? ` · ${hiddenPoints} hidden` : ''}
             {omitted.length > 0 ? ` · not plotted: ${omitted.join(', ')}` : ''}
           </span>
+          <button
+            type="button"
+            class="btn btn--secondary min-h-11 px-3 py-1 text-xs"
+            aria-expanded={showTable}
+            aria-controls="benchmark-data-table"
+            onClick={() => setShowTable((current) => !current)}
+          >
+            {showTable ? 'Hide data table' : 'Show data table'}
+          </button>
         </div>
 
         {capNote && (
@@ -290,6 +298,44 @@ export default function LandingBenchmarks({
             Budgets differ by family, so gaps across families are not
             like-for-like: {budgetLine.join(' · ')}
           </p>
+        )}
+
+        {showTable && (
+          <div
+            id="benchmark-data-table"
+            class="mt-5 overflow-x-auto border-t border-border pt-4"
+          >
+            <table class="data-table min-w-[36rem]">
+              <caption class="mb-2 text-left font-mono text-xs text-text-dim">
+                Published results for {instance}. The table mirrors the plotted
+                points.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Solver</th>
+                  <th scope="col">Config</th>
+                  <th scope="col">Runtime</th>
+                  <th scope="col">{series.axis === 'gap' ? 'Gap' : 'Tour'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shownPoints.map((point) => (
+                  <tr key={`${point.solver}/${point.config}`}>
+                    <td>{solverLabel(point.solver)}</td>
+                    <td class="font-mono text-xs text-text-dim">
+                      {point.config}
+                    </td>
+                    <td class="font-mono tabular-nums">
+                      {timeLabel(point.wallS)}
+                    </td>
+                    <td class="font-mono tabular-nums">
+                      {formatY(series.axis, point.y)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </section>
@@ -386,6 +432,17 @@ function Scatter({
     })
   }
 
+  function showFocusTooltip(
+    point: SolverPoint,
+    target: SVGCircleElement | SVGPathElement,
+  ): void {
+    const rect = target.getBoundingClientRect()
+    showTooltip(point, {
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top,
+    })
+  }
+
   function pointLabel(point: SolverPoint): string {
     return `${solverLabel(point.solver)}: ${formatY(series.axis, point.y)}, ${timeLabel(point.wallS)}`
   }
@@ -436,7 +493,7 @@ function Scatter({
               text-anchor="end"
               font-size="10"
               fill={LABEL_COLOR}
-              font-family="JetBrains Mono, monospace"
+              font-family="IBM Plex Mono, monospace"
             >
               {formatY(series.axis, value)}
             </text>
@@ -458,7 +515,7 @@ function Scatter({
               text-anchor="middle"
               font-size="10"
               fill={LABEL_COLOR}
-              font-family="JetBrains Mono, monospace"
+              font-family="IBM Plex Mono, monospace"
             >
               {timeLabel(Math.pow(10, power))}
             </text>
@@ -471,7 +528,7 @@ function Scatter({
           font-size="11"
           fill={LABEL_COLOR}
         >
-          runtime (log scale) →
+          runtime (log scale)
         </text>
         <text
           x={14}
@@ -481,14 +538,14 @@ function Scatter({
           fill={LABEL_COLOR}
           transform={`rotate(-90 14 ${PAD.top + plotH / 2})`}
         >
-          {series.axis === 'gap' ? 'gap vs optimal →' : 'tour length →'}
+          {series.axis === 'gap' ? 'gap vs optimal' : 'tour length'}
         </text>
         <text
           x={PAD.left + 6}
           y={PAD.top + 14}
           font-size="11"
-          fill="#22D3A5"
-          font-family="JetBrains Mono, monospace"
+          fill={POSITIVE_COLOR}
+          font-family="IBM Plex Mono, monospace"
         >
           better
         </text>
@@ -506,10 +563,14 @@ function Scatter({
             stroke={hovered?.point === point ? TEXT_COLOR : 'none'}
             stroke-width="1.5"
             class="cursor-pointer"
+            role="img"
+            tabindex={0}
             aria-label={pointLabel(point)}
             onPointerEnter={(event) => showTooltip(point, event)}
             onPointerMove={(event) => showTooltip(point, event)}
             onPointerLeave={() => setHovered(null)}
+            onFocus={(event) => showFocusTooltip(point, event.currentTarget)}
+            onBlur={() => setHovered(null)}
           />
         ))}
 
@@ -524,10 +585,14 @@ function Scatter({
             }
             opacity="0.9"
             class="cursor-pointer"
+            role="img"
+            tabindex={0}
             aria-label={`${pointLabel(point)} (above the axis cap)`}
             onPointerEnter={(event) => showTooltip(point, event)}
             onPointerMove={(event) => showTooltip(point, event)}
             onPointerLeave={() => setHovered(null)}
+            onFocus={(event) => showFocusTooltip(point, event.currentTarget)}
+            onBlur={() => setHovered(null)}
           />
         ))}
 
@@ -539,7 +604,7 @@ function Scatter({
             text-anchor={placement.anchor}
             font-size="10"
             fill={TEXT_COLOR}
-            font-family="JetBrains Mono, monospace"
+            font-family="IBM Plex Mono, monospace"
           >
             {placement.text}
           </text>
@@ -552,7 +617,7 @@ function Scatter({
 
       {hovered && (
         <div
-          class="pointer-events-none fixed z-50 w-56 rounded-md border border-border bg-surface px-3 py-2 font-mono text-xs shadow-lg"
+          class="pointer-events-none fixed z-50 w-56 rounded-md border border-border bg-surface px-3 py-2 font-mono text-xs "
           style={{ left: `${hovered.left}px`, top: `${hovered.top}px` }}
           role="tooltip"
         >

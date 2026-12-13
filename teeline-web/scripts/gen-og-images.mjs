@@ -73,7 +73,7 @@ try {
     // Inline the SVG rather than pointing at the file: an about:blank page loading file:// resources
     // is a browser-policy question, and inlining removes it entirely.
     await page.setContent(
-      `<!doctype html><html><body style="margin:0;width:${WIDTH}px;height:${HEIGHT}px;background:#f6f8fa;display:flex;align-items:center;justify-content:center">
+      `<!doctype html><html><body style="margin:0;width:${WIDTH}px;height:${HEIGHT}px;background:#f2ede3;display:flex;align-items:center;justify-content:center">
 <style>svg{height:${MAP_HEIGHT}px;width:auto;display:block}</style>
 ${svg}
 </body></html>`,

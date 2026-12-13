@@ -53,9 +53,9 @@ type State =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; shard: ProblemShard; index: BenchmarkIndex | null }
 
-const AXIS_COLOR = '#232327'
-const LABEL_COLOR = '#8A8A92'
-const TEXT_COLOR = '#F5F5F6'
+const AXIS_COLOR = '#2A3530'
+const LABEL_COLOR = '#9AA69E'
+const TEXT_COLOR = '#F0ECE2'
 const SCHEMA_URL =
   'https://github.com/timgluz/teeline/blob/master/docs/benchmarks/schema.md'
 
@@ -181,7 +181,7 @@ export default function ProblemResults({
             }`
           })
           .join(' · ')}
-        {' — cross-family gaps are not like-for-like'}
+        {'. Cross-family gaps are not like-for-like.'}
       </p>
 
       {shard.layout === 'derived' && (
@@ -203,7 +203,7 @@ export default function ProblemResults({
         </p>
       )}
 
-      <div class="mt-4 overflow-x-auto rounded-lg border border-border bg-surface">
+      <div class="mt-4 overflow-x-auto rounded-md border border-border bg-surface">
         <table class="w-full border-collapse text-sm">
           <caption class="sr-only">
             Published leaderboard for this instance, ranked on{' '}
@@ -245,7 +245,7 @@ export default function ProblemResults({
       </div>
 
       {rankable.length > 0 && (
-        <figure class="mt-6 rounded-lg border border-border bg-surface p-4 lg:p-6">
+        <figure class="mt-6 rounded-md border border-border bg-surface p-4 lg:p-6">
           <FamilyBars rows={rankable} axis={axis} />
           <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-4">
             {families.map((family) => {
@@ -273,7 +273,7 @@ export default function ProblemResults({
           <figcaption class="mt-3 font-mono text-xs text-text-dim">
             {axis === 'gap'
               ? 'Median gap from the known optimum, one bar per configuration. Shorter is better.'
-              : 'Median tour cost, one bar per configuration, because no optimum is published for this instance — so this compares solvers with each other, not with optimal.'}
+              : 'Median tour cost, one bar per configuration, because no optimum is published for this instance, so this compares solvers with each other, not with optimal.'}
             {rowsWithLostRuns.length > 0
               ? ` ${rowsWithLostRuns.length} row${
                   rowsWithLostRuns.length === 1 ? '' : 's'
@@ -291,7 +291,7 @@ export default function ProblemResults({
             per-solver algorithm shards do. Each row links to where its own build is stated. */}
         <p class="mt-2 text-xs text-text-dim">
           Each row was measured from that solver's own build, and two rows here
-          may legitimately come from different commits — follow a solver to see
+          may legitimately come from different commits. Follow a solver to see
           which. Leaderboards are aggregates and carry no provenance of their
           own.
         </p>
@@ -469,7 +469,7 @@ function FamilyBars({
             text-anchor="middle"
             font-size="10"
             fill={LABEL_COLOR}
-            font-family="JetBrains Mono, monospace"
+            font-family="IBM Plex Mono, monospace"
           >
             {format(tick)}
           </text>
@@ -488,7 +488,7 @@ function FamilyBars({
               text-anchor="end"
               font-size="10"
               fill={TEXT_COLOR}
-              font-family="JetBrains Mono, monospace"
+              font-family="IBM Plex Mono, monospace"
             >
               {solverLabel(row.solver)}
             </text>
@@ -505,7 +505,7 @@ function FamilyBars({
               y={y + ROW_H / 2 + 3}
               font-size="10"
               fill={LABEL_COLOR}
-              font-family="JetBrains Mono, monospace"
+              font-family="IBM Plex Mono, monospace"
             >
               {format(value(row))}
             </text>

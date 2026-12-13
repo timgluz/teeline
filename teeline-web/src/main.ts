@@ -122,12 +122,12 @@ initResults(
 
 setWasmStatus('loading')
 const versionEl = document.getElementById('wasm-version')
-if (versionEl) versionEl.textContent = 'Connecting…'
+if (versionEl) versionEl.textContent = 'Loading solver'
 
 worker.addEventListener('error', () => {
   setWasmStatus('error')
   if (versionEl)
-    versionEl.textContent = 'WASM failed to load — try refreshing the page'
+    versionEl.textContent = 'WASM failed to load. Try refreshing the page'
 })
 
 let gotAlgorithms = false
@@ -289,16 +289,16 @@ function resetToStep01(): void {
   rawInput = null
   optTourRoute = null
   resetUpload()
-  setTourProblemName('—')
-  setTourSolverName('—')
+  setTourProblemName('Not loaded')
+  setTourSolverName('No solver')
   const lenM = document.getElementById('result-tour-length')
   const rtM = document.getElementById('result-runtime-metric')
   const gapM = document.getElementById('result-gap-metric')
-  if (lenM) lenM.textContent = '—'
-  if (rtM) rtM.textContent = '—'
+  if (lenM) lenM.textContent = 'Not run'
+  if (rtM) rtM.textContent = 'Not run'
   if (gapM) {
-    gapM.textContent = '—'
-    gapM.className = 'mt-0.5 font-mono text-lg text-positive'
+    gapM.textContent = 'Not run'
+    gapM.className = 'mt-0.5 font-mono text-lg text-text'
   }
   ;(document.getElementById('step-01') as HTMLElement).hidden = false
   ;(document.getElementById('step-02') as HTMLElement).hidden = true

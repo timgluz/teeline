@@ -1,17 +1,18 @@
 ---
 id: "savings"
 name: "Savings"
-typeBadge: "Heuristic — constructive"
+typeBadge: "Heuristic / constructive"
 description: "A savings-ordered greedy-edge construction inspired by Clarke-Wright: ranks pairwise edges by the saving of linking two cities directly instead of through a centroid-nearest hub, then greedily accepts each on the same Kruskal-style scaffolding as greedy_edge (degree ≤ 2, no premature sub-cycle)."
 hasExplainer: true
 ---
-
 # Savings
 
+<!-- The #benchmarks anchor is rendered by AlgorithmBenchmarks, not by a heading in this file. -->
+<!-- markdownlint-disable MD051 -->
 | | |
 | --- | --- |
 | **Alias** | `savings`, `sav` |
-| **Type** | Heuristic — constructive |
+| **Type** | Heuristic / constructive |
 | **Complexity** | O(n² log n) edge sort + O(n² α(n)) scan |
 | **Benchmarks** | [published results ↓](#benchmarks) |
 
