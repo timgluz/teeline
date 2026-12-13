@@ -26,7 +26,8 @@ runners, webhooks, and cloud workers the project does not need.
    discovery, and question re-allows plus `shell * ask`; role allows followed by role-specific
    denies; and a shared hard-deny block last. The block covers publish, deploy, `wrangler`,
    `fly`, `cf *`, `gh pr merge`, and `master` pushes. Web search and fetch are role allows for
-   the research agents; `external_directory` is a role allow only for the scratch roles.
+   the research agents and `blog-researcher`; `blog-editor` gets fetch only.
+   `external_directory` is a role allow only for the scratch roles.
 5. All MCP tools are denied by the baseline. The learner and build reviewers are the only
    browser MCP exception; GitHub is accessed through the `gh` CLI. GitHub MCP reads and writes
    and Code Mode stay denied.

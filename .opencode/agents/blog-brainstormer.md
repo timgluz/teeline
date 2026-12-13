@@ -135,9 +135,11 @@ For each idea:
 - **Why it works** (2–3 sentences: novelty, search value, narrative strength)
 - **Risks / what would make it weak** (1–2 sentences)
 - **Evidence already in the repo** (files, numbers, tests)
+- **External claims needed** (none, or the claims that need a source outside the repository)
 
-End with a one-line recommendation and the next step: hand the chosen idea to
-`blog-writer`, then `blog-editor`.
+End with a one-line recommendation and the next step: hand the chosen idea and its
+external-claims list to the main session. The researcher runs only when the list is non-empty;
+otherwise hand the idea to `blog-writer`.
 
 ## Constraints
 
