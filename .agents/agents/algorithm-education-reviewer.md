@@ -29,7 +29,7 @@ description: |
   Academic pedigree is not the same as novelty or practical value.
   </commentary>
   </example>
-model: google/gemini-4-hydrogen
+model: google/gemini-4-carbon
 color: purple
 ---
 

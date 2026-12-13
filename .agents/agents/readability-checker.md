@@ -20,7 +20,7 @@ description: |
   Side-by-side readability comparison against a reference post is a named use case for this agent.
   </commentary>
   </example>
-model: inherit
+model: deepseek/deepseek-flash
 color: yellow
 tools: ["Read", "Bash", "Grep", "Glob"]
 ---

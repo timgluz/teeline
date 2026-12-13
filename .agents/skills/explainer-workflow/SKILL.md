@@ -1,6 +1,6 @@
 ---
 name: explainer-workflow
-description: Shared workflow and definition of done for Teeline's interactive algorithm explainers. Use when brainstorming, planning, implementing, or reviewing an explainer. Covers the learning objective, storyboard, pinned fixture and invariants, honest statistics, accessibility, reduced motion, registration, tests, and the role/model lifecycle.
+description: Shared workflow and definition of done for Teeline's interactive algorithm explainers. Use when brainstorming, planning, implementing, reviewing, or closing an explainer. Covers the learning objective, storyboard, pinned fixture and invariants, honest statistics, accessibility, reduced motion, registration, tests, cold learner review, retrospective lessons, and the role/model lifecycle.
 allowed-tools: Bash(openspec:*), Bash(npx:*), Bash(task:*), Bash(gh:*)
 license: MIT
 metadata:
@@ -17,35 +17,45 @@ must teach one algorithm's mechanism through a pinned, legible example.
 ## Lifecycle
 
 ```text
-explainer-brainstormer   Gemini   concepts
+explainer-brainstormer    Gemini Hydrogen concepts
         ↓ pick one
-explainer-planner        Opus     OpenSpec change (proposal, specs, design, tasks)
+explainer-planner         Opus 5.5        OpenSpec change (proposal, specs, design, tasks)
         ↓
-plan PR + Gemini review  Gemini   plan review; no separate reviewer
+plan PR + Gemini review   Gemini Carbon   plan review; no separate reviewer
         ↓ human approves
-explainer-implementor    DeepSeek openspec-apply-change + code
+explainer-implementor     DeepSeek V4 Pro openspec-apply-change + code
         ↓
-explainer-build-reviewer Opus     delivery review
-        ↓
+explainer-build-reviewer  GPT-6.3 Astra   delivery review
+        ↓ build review passes
+explainer-learner-reviewer GPT-6.3 Astra   cold learner walkthrough
+        ↓ findings closed
 merge
+        ↓
+explainer-retrospective   DeepSeek Flash  lessons PR, checklist, follow-up
 ```
 
-- **Explore** uses Gemini. **Author the plan** and **review the build** use Opus.
-- **Plan review** is Gemini Hydrogen on the plan PR; do not duplicate it in another model.
-- **Implement** uses DeepSeek.
+- **Explore** uses Gemini Hydrogen.
+- **Author the plan** uses Opus 5.5.
+- **Plan review** is Gemini Carbon on the plan PR; do not duplicate it in another model.
+- **Implement** uses DeepSeek V4 Pro.
+- **Build review** and **cold learner review** use GPT-6.3 Astra in separate sessions, a
+  different family from the brainstormer, planner, and implementor.
+- **Retrospective** uses DeepSeek Flash after merge and opens the record PR.
 
 ## Phase 1: brainstorm
 
-The brainstormer returns 2–4 concepts. Each must state the one idea the visitor should
-leave with, the misconception it corrects, a candidate storyboard, the interaction model
-(what the visitor changes and what is pinned), a pinned-fixture idea, the visual language,
-and the risks. No generic "what is TSP" concepts and no invented numbers.
+The brainstormer reads `docs/web-explainers/lessons.md` before proposing concepts and applies
+any relevant retrospective lesson. It returns 2–4 concepts. Each must state the one idea the
+visitor should leave with, the misconception it corrects, a candidate storyboard, the
+interaction model (what the visitor changes and what is pinned), a pinned-fixture idea, the
+visual language, and the risks. No generic "what is TSP" concepts and no invented numbers.
 
 ## Phase 2: plan (OpenSpec)
 
-The planner runs the `openspec-propose` workflow for `add-<id>-explainer` and applies the
-explainer additions below. The change's `proposal.md` must state the learning objective and
-the non-goals (no WASM call, no solver change, no second production path).
+The planner reads `docs/web-explainers/lessons.md` and runs the `openspec-propose` workflow for
+`add-<id>-explainer`, applying the explainer additions below and any relevant prior lesson.
+The change's `proposal.md` must state the learning objective and the non-goals (no WASM call, no
+solver change, no second production path).
 
 ### `specs/web-explainers/spec.md`
 
@@ -104,10 +114,10 @@ catch-all group.
 ## Phase 3: plan review (Gemini)
 
 The planner opens a PR for the OpenSpec change. The `explainer-plan-reviewer` agent runs on
-Gemini Hydrogen: it confirms `openspec validate --strict` passes, reviews the plan against
+Gemini Carbon: it confirms `openspec validate --strict` passes, reviews the plan against
 this checklist, posts the findings on the PR with `gh pr comment`, and hands the actionable
-ones back to the planner. Gemini is the plan reviewer; there is no separate plan-review
-model.
+ones back to the planner. Gemini Carbon is the plan reviewer; there is no separate
+plan-review model.
 
 ## Phase 4: implement
 
@@ -124,8 +134,35 @@ Do not change the Rust solver, WASM, API, CLI, or benchmarks.
 
 ## Phase 5: build review
 
-The build reviewer checks the implementation against the approved spec and this checklist,
-and runs the tests. Report a verdict and prioritized findings; do not edit files.
+The build reviewer runs on GPT-6.3 Astra. It checks the implementation against the approved
+spec and this checklist, and runs the tests. Report a verdict and prioritized findings; do not
+edit files.
+
+## Phase 6: cold learner review
+
+After the build review passes, `explainer-learner-reviewer` runs on GPT-6.3 Astra in a fresh
+session. It walks the explainer before reading the design intent, narrates each stage, tries
+the interactions, states the takeaway and the misconception corrected, and only then compares
+its cold read with the approved learning objective. It returns `objective-legible` or
+`needs-rework`.
+
+This is a learner proxy, not real user research. It does not repeat the build reviewer's spec
+checklist and does not edit files. A `needs-rework` verdict returns to the implementor and the
+planner before merge. The build reviewer re-runs the affected delivery gates after any code
+change; then the learner reviewer re-checks its findings. Localized fixes get a targeted
+re-check; a material storyboard or objective change gets a new cold pass in a fresh session.
+The learner reviewer, not the build reviewer, confirms its own findings are closed.
+
+## Phase 7: retrospective
+
+After merge, `explainer-retrospective` closes the loop. It confirms blocking findings are
+closed, records a dated lesson in `docs/web-explainers/lessons.md` when the experience
+generalizes, updates this checklist or an agent instruction when the lesson should change
+future work, and names any follow-up. It makes those tracked edits on a fresh branch, opens a
+PR, and asks `ocr` for a review; it does not push them directly to `master`.
+
+The retrospective does not change the explainer or the solver. Its next-plan input is what the
+next brainstormer or planner should do differently.
 
 ## Definition of done
 
@@ -139,6 +176,9 @@ and runs the tests. Report a verdict and prioritized findings; do not edit files
       the algorithm page, and the algorithms index.
 - [ ] `npx tsc --noEmit`, `task web:test`, `task web:build`, the Playwright spec, and
       `markdownlint` pass.
+- [ ] The cold learner review returns `objective-legible`, or its findings are closed.
+- [ ] After merge, the retrospective records any reusable lesson and the next-plan input, and
+      opens the record PR.
 
 ## References
 
@@ -146,5 +186,6 @@ and runs the tests. Report a verdict and prioritized findings; do not edit files
 - `openspec/changes/archive/2026-11-14-add-sfc-explainer/` and
   `2026-11-22-add-eax-explainer/` — two worked examples.
 - `docs/web-design.md` — palette, typography, and anti-patterns.
+- `docs/web-explainers/lessons.md` — durable cross-explainer lessons from retrospectives.
 - The EAX, SFC, BHK, and Christofides explainers under `teeline-web/src/explainers/` are the
   strongest current references for a pinned fixture, a storyboard, and honest statistics.

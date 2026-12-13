@@ -47,7 +47,9 @@ CLI, API, WASM component, Qt GUI, and Astro site. The authoritative algorithm ca
   use a stacked PR (`gh stack`) rather than one large PR; see `docs/dev-notes.md`. The
   pre-commit hook runs fmt/clippy/markdownlint/tsc.
 - **After opening a PR, ask `open-code-review` (`ocr`) for a review.** Blog posts also get
-  `blog-editor`; explainers get `explainer-build-reviewer` (see `docs/agents.md`).
+  `blog-editor`; explainers get `explainer-build-reviewer` and
+  `explainer-learner-reviewer`; software changes get `sd-build-reviewer` and, when the change
+  is user-facing or cross-surface, `sd-adversarial-reviewer` (see `docs/agents.md`).
 - **Research leaves a note.** Every algorithm research session adds or updates a file in
   `docs/research-notes/` with its evidence and decision; an accepted candidate also gets an
   implementation plan in `docs/research-notes/plans/`, which the software-development workshop

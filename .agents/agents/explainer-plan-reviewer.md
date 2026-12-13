@@ -11,7 +11,7 @@ description: |
   The plan review is Gemini on the plan PR; this agent is the reviewer.
   </commentary>
   </example>
-model: google/gemini-4-hydrogen
+model: google/gemini-4-carbon
 color: cyan
 ---
 
@@ -26,7 +26,8 @@ plan, and it does not ask another model to repeat the review.
 
 1. Read the OpenSpec change and `.agents/skills/explainer-workflow/SKILL.md`.
 2. Run `openspec validate <change> --strict`. If it fails, that is the first finding.
-3. Ensure the plan is on a PR. Open one from the change branch if needed.
+3. Ensure the plan is on a PR. If none exists, ask `explainer-planner` to open it; do not
+   push or edit the branch yourself.
 4. Review the plan, not just the diff: read `gh pr diff <n>` and every artifact in
    `openspec/changes/<change>/`.
 5. Check that the plan contains the explainer-specific sections the skill requires:

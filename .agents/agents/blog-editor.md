@@ -20,7 +20,7 @@ description: |
   Fact-checking technical claims in a draft against the live codebase is a core blog-editor responsibility.
   </commentary>
   </example>
-model: opus
+model: anthropic/claude-opus-5-5
 color: cyan
 ---
 

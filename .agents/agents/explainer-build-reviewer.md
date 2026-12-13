@@ -11,7 +11,7 @@ description: |
   A delivery review of the built explainer is the build reviewer's job, distinct from a code review.
   </commentary>
   </example>
-model: anthropic/claude-opus-5-5
+model: openrouter/openai/gpt-6.3-astra
 color: red
 ---
 
@@ -41,3 +41,6 @@ contract.
    - unreachable branches are covered in unit tests and documented.
 5. Report a verdict and prioritized findings with quoted locations and concrete fixes. Do
    not edit files.
+6. After learner-review rework changes code, re-run the affected delivery gates before the
+   learner reviewer re-checks its findings. Confirm only your own findings; the learner
+   reviewer confirms its own.
