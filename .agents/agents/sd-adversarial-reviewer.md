@@ -11,7 +11,7 @@ description: |
   Adversarial acceptance testing covers behavior the spec and code review may not have named.
   </commentary>
   </example>
-model: openrouter/x-ai/grok-4.7
+model: openrouter/qwen/qwen4-max
 color: magenta
 summary: "Attacks a user-facing or cross-surface change from outside the spec and reproduces every finding."
 permissions:
@@ -129,4 +129,4 @@ asks for a targeted probe.
 - No edits. Hand reproductions to `sd-implementor`.
 - No style-only findings, speculative defects, or repeats of `ocr` and build-review findings.
 - Do not weaken a public contract to make a probe pass.
-- This is a trial fifth-family perspective; keep findings concrete so its signal can be judged.
+- This is the outside-in adversarial perspective; keep findings concrete so the signal is actionable.

@@ -30,7 +30,7 @@ OpenRouter; the rest use their configured provider.
 | Plan, research review, and blog | `anthropic/claude-opus-5-5` | Plan authoring, research correctness review, and blog drafting |
 | Independent build and learner review | `openrouter/openai/gpt-6.3-astra` | Build review, cold learner review, and blog source research |
 | Research evidence reproduction | `openrouter/openai/gpt-6.2-sol` | Independent reproduction of the decisive research rows, provenance, and determinism claims |
-| Adversarial acceptance trial | `openrouter/x-ai/grok-4.7` | Outside-in failure discovery on cross-surface changes |
+| Adversarial review | `openrouter/qwen/qwen4-max` | Outside-in failure discovery on cross-surface changes |
 | Adjudicate | `anthropic/claude-fable-5-2` | Research deadlocks only |
 
 Evidence reproduction uses GPT-6.2 Sol rather than Astra because it is a mechanical
@@ -43,10 +43,9 @@ verdict; GPT-6.2 Sol runs the conditional API and security review. Carbon is ret
 workshop roles on cost grounds. Hydrogen also covers exploration, so the design reviewer and
 the lead keep a separate family to keep planning and plan review independent.
 
-The Grok role is a trial on a pinned version so its results are comparable across runs. Review
-it after five activations: keep it only if at least two activations produced a confirmed,
-actionable finding with a reproduction and the false-positive rate stayed low. Otherwise
-replace the model or retire the role. Fable is not a routine reviewer.
+Adversarial review uses Qwen4 Max: a 1M-token context and stronger agentic benchmark results
+than the retired Grok 4.7 trial, at a lower input and output price. It runs only on user-facing
+or cross-surface changes. Fable is not a routine reviewer.
 
 ## Runtime
 
@@ -189,7 +188,7 @@ and an accepted candidate also leaves an implementation plan in
 | `sd-implementor` | DeepSeek V4 Pro | Do | `openspec-apply-change`, code, tests, docs, benchmark metadata, and the implementation PR |
 | `sd-benchmarker` | DeepSeek Flash | Check | Pre-merge preview and post-merge publish candidate; comparability, Tier A rows, provenance, determinism |
 | `sd-build-reviewer` | GPT-6.3 Astra | Check | Pre-merge delivery verdict and post-merge publish gate |
-| `sd-adversarial-reviewer` | Grok 4.7 (trial) | Check | Conditional outside-in attack after build review approves |
+| `sd-adversarial-reviewer` | Qwen4 Max | Check | Conditional outside-in attack after build review approves |
 | `sd-publisher` | DeepSeek Flash | Act | Confirmed upload of reviewed rows, live verification, archive and outcome PR |
 
 Flow: `sd-planner` → `sd-spec-reviewer` + `sd-design-reviewer` + `sd-task-reviewer` →
