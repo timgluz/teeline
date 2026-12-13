@@ -32,6 +32,7 @@ DISPLAY_ALIASES = {
     "DeepSeek Flash": "deepseek/deepseek-flash",
     "Opus 5.5": "anthropic/claude-opus-5-5",
     "GPT-6.3 Astra": "openrouter/openai/gpt-6.3-astra",
+    "GPT-6.2 Sol": "openrouter/openai/gpt-6.2-sol",
     "Grok 4.7 (trial)": "openrouter/x-ai/grok-4.7",
     "Fable 5.2": "anthropic/claude-fable-5-2",
 }
