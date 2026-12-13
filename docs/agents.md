@@ -13,7 +13,7 @@ After opening a pull request, ask `open-code-review` (`ocr`) for a review.
 - **Review educational value and novelty** with Gemini (`google/gemini-4-hydrogen`).
 - **Adjudicate research deadlocks** with Fable 5.2 (`anthropic/claude-fable-5-2`).
 - **Author plans** and **review builds** with Opus (`anthropic/claude-opus-5-5`).
-- **Review plans** with GitHub Copilot on the plan PR.
+- **Review plans** with Gemini (`google/gemini-4-hydrogen`) on the plan PR.
 - **Implement** with DeepSeek (`deepseek/deepseek-v4-pro`).
 
 ## Blog posts
@@ -34,11 +34,11 @@ are in [`docs/writing-style.md`](writing-style.md).
 | --- | --- | --- |
 | `explainer-brainstormer` | Gemini | 2–4 concepts: learning objective, aha, storyboard, fixture, interaction, risks |
 | `explainer-planner` | Opus | OpenSpec change (`add-<id>-explainer`) + the explainer checklist |
-| `explainer-plan-reviewer` | inherit | Thin: validates, opens or surfaces the plan PR and Copilot's review |
+| `explainer-plan-reviewer` | Gemini | Validates the plan, checks it against the explainer checklist, and posts findings on the plan PR |
 | `explainer-implementor` | DeepSeek | `openspec-apply-change` plus the built explainer |
 | `explainer-build-reviewer` | Opus | Delivery review: tests, a11y, reduced motion, responsive, registration, honest stats |
 
-Flow: `explainer-brainstormer` → `explainer-planner` (OpenSpec propose) → plan PR + Copilot
+Flow: `explainer-brainstormer` → `explainer-planner` (OpenSpec propose) → plan PR + Gemini
 review → approve → `explainer-implementor` → `explainer-build-reviewer`.
 
 The shared checklist is

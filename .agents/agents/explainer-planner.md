@@ -44,8 +44,8 @@ only; you do not write the explainer code.
    - `tasks.md`: fixture/simulation, storyboard component, registration/docs, Playwright,
      and integration gate; every task states its verification.
 3. Run `openspec validate add-<id>-explainer --strict`.
-4. Open a PR for the plan, or tell the user to, so `explainer-plan-reviewer` can surface
-   Copilot's review. Do not start implementation.
+4. Open a PR for the plan, or tell the user to, so `explainer-plan-reviewer` can review it.
+   Do not start implementation.
 
 ## Output
 

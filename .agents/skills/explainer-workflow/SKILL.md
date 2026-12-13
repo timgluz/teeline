@@ -21,7 +21,7 @@ explainer-brainstormer   Gemini   concepts
         ↓ pick one
 explainer-planner        Opus     OpenSpec change (proposal, specs, design, tasks)
         ↓
-plan PR + Copilot review          plan review; no separate model
+plan PR + Gemini review  Gemini   plan review; no separate reviewer
         ↓ human approves
 explainer-implementor    DeepSeek openspec-apply-change + code
         ↓
@@ -31,7 +31,7 @@ merge
 ```
 
 - **Explore** uses Gemini. **Author the plan** and **review the build** use Opus.
-- **Plan review** is GitHub Copilot on the plan PR; do not duplicate it in another model.
+- **Plan review** is Gemini Hydrogen on the plan PR; do not duplicate it in another model.
 - **Implement** uses DeepSeek.
 
 ## Phase 1: brainstorm
@@ -101,12 +101,13 @@ Use the same shape as the SFC and EAX explainers:
 Every task states how to verify it. Do not leave testing or documentation to a final
 catch-all group.
 
-## Phase 3: plan review (Copilot)
+## Phase 3: plan review (Gemini)
 
-The planner opens a PR for the OpenSpec change. The plan-reviewer confirms
-`openspec validate --strict` passes, collects GitHub Copilot's review comments with `gh`,
-and hands the actionable ones back to the planner. Copilot is the plan reviewer; there is no
-separate plan-review model.
+The planner opens a PR for the OpenSpec change. The `explainer-plan-reviewer` agent runs on
+Gemini Hydrogen: it confirms `openspec validate --strict` passes, reviews the plan against
+this checklist, posts the findings on the PR with `gh pr comment`, and hands the actionable
+ones back to the planner. Gemini is the plan reviewer; there is no separate plan-review
+model.
 
 ## Phase 4: implement
 
