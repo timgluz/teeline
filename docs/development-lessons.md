@@ -49,3 +49,13 @@ record PR.
 - **Preventive change:** the publish gate for a deliberate single-solver/mixed-tree replacement requires an explicit `sd-build-reviewer` exception that names the changed default and the preserved shards; the two residual gaps are tracked as [#936](https://github.com/timgluz/teeline/issues/936) and [#937](https://github.com/timgluz/teeline/issues/937).
 - **Escaped findings:** the stale a280 note in `bench/solvers.json` ([#936](https://github.com/timgluz/teeline/issues/936)) and the candidate-list docs gap in `docs/algorithms/or-opt.md` ([#937](https://github.com/timgluz/teeline/issues/937)); both are nonblocking and assigned to `sd-implementor`.
 - **Links:** issue [#935](https://github.com/timgluz/teeline/issues/935), shard [or_opt](https://static.tspsolver.com/bench/v2/algorithms/or_opt.json), follow-ups [#936](https://github.com/timgluz/teeline/issues/936), [#937](https://github.com/timgluz/teeline/issues/937).
+
+### 2026-12-13: A crash finding must be visible and tracked
+
+- **Change:** `ruin_recreate` adversarial review and the uppercase CLI fix [#932](https://github.com/timgluz/teeline/pull/932).
+- **Predicted:** a public-surface crash would be surfaced and tracked before the review closed.
+- **Shipped:** the review found that `teeline solve RR` panicked in shared solver dispatch, but reported it as a low, not-a-merge-blocker finding. It was nearly left as an untracked note; the fix became PR #932 only after the user asked for it.
+- **Lesson:** a panic, abort, data-loss, or memory-safety bug is not a low-severity style note. It must be prominent in the review verdict. If it is pre-existing or outside the current change, it still needs a GitHub issue with the exact reproduction; a silent `accepted-risk` or `out-of-scope` label is how bugs get ignored.
+- **Preventive change:** `sd-adversarial-reviewer` and `sd-build-reviewer` now require a visible crash section and an issue request; the shared PDCA rule is in [docs/agents.md](agents.md).
+- **Escaped findings:** the crash was found but not tracked; no issue existed until the fix. The fix is PR [#932](https://github.com/timgluz/teeline/pull/932).
+- **Links:** PR [#932](https://github.com/timgluz/teeline/pull/932), shared rule in [docs/agents.md](agents.md).
