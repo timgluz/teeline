@@ -393,3 +393,27 @@ undecided.
 service/dependency, such as a neural runtime, a licensed solver, an API, or a new ADR
 dependency. A missing ablation, head-to-head, or benchmark is not a hold. Decide now: accept
 with the measurement as the first plan gate, or decline with it as the revisit condition.
+
+## 33. A calibration target is not an enforced cap
+
+The SISR prototype calibrated one fixed iteration count per instance to about 88% of the 30 s
+dsj1000 cap, then relied on the 60 s shell timeout. The recorded runs took 27.3 s, and the
+verifier's rerun took 32.7 s under load. The costs reproduced, but the "equal 30 s cap" claim
+did not. A fixed iteration count is deterministic; its wall time is not.
+
+**Rule:** when the bar compares solvers at equal wall, enforce the cap in the runner, not only
+in the shell timeout, and log the actual wall for every row. If a baseline converges well
+inside the cap, add a time-matched row at the baseline's runtime. Treat a calibration target
+as a target, never as evidence that the cap was met.
+
+## 34. A domain reduction can change the algorithm's name
+
+One-route SISR removes the multi-route spatial slack that gives SISR its name. What survives
+is classical sequential string ruin plus blinked greedy insertion, which is close to Iterated
+Greedy. The prototype still passed its bar, but the name overstated the mechanism, and the 1%
+blink was unablated noise rather than the driver.
+
+**Rule:** when a candidate is a domain reduction of a multi-route or multi-vehicle method,
+name the mechanism that survives the reduction, compare it with the classical single-route
+algorithm, and ablate the borrowed noise before claiming the family name. The education
+reviewer should say whether the surviving mechanism is still worth teaching under that name.
