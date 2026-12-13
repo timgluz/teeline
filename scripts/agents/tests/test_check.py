@@ -45,6 +45,19 @@ class SourceCheckTests(unittest.TestCase):
             findings = check.check_source(root, "b")
             self.assertTrue(any("expected one workshop table row" in f for f in findings))
 
+    def test_duplicate_docs_row(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            write_root(
+                root,
+                agents={"a": agent_text()},
+                docs=docs_text(["a", "a"]),
+            )
+            findings = check.check_source(root, "a")
+            self.assertTrue(
+                any("expected one workshop table row" in f for f in findings)
+            )
+
     def test_invalid_frontmatter(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -92,16 +105,6 @@ class MembershipTests(unittest.TestCase):
             [("## Algorithm research", "zzz", "Gemini Hydrogen")],
         )
         self.assertTrue(any("unknown agent" in f for f in findings))
-
-    def test_duplicate_agent(self) -> None:
-        findings = check.check_workshop_membership(
-            {"a": object()},
-            [
-                ("## Algorithm research", "a", "Gemini Hydrogen"),
-                ("## Software development", "a", "Gemini Hydrogen"),
-            ],
-        )
-        self.assertTrue(any("expected 1" in f for f in findings))
 
 
 class GitTrackingTests(unittest.TestCase):

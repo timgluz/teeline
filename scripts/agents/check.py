@@ -106,7 +106,7 @@ def check_source(root: Path, only_agent: str | None = None) -> list[str]:
         docs_text = docs_path.read_text(encoding="utf-8")
         policy_ids = parse_model_policy(docs_text)
         docs_rows = parse_workshop_tables(docs_text)
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         return [str(error)]
 
     selected = [only_agent] if only_agent else sorted(agents)
@@ -171,12 +171,6 @@ def check_workshop_membership(agents, docs_rows: list[tuple[str, str, str]]) -> 
     by_agent: dict[str, list[tuple[str, str, str]]] = {}
     for row in docs_rows:
         by_agent.setdefault(row[1], []).append(row)
-    for name in sorted(agents):
-        rows = by_agent.get(name, [])
-        if len(rows) != 1:
-            findings.append(
-                f"{name}: appears in {len(rows)} workshop table rows, expected 1"
-            )
     for name in sorted(set(by_agent) - set(agents)):
         findings.append(f"{name}: workshop table names an unknown agent")
     return findings

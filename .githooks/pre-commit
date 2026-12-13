@@ -2,8 +2,9 @@
 set -uo pipefail
 
 STAGED=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null || true)
+DELETED_AGENT_FILES=$(git diff --cached --name-only --diff-filter=D 2>/dev/null | grep -E '^(\.agents/agents/|\.agents/skills/|docs/agents\.md$|\.opencode/agents/)' || true)
 
-if [ -z "$STAGED" ]; then
+if [ -z "$STAGED" ] && [ -z "$DELETED_AGENT_FILES" ]; then
     exit 0
 fi
 
@@ -123,14 +124,14 @@ if [ -n "$AGENT_FILES" ]; then
     if ! command -v task &>/dev/null; then
         skip_notice "task (run: mise install)"
     elif ! python3 -c 'import yaml' 2>/dev/null; then
-        skip_notice "PyYAML (run: python3 -m pip install -r scripts/agents/requirements.txt)"
+        echo -e "${YELLOW}[SKIP]${NC} PyYAML not installed — run: python3 -m pip install -r scripts/agents/requirements.txt"
     else
         echo "[CHECK] task agents:check"
         if ! task agents:check 2>&1; then
-            fail_notice "agent workshop definitions are inconsistent" "task agents:sync; git add .opencode/agents"
+            fail_notice "agent workshop definitions are inconsistent" "fix the finding above; run task agents:sync for a stale or missing runtime view"
         fi
-        if ! git diff --quiet -- .opencode/agents/ .agents/agents/ .agents/skills/ docs/agents.md || [ -n "$(git ls-files --others --exclude-standard -- .opencode/agents/)" ]; then
-            fail_notice "agent definitions or generated runtime view have unstaged changes" "git add .agents/agents .opencode/agents docs/agents.md"
+        if ! git diff --quiet -- .opencode/agents/ .agents/agents/ .agents/skills/ docs/agents.md || [ -n "$(git ls-files --others --exclude-standard -- .opencode/agents/ .agents/agents/ .agents/skills/ docs/agents.md)" ]; then
+            fail_notice "agent definitions or generated runtime view have unstaged changes" "git add .agents/agents .agents/skills .opencode/agents docs/agents.md"
         fi
     fi
 fi
