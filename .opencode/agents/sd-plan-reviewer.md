@@ -3,7 +3,7 @@
 name: "sd-plan-reviewer"
 description: "Reviews the plan's scope, gates, and test coverage and posts findings on the plan PR."
 mode: subagent
-model: "google/gemini-4-carbon"
+model: "openrouter/moonshotai/kimi-k3.1-pro"
 permissions:
   - action: "*"
     resource: "*"

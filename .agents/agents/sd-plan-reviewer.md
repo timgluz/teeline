@@ -11,7 +11,7 @@ description: |
   Independent plan review is the Check step before implementation begins.
   </commentary>
   </example>
-model: google/gemini-4-carbon
+model: openrouter/moonshotai/kimi-k3.1-pro
 color: cyan
 summary: "Reviews the plan's scope, gates, and test coverage and posts findings on the plan PR."
 permissions:
