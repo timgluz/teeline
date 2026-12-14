@@ -163,6 +163,11 @@ The Cascade and Best Tracking stage SHALL step through Epochs 2 to 6 one penalty
 - **WHEN** the visitor reaches the end of Epoch 4 at `alpha = 0.30`
 - **THEN** `g` reads `748.2`, `best` reads `738.2`, and the chart shows the `g` line above the flat `best` line
 
+#### Scenario: Zero-move epochs keep the frame sequence clean
+
+- **WHEN** an epoch in Stage 5 makes no move
+- **THEN** it shows its penalty frame followed directly by its close frame, with no `no-move` frame; `no-move` is shown only in Stage 4 when Epoch 1 makes zero moves
+
 #### Scenario: Best never rises
 
 - **WHEN** any two consecutive frames are compared at any `alpha`
@@ -180,7 +185,12 @@ The Final Unpenalized Polish stage SHALL run 2-opt on `best` with every penalty 
 #### Scenario: Post-run utilities show the penalty effect
 
 - **WHEN** the final frame is shown at `alpha = 0.30`
-- **THEN** the utility table shows `(0,1)` at `57.0` (from `114.0`) and `(5,7)` at `49.1` (from `98.2`), each with `p = 1`, and lists the off-tour penalized edges separately
+- **THEN** the utility table shows `(0,1)` at `57.0` (from `114.0`), `(5,7)` at `49.1` (from `98.2`), and `(3,5)` at `47.0` (from `93.9`), each with `p = 1`, and lists the off-tour penalized edges separately
+
+#### Scenario: Polish frames use the polished tour without penalties
+
+- **WHEN** the Final Unpenalized Polish stage is shown at any `alpha`
+- **THEN** the `polish` and `summary` frames use the polished tour as the current tour, set `lambda = 0` so `h = g`, and retain the post-run penalty map for the total penalty count and the post-run utility table
 
 #### Scenario: Polish improvement branch is unit tested
 
@@ -237,7 +247,7 @@ Every length, utility, `lambda`, penalty count, delta, and cost SHALL be compute
 #### Scenario: Final payoff agrees across surfaces
 
 - **WHEN** the final frame is shown at `alpha = 0.30`, `0.10`, or `0.80`
-- **THEN** the statistics panel, the final comparison line, the chart's last `best` point, and the live summary report the same final cost and the same change against `s0`
+- **THEN** the statistics panel, the final comparison line, the chart's last `best` point, and the live summary report the same final cost and the same change against `s0`, and zero-valued changes render as `0.0` and `0.0%`, never `-0.0`
 
 #### Scenario: Off-tour penalties are retained but not counted in h
 

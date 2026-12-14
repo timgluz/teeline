@@ -74,13 +74,15 @@ rendered lesson").
 | 3 Penalty Field | `lambda = 0.30 * 814.4 / 10 = 24.43`, `h = 814.4 + 24.43 * 1 = 838.8` drawn above `g` on a two-bar gauge. The swap strip gains `lambda * Delta p` and `Delta h` columns: only the two rows that remove `(0,9)` get `-24.43`; `+20.8` becomes `-3.6` and `+24.8` becomes `+0.3`. | The penalty becomes a cost, and the refund is visibly selective. |
 | 4 Escape Move | Frame 4a draws `(0,9)` and `(2,6)` dashed as removed and `(0,2)` and `(6,9)` as added, with the callout `Delta h = +20.8 + 24.43 * (-1) = -3.6`; `h 838.8 -> 835.2`, `g 814.4 -> 835.2`, `best 814.4`. Frame 4b closes Epoch 1: no further move has `Delta h < 0`, and the best verdict reads `835.2 is not below 814.4; best unchanged`. The chart shows its first `g` point above `best`. | The aha: a worse tour is accepted by a deterministic rule, and `best` does not move. |
 | 5 Cascade and Best Tracking | Epochs 2 to 6, one event per frame. Epoch 2 penalizes `(0,2)` and runs three moves (`+2.9`, `-54.4`, `-45.6`) to `738.2` (`-9.4%`); `best` drops to `738.2`. The first move's callout notes that undoing Epoch 1 scores only `-20.8` (`Delta p = 0`: removing `(0,2)` refunds `lambda` but re-adding `(0,9)` charges it), so it loses to `-22.2`. Epoch 3 penalizes `(0,1)`, no move. Epoch 4 penalizes `(5,7)` and moves up to `748.2` while `best` stays `738.2`. Epoch 5 penalizes `(1,7)` and moves back to `738.2`; the verdict says "equal to best, not strictly lower". Epoch 6 penalizes `(3,5)`, no move. | `s` wanders under `h`; `best` only steps down. |
-| 6 Final Unpenalized Polish | Frame 6a runs 2-opt on `best` with `p = 0`: 0 moves, smallest `Delta g = +10.0`. Frame 6b is the summary: `738.2` against `s0 = 814.4` (`-76.2`, `-9.4%`), the note that `738.2` is the exact optimum of these 10 cities, why production still polishes (a penalty can block a true-cost improvement during the search), and the post-run utility table with `(0,1)` `114.0 -> 57.0` and `(5,7)` `98.2 -> 49.1` and the three off-tour penalties `(0,9)`, `(0,2)`, `(1,7)`. | Closes the loop: the returned tour is judged by `g` alone. |
+| 6 Final Unpenalized Polish | Frame 6a runs 2-opt on `best` with `p = 0`: 0 moves, smallest `Delta g = +10.0`. Frame 6b is the summary: `738.2` against `s0 = 814.4` (`-76.2`, `-9.4%`), the note that `738.2` is the exact optimum of these 10 cities, why production still polishes (a penalty can block a true-cost improvement during the search), and the post-run utility table with on-tour penalized edges `(0,1)` `114.0 -> 57.0`, `(5,7)` `98.2 -> 49.1`, and `(3,5)` `93.9 -> 47.0` (`p = 1` each), plus the three off-tour penalties `(0,9)`, `(0,2)`, `(1,7)`. | Closes the loop: the returned tour is judged by `g` alone. |
 
 Frame rule (all `alpha`): Stage 1 has 1 frame; Stage 2 has 2; Stage 3 has 1; Stage 4 has one
 frame per Epoch 1 move (or one "no move" frame) plus a close frame; Stage 5 has, per epoch
 2 to 6, one penalty frame, one frame per move, and a close frame; Stage 6 has 2. At `alpha =
-0.30` that is 23 frames, at `0.10` it is 19, and at `0.80` it is 25. For Epochs 2 to 6 the
-penalty frame shows the utility winner, the new `lambda`, and `h` together.
+0.30` that is 23 frames, at `0.10` it is 19, and at `0.80` it is 25. `no-move` is emitted
+only in Stage 4 when Epoch 1 makes zero moves; a zero-move epoch in Stage 5 emits no
+`no-move` frame and goes directly from its penalty frame to its close frame. For Epochs 2 to
+6 the penalty frame shows the utility winner, the new `lambda`, and `h` together.
 
 Stage 4 comes before the cascade so the first worse-move acceptance is seen alone, with one
 move and one penalized edge; the cascade then shows the payoff of that escape.
@@ -138,7 +140,7 @@ Brute force over all `9!/2` tours gives the same `738.1855`.
 `(3,5)`, `(2,8)` and make no move (Epoch 1's best refunded swap is `+20.845 - 8.144 =
 +12.701`). Epoch 6 penalizes `(4,9)` and takes `(1,7),(4,9) -> (1,9),(4,7)` with
 `+14.388 / -2 / -1.900`, `g = 828.7835`. `best = 814.3957`; polish 0 moves; final `814.4`,
-`0.0%`.
+`0.0`, `0.0%`.
 
 **`alpha = 0.80`.** `lambda = 65.1517` in Epoch 1 (`Delta h = -44.307`). Epoch 2 reaches
 `738.1855`. Epoch 3 penalizes `(0,1)` and takes `(0,1),(4,7) -> (0,4),(1,7)` with
@@ -174,6 +176,10 @@ polish makes 0 moves.
 10. Polish unlock: a synthetic tour whose only true-cost improving move adds a penalized edge
     with `lambda` large enough that `Delta h >= 0`; the inner loop under `h` leaves it, and
     the unpenalized polish applies it.
+11. Stage 6 `polish` and `summary` frames use `tour = polishedTour`, `g = polishedG`, and
+    `lambda = 0`, so `h = g`, while retaining the post-run penalty map for `total p` and the
+    Stage 6 utility table; this holds at `alpha = 0.10`, where Epoch 6 ends on `s`
+    (`g = 828.7835`) while `best = s0` (`814.3957`).
 
 ### 4. Interaction model
 
@@ -187,13 +193,14 @@ polish makes 0 moves.
   and returns to the first Penalty Field frame. On Stages 1 and 2 it keeps the position,
   because those frames use `lambda = 0` and the Epoch 1 winner does not depend on `alpha`.
   The slider shows the Epoch 1 `lambda` next to its value.
-- **Swap rows:** on Stages 1, 3 and 4 the strip shows the four rows from Decision 3. Hover or
-  focus previews a row and click or Enter pins it: the map draws that swap's removed edges
-  dashed and added edges as a labelled "preview" overlay. Inspecting never moves playback,
-  the tour, or the statistics. Verdicts are `selected` (the argmin with `Delta h < 0`),
-  `improves h, not best` (negative but larger; reachable for `alpha >= 0.35` on the
-  `+24.8` row), and `rejected` (`Delta h >= 0`). On move frames in Stage 5 the strip is
-  replaced by that move's single arithmetic line.
+- **Swap rows:** the 4-row `s0` swap strip appears only on Stages 1, 3, and 4, with the four
+  rows from Decision 3. Hover or focus previews a row and click or Enter pins it: the map
+  draws that swap's removed edges dashed and added edges as a labelled "preview" overlay.
+  Inspecting never moves playback, the tour, or the statistics. Verdicts are `selected` (the
+  argmin with `Delta h < 0`), `improves h, not best` (negative but larger; reachable for
+  `alpha >= 0.35` on the `+24.8` row), and `rejected` (`Delta h >= 0`). On Stage 5 move
+  frames the strip is replaced by that move's single arithmetic line; Stage 5 close frames,
+  Stage 2, and Stage 6 show no swap strip.
 - On load: `alpha = 0.30`, Stage 1, paused, no row pinned.
 
 ### 5. Visual language
@@ -220,6 +227,8 @@ canvas and indigo `#6366F1` are superseded: `docs/web-design.md` forbids an indi
   word (`worse`, `better`), never colour alone.
 - Narrow layout (390 px and 320 px): one column with stage pills, slider, map with inset,
   swap strip (rows wrap to two lines), statistics (2 columns), chart, legend, then controls.
+  Stage pills, playback controls, slider, and swap rows keep tap targets of at least
+  44 x 44 px.
 - Accessibility: the SVG map, inset, and chart are `aria-hidden`; a visually hidden summary
   is the only polite live region; stage pills and swap rows are native buttons with
   `aria-pressed`; the slider is a labelled native range input; a stage jump moves focus to the
@@ -235,8 +244,9 @@ frame. Frame builders derive verdicts (`selected`, `rejected`, `equal to best`,
 (lesson 2026-12-13, "Assert the final-frame payoff in every surface").
 
 Displayed arithmetic is self-consistent: `Delta g` and `Delta h` show one decimal, `lambda`
-two, and the shown operands re-add to the shown result within `0.1`. Vitest checks this for
-every arithmetic line.
+two, and the shown operands re-add to the shown result within `0.1`. Zero-valued deltas and
+percentages normalize `-0.0` to `0.0`. Vitest checks this for every arithmetic line. Copy
+strings in `gls.tsx` and the new `registry.ts` entry use no em-dashes.
 
 **Final payoff.** `buildFrames(alpha)` computes one `FinalPayoff` (`s0G`, `bestG`,
 `polishedG`, `polishMoves`, `deltaG`, `pct`) and every final-frame surface reads it. Four
@@ -250,7 +260,7 @@ summary. Playwright asserts each surface on the final frame of each tested mode:
 | `alpha = 0.10` | `gls final stats @0.10` | `gls final comparison @0.10` | `gls final chart @0.10` | `gls final summary @0.10` |
 | `alpha = 0.80` | `gls final stats @0.80` | `gls final comparison @0.80` | `gls final chart @0.80` | `gls final summary @0.80` |
 
-At `0.10` the comparison line reads `814.4 vs s0 814.4, 0.0` and the copy says no
+At `0.10` the comparison line reads `814.4 vs s0 814.4, 0.0, 0.0%` and the copy says no
 improvement on `s0` was found within 6 epochs.
 
 **Unreachable in the UI, covered in Vitest:** tied maximum utilities (invariant 9), a polish
@@ -304,8 +314,13 @@ Each `Frame` carries: stage, epoch, kind (`baseline`, `rank`, `penalize`, `lambd
 `g`, `h`, `bestG`, `bestTour`, on-tour sum and count, total count, utilities (for rank and
 penalize frames), the move (removed, added, `Delta g`, `Delta p`, `Delta h`) when present,
 the swap-strip rows when the stage shows them, the chart series up to this epoch, and the
-derived verdict. The component renders one frame at a time; playback, jumps, and tests read
-the same deterministic data.
+derived verdict. Stage 6 `polish` and `summary` frames set `tour = polishedTour`,
+`g = polishedG`, and `lambda = 0`, so `h = g` under invariant 3, while retaining the
+post-run penalty map for `total p` and the Stage 6 utility table. This matters at `alpha =
+0.10`, where Epoch 6 ends on `s` (`g = 828.7835`) while `best = s0` (`814.3957`). `no-move`
+appears only in Stage 4 when Epoch 1 makes zero moves; zero-move epochs in Stage 5 go from
+`penalty` to `close`. The component renders one frame at a time; playback, jumps, and tests
+read the same deterministic data.
 
 ### 10. Corrections to the mockup design note
 
