@@ -217,11 +217,11 @@
       "family": "local",
       "deterministic": true,
       "doc": "or-opt",
-      "notes": "Auto-seeds from nn; deterministic since the nn fix (3 runs on a280: 2813.78564). Measured identical across 4 process invocations on a280.",
+      "notes": "Auto-seeds from nn; deterministic since the nn fix. The candidate-list default measured a280 at 2,843 (+10.24%) across five identical Tier A runs (rebaseline #935, shard at 823688ed).",
       "deterministic_method": "measured",
       "determinism_evidence": {
         "instance": "a280",
-        "runs": 4,
+        "runs": 5,
         "outcome": "identical"
       },
       "default_configs": [
