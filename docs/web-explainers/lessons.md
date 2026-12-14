@@ -81,3 +81,148 @@ statistics, registration, or test strategy. If the lesson changes the standard, 
   [learner review](https://github.com/timgluz/teeline/pull/910#issuecomment-7672148081),
   [learner re-check](https://github.com/timgluz/teeline/pull/910#issuecomment-7672217473),
   [issue #899](https://github.com/timgluz/teeline/issues/899).
+
+### 2026-12-14: Frame state is point-in-time, not the completed epoch
+
+- **Context:** Guided Local Search explainer (`gls-algo.ts`, `gls.tsx`), split events in
+  Stages 2, 4, and 5 where one epoch has penalty, move, and close frames.
+- **Evidence:** Build review B1 found Stage 5 in-progress penalty and move frames showing the
+  completed epoch's future `best` before the close frame discovered it
+  ([PR #970](https://github.com/timgluz/teeline/pull/970)). B9 found the Stage 2 penalize
+  frame table showing pre-penalty state unmarked. OCR found the Stage 4 swap strip staying
+  stale after the first move, and B12 found the `S0` preview appearing on Stage 5 move frames
+  that have no strip.
+- **Lesson:** Each frame carries the state at its event boundary. Epoch effects land only on
+  the frame that causes them: in-progress frames keep the previous epoch's `best` and penalty
+  state, pre-penalty frames are marked as new, and only the close frame applies the best
+  update and chart point. A strip or preview tied to an earlier tour appears only on frames
+  where that tour is current and the strip exists; never key it on a broad `move` kind.
+- **Preventive change:** `.agents/skills/explainer-workflow/SKILL.md` now requires
+  point-in-time frame state in the design storyboard, context-scoped previews in the
+  interaction model, chronology and pre/post tests in Playwright coverage, and the
+  definition-of-done bullet.
+- **Links:** [PR #970](https://github.com/timgluz/teeline/pull/970),
+  [plan PR #963](https://github.com/timgluz/teeline/pull/963),
+  [plan fixes PR #966](https://github.com/timgluz/teeline/pull/966),
+  [issue #818](https://github.com/timgluz/teeline/issues/818).
+
+### 2026-12-14: Keep verification searches in tests, never in the explainer runtime
+
+- **Context:** GLS pinned fixture and Stage 6 exact-optimum claim (`gls-algo.ts`,
+  `gls-algo.test.ts`).
+- **Evidence:** B7 asked for a literal optimum assertion. The first fix added
+  `bruteForceOptimum()` and called it at module init, putting a `9!/2` factorial search in
+  browser code (B8 in the re-check). The fix pinned `OPTIMAL_TOUR` and `OPTIMUM`, moved the
+  enumeration into Vitest, and added a test that the pinned tour matches the enumerated
+  `738.1854911001964` and that the module does no factorial search.
+- **Lesson:** The explainer module is a pinned trace, not a search. Exhaustive verification
+  (brute-force optimum, alternative branches) belongs in Vitest against pinned constants and
+  explicit expected values. When a review asks for an assertion, satisfy it in the test unless
+  the shipped UI actually computes the value. Assert both that the pinned constant matches the
+  enumerated result and that the runtime module contains no search.
+- **Preventive change:** `.agents/skills/explainer-workflow/SKILL.md` now states the
+  test-only verification rule in the design pinned-fixture item, the task instructions, the
+  implement phase, and the definition of done.
+- **Links:** [PR #970](https://github.com/timgluz/teeline/pull/970),
+  [issue #818](https://github.com/timgluz/teeline/issues/818).
+
+### 2026-12-14: Derive each frame's copy and tie arithmetic from that frame
+
+- **Context:** GLS explainer Stage 2 utility copy, Stage 3 lambda readout, Stage 4 and 5
+  callouts, and `Delta h` formatting.
+- **Evidence:** B2 found the Stage 5 penalty callout claiming `lambda = 0, h = g` and reusing
+  Epoch 1 wording, and the intro copy generalizing "longest edge" when the rule is maximum
+  utility. B6 at `alpha = 0.25` showed an accepted move's negative `Delta h` as `0.0` because
+  the sign vanished at one decimal. OCR found a tie-all callout naming one winner instead of
+  per-winner arithmetic, a hardcoded Epoch 2 undo note that did not hold for every `alpha`,
+  lambda readout recomputation drift, and duplicate alpha formatters.
+- **Lesson:** Build every sentence from the current frame's stage, kind, and trace values.
+  Never reuse another epoch's or stage's template. State the algorithm's actual rule, not a
+  fixture coincidence. When a rule applies to multiple winners, render each winner's
+  arithmetic. Gate trajectory-dependent notes on the premise they assume, read displayed
+  values from the trace instead of recomputing them in the view, and use one formatter that
+  preserves a nonzero delta's sign and enough precision that a nonzero value cannot render as
+  `0.0`. Tests must assert sign and display rounding, not only that operands re-add within a
+  tolerance.
+- **Preventive change:** `.agents/skills/explainer-workflow/SKILL.md` now requires
+  frame-derived copy and exact-sign rounding in the honesty rule, one formatter and per-winner
+  arithmetic in the design checklist, and matching Vitest and Playwright coverage tasks.
+- **Links:** [PR #970](https://github.com/timgluz/teeline/pull/970),
+  [issue #818](https://github.com/timgluz/teeline/issues/818).
+
+### 2026-12-14: Assert rendered structure and geometry, not only substrings and visibility
+
+- **Context:** GLS Stage 6 utility table, payoff surfaces, chart labels, narrow metric labels,
+  and Playwright assertions.
+- **Evidence:** B3 found the Stage 6 utility grid with 3 cells in a 4-column grid and no `p`;
+  B4 found only the comparison line receiving `payoff`, stats/chart/live summary omitting the
+  change, the chart clipping its final label, and weak-alpha comparison text lacking
+  separators; B5 found selection identity/rule and narrow metric labels implicit; B7 found
+  weak substring assertions. OCR found utility table structure, chart label/domain, and
+  exact-sign issues. Learner F2 found historical chart values mistakable for current metrics
+  and coincident endpoint labels overlapping. The build reviewer also noted the narrow control
+  regression still used `toBeVisible()` instead of full viewport intersection.
+- **Lesson:** Render repeated figures through one payoff presenter and tabular data through
+  semantic tables with headers and complete rows. Assert structure and geometry in the
+  browser: headers, row and column counts, every surface that reports a payoff in every mode,
+  SVG label bounds inside the viewBox and non-overlapping label boxes, and narrow controls
+  fully in the viewport with `toBeInViewport({ ratio: 1 })`. `toBeVisible()` and substring
+  checks pass for clipped or incomplete output. Label charts as completed-epoch history,
+  separate from current metrics.
+- **Preventive change:** `.agents/skills/explainer-workflow/SKILL.md` now requires semantic
+  tables, non-overlapping chart history labels, structural and geometry assertions, and full
+  viewport checks in the design visual language, Playwright tasks, build review, and
+  definition of done. [Issue #972](https://github.com/timgluz/teeline/issues/972) tracks
+  strengthening the current GLS narrow-viewport assertions.
+- **Links:** [PR #970](https://github.com/timgluz/teeline/pull/970),
+  [issue #818](https://github.com/timgluz/teeline/issues/818),
+  [follow-up issue #972](https://github.com/timgluz/teeline/issues/972).
+
+### 2026-12-14: Preserve required interactions in context and keep previews from moving controls
+
+- **Context:** GLS Stage 4 candidate-swap preview on `s0` move frames, narrow hover/touch
+  layout, and learner narrow-screen controls.
+- **Evidence:** B10 fixed an `S0` preview overlay conflict on post-move tours by disabling the
+  preview on move frames, which removed the required preview contract; the re-fix added a
+  separately labelled "candidate preview on s0" map. B11 showed inserting that map above
+  candidate rows shifted the rows, causing narrow mouse hover flicker and failed touch
+  activation; fixed with a stable reserved preview area and `(hover: hover)` gating. B12 then
+  showed a broad `frame.kind === 'move'` condition placing the preview on Stage 5 move frames
+  with no strip; fixed by scoping to Stage 4 move frames with `frame.strip`. Learner F1 found
+  the narrow-screen explanation separated from advancing controls; fixed with a responsive
+  top playback set.
+- **Lesson:** Do not resolve an overlay conflict by disabling a required interaction. Render
+  the preview in an explicitly labelled separate context for the tour it describes, scope it
+  to the exact frame kind, stage, and strip condition, and reserve its layout space so showing
+  or hiding it never shifts the triggering control. Gate hover-only behavior on hover
+  capability while keeping focus, click, and tap; keep advancing controls beside the
+  explanation on narrow screens. Add touch, hover-stability, and no-shift regression tests at
+  320 px and 390 px widths.
+- **Preventive change:** `.agents/skills/explainer-workflow/SKILL.md` now covers preview
+  context, reserved layout, hover capability, and narrow control proximity in the interaction
+  model, Playwright tasks, learner re-check, and definition of done.
+- **Links:** [PR #970](https://github.com/timgluz/teeline/pull/970),
+  [issue #818](https://github.com/timgluz/teeline/issues/818).
+
+### 2026-12-14: Re-check adjacent contracts after every localized fix
+
+- **Context:** GLS build and OCR re-check rounds on
+  [PR #970](https://github.com/timgluz/teeline/pull/970).
+- **Evidence:** Four fixes introduced a new blocking finding in an adjacent contract: the B7
+  test fix added the runtime brute-force search (B8); the overlay conflict fix disabled the
+  required Stage 4 preview (B10); the separate preview fix moved candidate rows and broke
+  narrow hover/touch activation (B11); the layout stability fix then rendered the preview on
+  Stage 5 frames without a strip (B12). Each targeted check passed before the adjacent
+  contract failed. OCR rounds also moved through 8, 8, 5, and 7 findings as fixes touched
+  shared helpers and copy.
+- **Lesson:** A fix is not closed by checking only the reported line. Re-check the original
+  contract plus its blast radius: frame kinds and stage scope, runtime cost, required
+  interactions, narrow hover/touch layout, accessibility, and every same-value surface. A fix
+  that disables or hides required behavior is itself a finding until proven otherwise.
+  Reviewer re-checks should read the changed diff and exercise adjacent frame states rather
+  than only the previously failing case.
+- **Preventive change:** `.agents/skills/explainer-workflow/SKILL.md` now requires adjacent
+  contract re-checks in the build review phase, localized learner re-checks in context, and a
+  definition-of-done blocking rule for fixes that disable required behavior.
+- **Links:** [PR #970](https://github.com/timgluz/teeline/pull/970),
+  [issue #818](https://github.com/timgluz/teeline/issues/818).
