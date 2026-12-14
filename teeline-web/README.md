@@ -98,9 +98,9 @@ npm run dev
 ```
 
 `TOUR_VALIDATION_URL` defaults to `https://api.tspsolver.com`. Workers AI has no local
-simulator, so `env.AI` is absent under plain `wrangler pages dev`; described uploads fail
-closed with `503` locally while description-free uploads work. Handler and moderation tests
-inject a stub `AI` binding.
+simulator, so `env.AI` is absent under plain `wrangler pages dev`; described uploads and
+display-name updates fail closed with `503` locally while description-free uploads work.
+Handler and moderation tests inject a stub `AI` binding.
 
 #### Display names and profile
 
@@ -108,7 +108,8 @@ New passkey accounts receive a generated funny nickname derived from their rando
 handle (`functions/lib/nicknames.ts`); older accounts with a null display name render the same
 deterministic fallback instead of `Anonymous`. Signed-in users change their name on
 `/profile/`, which calls `PATCH /api/auth/profile` with `{ displayName }` (1 to 64 Unicode code
-points, single line). Own uploader names and signed-in names link to `/profile/`; other
+points, single line, no control/invisible/bidi characters or HTML/script markup, and screened by
+Clef for spam). Own uploader names and signed-in names link to `/profile/`; other
 visitors' names remain plain text and account IDs stay private. The site topbar fetches the
 session and shows a single `Log in` button when signed out, or a user menu with the display
 name, Profile, Uploads, API keys, and Sign out when signed in; auth changes broadcast a
@@ -122,12 +123,13 @@ directly beneath the upload's table row.
 #### Description moderation
 
 `functions/lib/moderation.ts` is a reusable `ContentModerator` service with a policy registry
-keyed by content kind. The first policy is `solver_description`, backed by
+keyed by content kind. The `solver_description` and `display_name` policies are backed by
 `@cf/cloudflare/clef` (`model: "clef"` in the request, a `noul` spam question, and a `0.5`
 rejection threshold). Adding another user-text surface means adding a policy, not another Clef
-integration. Structured logs record outcome and probability only, never description text or
-account identity. A non-empty description is rejected when moderation is unavailable; an
-upload without a description does not call Clef.
+integration. Structured logs record outcome and probability only, never text or account
+identity. A non-empty description is rejected when moderation is unavailable; an upload without
+a description does not call Clef. Profile updates also screen the display name with Clef, reject
+HTML or script markup, and fail closed when moderation is unavailable.
 
 The Workers AI binding is declared under `[env.production.ai]` in `wrangler.toml` with variable
 name `AI`, so production deploys attach it automatically. It is not declared at the top level

@@ -60,6 +60,28 @@ describe('ClefModerator', () => {
     ])
   })
 
+  it('screens display names with the default display_name policy', async () => {
+    const ai = answer(0.2)
+    const moderator = new ClefModerator({ ai, log: () => {} })
+
+    const result = await moderator.moderate({
+      kind: 'display_name',
+      text: 'Fuzzy Llama',
+    })
+
+    expect(result).toEqual({ outcome: 'allowed', spamProbability: 0.2 })
+    expect(ai.run).toHaveBeenCalledWith(CLEF_MODEL, {
+      model: CLEF_MODEL_SELECTOR,
+      state: { kind: 'display_name', text: 'Fuzzy Llama' },
+      questions: {
+        spam: {
+          type: 'noul',
+          instructions: expect.stringContaining('display name'),
+        },
+      },
+    })
+  })
+
   it('rejects at the exact threshold boundary and above', async () => {
     for (const [probability, expected] of [
       [0.499, 'allowed'],

@@ -9,6 +9,7 @@ import {
   serverError,
 } from '../../lib/http'
 import { rateLimit } from '../../lib/ratelimit'
+import { createModerator, type AiRunner } from '../../lib/moderation'
 import { effectiveDisplayName } from '../../lib/nicknames'
 
 const MAX_DISPLAY_NAME_CODE_POINTS = 64
@@ -41,6 +42,12 @@ function normalizeDisplayName(
       error: `Display name must be at most ${MAX_DISPLAY_NAME_CODE_POINTS} characters`,
     }
   }
+  if (/<\s*\/?\s*[a-zA-Z!]/.test(trimmed)) {
+    return {
+      ok: false,
+      error: 'Display name cannot contain HTML or script markup',
+    }
+  }
   return { ok: true, displayName: trimmed.replace(/\s+/g, ' ') }
 }
 
@@ -68,6 +75,26 @@ export const onRequestPatch: PagesFunction<Env> = async ({ request, env }) => {
 
   const normalized = normalizeDisplayName(body.displayName)
   if (!normalized.ok) return badRequest(normalized.error)
+
+  const moderator = createModerator(
+    env.AI ? { AI: env.AI as unknown as AiRunner } : {},
+  )
+  const moderation = await moderator.moderate({
+    kind: 'display_name',
+    text: normalized.displayName,
+  })
+  if (moderation.outcome === 'rejected') {
+    return badRequest('Display name looks like spam. Choose a different name.')
+  }
+  if (moderation.outcome === 'unavailable') {
+    return json(
+      {
+        error:
+          'Display name moderation is unavailable. Try again later or keep your current name.',
+      },
+      503,
+    )
+  }
 
   try {
     const updated = await updateUserDisplayName(
