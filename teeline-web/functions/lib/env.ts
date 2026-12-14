@@ -6,4 +6,6 @@ export interface Env {
   AUTH_SERVICE_SECRET?: string
   SESSION_SECRET?: string
   ALLOWED_ORIGINS?: string
+  TOUR_VALIDATION_URL?: string
+  AI?: Ai
 }

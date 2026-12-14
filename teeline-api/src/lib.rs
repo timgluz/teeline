@@ -18,6 +18,8 @@ pub struct AppState {
     pub solver_service: Arc<dyn services::TspSolverService>,
     pub registry_service: Arc<dyn services::SolverRegistryService>,
     pub metrics: Arc<MetricsState>,
+    pub tour_validation_service: Arc<dyn services::TourValidationService>,
+    pub internal_secret: Option<Arc<str>>,
 }
 
 /// The /api/v1/* routes without state, so a rate-limiting layer can be applied
@@ -40,6 +42,10 @@ pub fn build_router(state: AppState, api: axum::Router<AppState>) -> axum::Route
         .route("/", get(routes::index::handler))
         .route("/healthz", get(routes::health::handler))
         .route("/metrics", get(routes::metrics::handler))
+        .route(
+            "/internal/tour-validation",
+            post(routes::tour_validation::validate),
+        )
         .merge(openapi::openapi_router())
         .merge(api)
         .layer(middleware::MetricsLayer::new(Arc::clone(&state.metrics)))

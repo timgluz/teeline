@@ -2,6 +2,14 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+/// Internal request from `teeline-web` Pages Functions to validate an uploaded `.tour`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TourValidationRequest {
+    pub problem_id: String,
+    pub expected_cities: usize,
+    pub tour: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct HeuristicConfig {
     /// Optional RNG seed for reproducible runs. `None` draws from system entropy.

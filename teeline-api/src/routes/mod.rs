@@ -5,3 +5,4 @@ pub mod parse;
 pub mod pipeline;
 pub mod solve;
 pub mod solvers;
+pub mod tour_validation;

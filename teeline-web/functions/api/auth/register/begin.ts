@@ -13,6 +13,7 @@ import {
 } from '../../../lib/webauthn'
 import { rateLimit } from '../../../lib/ratelimit'
 import { forbidden, json, serverError } from '../../../lib/http'
+import { nicknameForId } from '../../../lib/nicknames'
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!isClientOriginAllowed(request, env)) return forbidden() // CSRF: client origin must be on the allowlist
@@ -20,9 +21,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (limited) return limited
   if (!env.SESSION_SECRET) return serverError('Auth service not configured')
 
-  // Optional friendly name; defaults to a generic label. A null/primitive
-  // body is valid JSON but not an object — guard before property access.
-  let displayName = 'Teeline user'
+  const rpID = rpIdFor(new URL(request.url).hostname)
+  const userHandle = crypto.randomUUID()
+  const nonce = crypto.randomUUID()
+
+  // Optional friendly name; defaults to the same nickname registration will
+  // persist, derived from the random user handle. A null/primitive body is
+  // valid JSON but not an object — guard before property access.
+  let displayName = nicknameForId(userHandle)
   try {
     const body = (await request.json()) as { displayName?: unknown } | null
     if (
@@ -38,10 +44,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     // Body is optional; log parse failures for observability.
     console.warn('register/begin: optional body parse failed:', err)
   }
-
-  const rpID = rpIdFor(new URL(request.url).hostname)
-  const userHandle = crypto.randomUUID()
-  const nonce = crypto.randomUUID()
 
   let options
   try {

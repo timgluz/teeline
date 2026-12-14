@@ -27,6 +27,7 @@ principles every decision must respect; an ADR must not contradict it.
 | [014](014-tabu-wall-clock-budget.md) | Wall-clock budget for the tabu search | Accepted |
 | [015](015-relaxation-family.md) | Relaxation solver family and its acceptance bar | Accepted |
 | [016](016-agent-workshop-runtime.md) | Local OpenCode workshop runtime | Proposed |
+| [017](017-user-solution-uploads.md) | User solution uploads on problem pages | Proposed |
 
 ## Adding an ADR
 

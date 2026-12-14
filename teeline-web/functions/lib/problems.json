@@ -1,0 +1,446 @@
+[
+  {
+    "id": "a280",
+    "cities": 280
+  },
+  {
+    "id": "ali535",
+    "cities": 535
+  },
+  {
+    "id": "att48",
+    "cities": 48
+  },
+  {
+    "id": "att532",
+    "cities": 532
+  },
+  {
+    "id": "bayg29",
+    "cities": 29
+  },
+  {
+    "id": "bays29",
+    "cities": 29
+  },
+  {
+    "id": "berlin52",
+    "cities": 52
+  },
+  {
+    "id": "bier127",
+    "cities": 127
+  },
+  {
+    "id": "brazil58",
+    "cities": 58
+  },
+  {
+    "id": "brd14051",
+    "cities": 14051
+  },
+  {
+    "id": "brg180",
+    "cities": 180
+  },
+  {
+    "id": "burma14",
+    "cities": 14
+  },
+  {
+    "id": "ch130",
+    "cities": 130
+  },
+  {
+    "id": "ch150",
+    "cities": 150
+  },
+  {
+    "id": "d1291",
+    "cities": 1291
+  },
+  {
+    "id": "d15112",
+    "cities": 15112
+  },
+  {
+    "id": "d1655",
+    "cities": 1655
+  },
+  {
+    "id": "d18512",
+    "cities": 18512
+  },
+  {
+    "id": "d198",
+    "cities": 198
+  },
+  {
+    "id": "d2103",
+    "cities": 2103
+  },
+  {
+    "id": "d493",
+    "cities": 493
+  },
+  {
+    "id": "d657",
+    "cities": 657
+  },
+  {
+    "id": "dantzig42",
+    "cities": 42
+  },
+  {
+    "id": "dsj1000",
+    "cities": 1000
+  },
+  {
+    "id": "eil101",
+    "cities": 101
+  },
+  {
+    "id": "eil51",
+    "cities": 51
+  },
+  {
+    "id": "eil76",
+    "cities": 76
+  },
+  {
+    "id": "fl1400",
+    "cities": 1400
+  },
+  {
+    "id": "fl1577",
+    "cities": 1577
+  },
+  {
+    "id": "fl3795",
+    "cities": 3795
+  },
+  {
+    "id": "fl417",
+    "cities": 417
+  },
+  {
+    "id": "fnl4461",
+    "cities": 4461
+  },
+  {
+    "id": "fri26",
+    "cities": 26
+  },
+  {
+    "id": "gil262",
+    "cities": 262
+  },
+  {
+    "id": "gr120",
+    "cities": 120
+  },
+  {
+    "id": "gr137",
+    "cities": 137
+  },
+  {
+    "id": "gr17",
+    "cities": 17
+  },
+  {
+    "id": "gr202",
+    "cities": 202
+  },
+  {
+    "id": "gr21",
+    "cities": 21
+  },
+  {
+    "id": "gr229",
+    "cities": 229
+  },
+  {
+    "id": "gr24",
+    "cities": 24
+  },
+  {
+    "id": "gr431",
+    "cities": 431
+  },
+  {
+    "id": "gr48",
+    "cities": 48
+  },
+  {
+    "id": "gr666",
+    "cities": 666
+  },
+  {
+    "id": "gr96",
+    "cities": 96
+  },
+  {
+    "id": "hk48",
+    "cities": 48
+  },
+  {
+    "id": "kroA100",
+    "cities": 100
+  },
+  {
+    "id": "kroA150",
+    "cities": 150
+  },
+  {
+    "id": "kroA200",
+    "cities": 200
+  },
+  {
+    "id": "kroB100",
+    "cities": 100
+  },
+  {
+    "id": "kroB150",
+    "cities": 150
+  },
+  {
+    "id": "kroB200",
+    "cities": 200
+  },
+  {
+    "id": "kroC100",
+    "cities": 100
+  },
+  {
+    "id": "kroD100",
+    "cities": 100
+  },
+  {
+    "id": "kroE100",
+    "cities": 100
+  },
+  {
+    "id": "lin105",
+    "cities": 105
+  },
+  {
+    "id": "lin318",
+    "cities": 318
+  },
+  {
+    "id": "linhp318",
+    "cities": 318
+  },
+  {
+    "id": "nrw1379",
+    "cities": 1379
+  },
+  {
+    "id": "p654",
+    "cities": 654
+  },
+  {
+    "id": "pa561",
+    "cities": 561
+  },
+  {
+    "id": "pcb1173",
+    "cities": 1173
+  },
+  {
+    "id": "pcb3038",
+    "cities": 3038
+  },
+  {
+    "id": "pcb442",
+    "cities": 442
+  },
+  {
+    "id": "pla33810",
+    "cities": 33810
+  },
+  {
+    "id": "pla7397",
+    "cities": 7397
+  },
+  {
+    "id": "pla85900",
+    "cities": 85900
+  },
+  {
+    "id": "pr1002",
+    "cities": 1002
+  },
+  {
+    "id": "pr107",
+    "cities": 107
+  },
+  {
+    "id": "pr124",
+    "cities": 124
+  },
+  {
+    "id": "pr136",
+    "cities": 136
+  },
+  {
+    "id": "pr144",
+    "cities": 144
+  },
+  {
+    "id": "pr152",
+    "cities": 152
+  },
+  {
+    "id": "pr226",
+    "cities": 226
+  },
+  {
+    "id": "pr2392",
+    "cities": 2392
+  },
+  {
+    "id": "pr264",
+    "cities": 264
+  },
+  {
+    "id": "pr299",
+    "cities": 299
+  },
+  {
+    "id": "pr439",
+    "cities": 439
+  },
+  {
+    "id": "pr76",
+    "cities": 76
+  },
+  {
+    "id": "rat195",
+    "cities": 195
+  },
+  {
+    "id": "rat575",
+    "cities": 575
+  },
+  {
+    "id": "rat783",
+    "cities": 783
+  },
+  {
+    "id": "rat99",
+    "cities": 99
+  },
+  {
+    "id": "rd100",
+    "cities": 100
+  },
+  {
+    "id": "rd400",
+    "cities": 400
+  },
+  {
+    "id": "rl11849",
+    "cities": 11849
+  },
+  {
+    "id": "rl1304",
+    "cities": 1304
+  },
+  {
+    "id": "rl1323",
+    "cities": 1323
+  },
+  {
+    "id": "rl1889",
+    "cities": 1889
+  },
+  {
+    "id": "rl5915",
+    "cities": 5915
+  },
+  {
+    "id": "rl5934",
+    "cities": 5934
+  },
+  {
+    "id": "si1032",
+    "cities": 1032
+  },
+  {
+    "id": "si175",
+    "cities": 175
+  },
+  {
+    "id": "si535",
+    "cities": 535
+  },
+  {
+    "id": "st70",
+    "cities": 70
+  },
+  {
+    "id": "swiss42",
+    "cities": 42
+  },
+  {
+    "id": "ts225",
+    "cities": 225
+  },
+  {
+    "id": "tsp225",
+    "cities": 225
+  },
+  {
+    "id": "u1060",
+    "cities": 1060
+  },
+  {
+    "id": "u1432",
+    "cities": 1432
+  },
+  {
+    "id": "u159",
+    "cities": 159
+  },
+  {
+    "id": "u1817",
+    "cities": 1817
+  },
+  {
+    "id": "u2152",
+    "cities": 2152
+  },
+  {
+    "id": "u2319",
+    "cities": 2319
+  },
+  {
+    "id": "u574",
+    "cities": 574
+  },
+  {
+    "id": "u724",
+    "cities": 724
+  },
+  {
+    "id": "ulysses16",
+    "cities": 16
+  },
+  {
+    "id": "ulysses22",
+    "cities": 22
+  },
+  {
+    "id": "usa13509",
+    "cities": 13509
+  },
+  {
+    "id": "vm1084",
+    "cities": 1084
+  },
+  {
+    "id": "vm1748",
+    "cities": 1748
+  }
+]

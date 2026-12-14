@@ -35,6 +35,127 @@ pub(crate) fn parse_from_str(text: &str) -> Result<OptTour, String> {
     parse_from_reader(text.as_bytes())
 }
 
+/// Strict parser for uploaded `.tour` files.
+///
+/// Accepts standard TSPLIB tours and Teeline's `NAME`-only export. Unlike the
+/// CLI parser, it requires `TOUR_SECTION`, validates optional `TYPE` and
+/// `DIMENSION` fields, and rejects malformed tokens instead of ignoring them.
+pub fn parse_uploaded_tour(text: &str) -> Result<OptTour, String> {
+    let mut metadata: HashMap<String, String> = HashMap::new();
+    let mut route: Vec<usize> = Vec::new();
+    let mut state = ParseState::Header;
+
+    for (line_index, raw) in text.lines().enumerate() {
+        let line = if line_index == 0 {
+            raw.trim_start_matches('\u{feff}').trim()
+        } else {
+            raw.trim()
+        };
+        if line.is_empty() {
+            continue;
+        }
+        let line = line.to_uppercase();
+
+        match state {
+            ParseState::Header => {
+                if line == "EOF" {
+                    break;
+                }
+                if line == "TOUR_SECTION" {
+                    state = ParseState::TourSection;
+                } else if let Some(caps) = KEY_VALUE_MATCHER.captures(&line) {
+                    metadata.insert(caps["key"].to_string(), caps["val"].trim().to_string());
+                } else {
+                    return Err(format!("opt_tour: unexpected header line: {}", line));
+                }
+            }
+            ParseState::TourSection => {
+                if line == "EOF" {
+                    state = ParseState::End;
+                    continue;
+                }
+                let tokens: Vec<&str> = line.split_whitespace().collect();
+                let mut terminated = false;
+                for (i, token) in tokens.iter().enumerate() {
+                    match isize::from_str(token) {
+                        Ok(-1) => {
+                            if i + 1 != tokens.len() {
+                                return Err("opt_tour: unexpected tokens after -1 in TOUR_SECTION"
+                                    .to_string());
+                            }
+                            terminated = true;
+                        }
+                        Ok(id) if id > 0 => route.push(id as usize),
+                        Ok(id) => {
+                            return Err(format!("opt_tour: invalid city id {id} in TOUR_SECTION"));
+                        }
+                        Err(_) => {
+                            return Err(format!(
+                                "opt_tour: invalid token '{}' in TOUR_SECTION",
+                                token
+                            ));
+                        }
+                    }
+                    if terminated {
+                        break;
+                    }
+                }
+                if terminated {
+                    state = ParseState::End;
+                }
+            }
+            ParseState::End => {
+                if line != "EOF" {
+                    return Err(format!(
+                        "opt_tour: unexpected content after TOUR_SECTION terminator: {}",
+                        line
+                    ));
+                }
+            }
+        }
+    }
+
+    if state == ParseState::Header {
+        return Err("opt_tour: missing TOUR_SECTION".to_string());
+    }
+    if route.is_empty() {
+        return Err("opt_tour: TOUR_SECTION contains no city ids".to_string());
+    }
+
+    let doc_type = metadata.get("TYPE").map(|s| s.as_str()).unwrap_or("TOUR");
+    if doc_type != "TOUR" {
+        return Err(format!(
+            "opt_tour: expected TYPE : TOUR, found TYPE : {doc_type}"
+        ));
+    }
+
+    let declared_dimension = match metadata.get("DIMENSION") {
+        Some(raw) => Some(
+            raw.parse::<usize>()
+                .map_err(|_| format!("opt_tour: invalid DIMENSION '{raw}'"))?,
+        ),
+        None => None,
+    };
+    if let Some(dimension) = declared_dimension
+        && dimension != route.len()
+    {
+        return Err(format!(
+            "opt_tour: dimension mismatch: DIMENSION={dimension} but parsed {} cities",
+            route.len()
+        ));
+    }
+
+    Ok(OptTour {
+        name: metadata
+            .get("NAME")
+            .cloned()
+            .unwrap_or_else(|| "unknown".to_string()),
+        comment: metadata.get("COMMENT").cloned().unwrap_or_default(),
+        dimension: declared_dimension.unwrap_or(route.len()),
+        route,
+    })
+}
+
 fn parse_from_reader<R: BufRead>(reader: R) -> Result<OptTour, String> {
     let mut metadata: HashMap<String, String> = HashMap::new();
     let mut route: Vec<usize> = Vec::new();
@@ -234,5 +355,85 @@ EOF";
         let result = read_from_file(std::path::Path::new("/no/such/file.opt.tour"));
         assert!(result.is_err());
         assert!(result.unwrap_err().contains("opt_tour: cannot open file"));
+    }
+
+    #[test]
+    fn uploaded_parser_accepts_standard_tsplib_tour() {
+        let parsed = parse_uploaded_tour(VALID_TOUR).unwrap();
+        assert_eq!(parsed.dimension, 3);
+        assert_eq!(parsed.route, vec![1, 2, 3]);
+    }
+
+    #[test]
+    fn uploaded_parser_accepts_teeline_export_without_type_or_dimension() {
+        let input = "NAME: berlin52\nTOUR_SECTION\n1\n3\n2\n-1\nEOF";
+        let parsed = parse_uploaded_tour(input).unwrap();
+        assert_eq!(parsed.dimension, 3);
+        assert_eq!(parsed.route, vec![1, 3, 2]);
+    }
+
+    #[test]
+    fn uploaded_parser_accepts_fixture_tours() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/berlin52.opt.tour"
+        ))
+        .unwrap();
+        let parsed = parse_uploaded_tour(&text).unwrap();
+        assert_eq!(parsed.route.len(), 52);
+        assert!(parsed.route.iter().all(|&id| (1..=52).contains(&id)));
+    }
+
+    #[test]
+    fn uploaded_parser_rejects_missing_tour_section() {
+        let err = parse_uploaded_tour("NAME: x\nTYPE: TOUR\n").unwrap_err();
+        assert!(err.contains("TOUR_SECTION"), "got: {err}");
+    }
+
+    #[test]
+    fn uploaded_parser_rejects_wrong_type() {
+        let err = parse_uploaded_tour(WRONG_TYPE_TOUR).unwrap_err();
+        assert!(err.contains("TYPE"), "got: {err}");
+    }
+
+    #[test]
+    fn uploaded_parser_rejects_dimension_mismatch() {
+        let err = parse_uploaded_tour(DIMENSION_MISMATCH_TOUR).unwrap_err();
+        assert!(err.contains("dimension"), "got: {err}");
+    }
+
+    #[test]
+    fn uploaded_parser_rejects_non_integer_tokens() {
+        let input = "NAME: x\nTOUR_SECTION\n1\nabc\n2\n-1\n";
+        let err = parse_uploaded_tour(input).unwrap_err();
+        assert!(err.contains("invalid token"), "got: {err}");
+    }
+
+    #[test]
+    fn uploaded_parser_rejects_non_positive_ids() {
+        let input = "NAME: x\nTOUR_SECTION\n1\n0\n2\n-1\n";
+        let err = parse_uploaded_tour(input).unwrap_err();
+        assert!(err.contains("invalid city id"), "got: {err}");
+    }
+
+    #[test]
+    fn uploaded_parser_rejects_empty_tour_section() {
+        let input = "NAME: x\nTOUR_SECTION\n-1\nEOF";
+        let err = parse_uploaded_tour(input).unwrap_err();
+        assert!(err.contains("no city ids"), "got: {err}");
+    }
+
+    #[test]
+    fn uploaded_parser_requires_terminator_free_trailing_lines() {
+        let input = "NAME: x\nTOUR_SECTION\n1\n2\nEOF\nEXTRA\n";
+        let err = parse_uploaded_tour(input).unwrap_err();
+        assert!(err.contains("terminator"), "got: {err}");
+    }
+
+    #[test]
+    fn uploaded_parser_requires_single_line_after_minus_one() {
+        let input = "NAME: x\nTOUR_SECTION\n1 2 -1 3\n";
+        let err = parse_uploaded_tour(input).unwrap_err();
+        assert!(err.contains("after -1"), "got: {err}");
     }
 }

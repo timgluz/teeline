@@ -63,6 +63,87 @@ npx wrangler d1 migrations apply teeline-auth --remote
 # Deploys run migrations automatically (deploy-web.yml), so this is only for a fresh setup.
 ```
 
+### User solution uploads
+
+Problem pages let a signed-in passkey user upload a `.tour` file with an optional solver
+description. Uploads stay in D1 and never enter the R2 benchmark corpus.
+
+| Route | Auth | Purpose |
+| --- | --- | --- |
+| `GET /api/solutions?problemId=<id>` | public | List uploads sorted by tour cost, with display name or `Anonymous`, description, cost, date, and `mine` for the current session |
+| `POST /api/solutions` | session | Upload `{ problemId, fileName, tour, description? }`; the server validates the `.tour` file, costs it through `teeline-api`, screens a non-empty description with Clef, and stores the row |
+| `DELETE /api/solutions/:id` | session, owner | Remove the caller's own upload |
+
+Migrations live in `migrations/0004_user_solutions.sql` and are applied by the deploy workflow
+and by `task web:db:migrate:local`.
+
+#### Local development
+
+Uploads need the local D1 migration, the API validation route, and the Pages Function proxy:
+
+```bash
+# terminal 1: API with the shared secret
+AUTH_SERVICE_SECRET=dev-secret task api:serve
+
+# terminal 2: Pages Functions (the .dev.vars must include the same AUTH_SERVICE_SECRET,
+# SESSION_SECRET, ALLOWED_ORIGINS=http://localhost:8788, and TOUR_VALIDATION_URL=http://localhost:8080)
+cd teeline-web
+npx wrangler pages dev dist/ --port 8788
+
+# terminal 3: Astro dev (proxies /api/auth and /api/solutions to :8788)
+npm run dev
+```
+
+`TOUR_VALIDATION_URL` defaults to `https://api.tspsolver.com`. Workers AI has no local
+simulator, so `env.AI` is absent under plain `wrangler pages dev`; described uploads fail
+closed with `503` locally while description-free uploads work. Handler and moderation tests
+inject a stub `AI` binding.
+
+#### Display names and profile
+
+New passkey accounts receive a generated funny nickname derived from their random account
+handle (`functions/lib/nicknames.ts`); older accounts with a null display name render the same
+deterministic fallback instead of `Anonymous`. Signed-in users change their name on
+`/profile/`, which calls `PATCH /api/auth/profile` with `{ displayName }` (1 to 64 Unicode code
+points, single line). Own uploader names and signed-in names link to `/profile/`; other
+visitors' names remain plain text and account IDs stay private. The site topbar fetches the
+session and shows a single `Log in` button when signed out, or a user menu with the display
+name, Profile, Uploads, API keys, and Sign out when signed in; auth changes broadcast a
+`teeline-auth-changed` event so the topbar updates without a reload. The `/uploads/` page lists
+the signed-in user's own uploads newest first (including hidden status) via
+`GET /api/uploads` and reuses `DELETE /api/solutions/:id` for removal. An upload matching the
+published optimum shows `Optimal` in the gap column and an `Optimal solution` comparison line.
+Solver notes are hidden by default behind a `Show notes` toggle that opens a description row
+directly beneath the upload's table row.
+
+#### Description moderation
+
+`functions/lib/moderation.ts` is a reusable `ContentModerator` service with a policy registry
+keyed by content kind. The first policy is `solver_description`, backed by
+`@cf/cloudflare/clef` (`model: "clef"` in the request, a `noul` spam question, and a `0.5`
+rejection threshold). Adding another user-text surface means adding a policy, not another Clef
+integration. Structured logs record outcome and probability only, never description text or
+account identity. A non-empty description is rejected when moderation is unavailable; an
+upload without a description does not call Clef.
+
+Configure the Workers AI binding on the Cloudflare Pages project (Settings -> Bindings ->
+Workers AI, variable name `AI`). It is deliberately not declared in `wrangler.toml`: Workers AI
+has no local simulator, and declaring `[ai]` makes `wrangler pages dev` require a remote
+Cloudflare session even in local and CI runs.
+
+#### Operator removal and account deletion
+
+Hide any upload immediately without deleting its owner:
+
+```bash
+cd teeline-web
+npx wrangler d1 execute teeline-auth --remote --command \
+  "UPDATE user_solutions SET hidden_at = CAST(strftime('%s','now') AS INTEGER) * 1000 WHERE id = '<solution-id>';"
+```
+
+Public listing filters hidden rows and uploads from banned accounts. Deleting an account via
+`deleteUser` also removes that account's `user_solutions` rows.
+
 ### Manual Deploy
 
 ```bash

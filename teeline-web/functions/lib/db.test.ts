@@ -14,20 +14,26 @@ import {
   consumeChallenge,
   createApiKey,
   createUser,
+  createUserSolution,
   deleteUser,
+  deleteUserSolution,
   findActiveKeyByHash,
   getChallenge,
   getCredentialById,
   getUser,
   hashSecret,
+  hideUserSolution,
   insertChallenge,
   listApiKeysByUser,
   listCredentialsByUser,
+  listPublicUserSolutions,
+  listUserSolutionsByUser,
   revokeKey,
   setUserBanned,
   timingSafeEqual,
   touchKeyLastUsed,
   updateCredentialCounter,
+  updateUserDisplayName,
 } from './db'
 
 import { makeD1, SCHEMA, type D1Like } from './test/sqlite-d1'
@@ -59,7 +65,7 @@ describe('users', () => {
     expect(await getUser(db as never, 'nope')).toBeNull()
   })
 
-  it('deleteUser wipes user, credentials and keys atomically', async () => {
+  it('deleteUser wipes user, credentials, keys and solutions atomically', async () => {
     await createUser(db as never, { id: 'u1', createdAt: NOW })
     await addCredential(db as never, {
       id: 'c1',
@@ -74,10 +80,32 @@ describe('users', () => {
       secretHash: await hashSecret('ak_x'),
       createdAt: NOW,
     })
+    await createUserSolution(db as never, {
+      id: 's1',
+      problemId: 'berlin52',
+      userId: 'u1',
+      tour: JSON.stringify([1, 2, 3]),
+      tourCost: 10,
+      createdAt: NOW,
+    })
     await deleteUser(db as never, 'u1')
     expect(await getUser(db as never, 'u1')).toBeNull()
     expect(await getCredentialById(db as never, 'c1')).toBeNull()
     expect(await listApiKeysByUser(db as never, 'u1')).toEqual([])
+    expect(await listPublicUserSolutions(db as never, 'berlin52')).toEqual([])
+  })
+
+  it('updates a user display name and reports missing accounts', async () => {
+    await createUser(db as never, { id: 'u1', createdAt: NOW })
+    expect(await updateUserDisplayName(db as never, 'u1', 'Brisk Badger')).toBe(
+      true,
+    )
+    expect((await getUser(db as never, 'u1'))?.display_name).toBe(
+      'Brisk Badger',
+    )
+    expect(await updateUserDisplayName(db as never, 'ghost', 'Nobody')).toBe(
+      false,
+    )
   })
 
   it('new users default to not banned; setUserBanned flips the flag', async () => {
@@ -232,6 +260,175 @@ describe('challenges', () => {
       expiresAt: NOW + 300_000,
     })
     expect((await getChallenge(db as never, 'ch2'))?.user_id).toBe('u1')
+  })
+})
+
+describe('user solutions', () => {
+  it('lists by cost, then created time, then id', async () => {
+    await createUser(db as never, {
+      id: 'u1',
+      displayName: 'Ada',
+      createdAt: NOW,
+    })
+    await createUser(db as never, {
+      id: 'u2',
+      displayName: null,
+      createdAt: NOW,
+    })
+    await createUserSolution(db as never, {
+      id: 's-b',
+      problemId: 'berlin52',
+      userId: 'u1',
+      tour: '[]',
+      tourCost: 20,
+      description: 'second',
+      createdAt: NOW,
+    })
+    await createUserSolution(db as never, {
+      id: 's-a',
+      problemId: 'berlin52',
+      userId: 'u2',
+      tour: '[]',
+      tourCost: 10,
+      createdAt: NOW,
+    })
+    await createUserSolution(db as never, {
+      id: 's-c',
+      problemId: 'berlin52',
+      userId: 'u1',
+      tour: '[]',
+      tourCost: 10,
+      description: 'tie later',
+      createdAt: NOW + 1,
+    })
+    await createUserSolution(db as never, {
+      id: 's-d',
+      problemId: 'berlin52',
+      userId: 'u2',
+      tour: '[]',
+      tourCost: 10,
+      createdAt: NOW + 1,
+    })
+    await createUserSolution(db as never, {
+      id: 's-other',
+      problemId: 'eil51',
+      userId: 'u1',
+      tour: '[]',
+      tourCost: 1,
+      createdAt: NOW,
+    })
+
+    const rows = await listPublicUserSolutions(db as never, 'berlin52')
+    expect(rows.map((r) => r.id)).toEqual(['s-a', 's-c', 's-d', 's-b'])
+    expect(rows[0]).toMatchObject({
+      id: 's-a',
+      user_id: 'u2',
+      display_name: null,
+      description: null,
+      tour_cost: 10,
+      created_at: NOW,
+    })
+    expect(rows[1]).toMatchObject({ description: 'tie later' })
+  })
+
+  it('omits hidden uploads and uploads from banned accounts', async () => {
+    await createUser(db as never, { id: 'u1', createdAt: NOW })
+    await createUser(db as never, { id: 'u2', createdAt: NOW })
+    await createUserSolution(db as never, {
+      id: 'visible',
+      problemId: 'berlin52',
+      userId: 'u1',
+      tour: '[]',
+      tourCost: 10,
+      createdAt: NOW,
+    })
+    await createUserSolution(db as never, {
+      id: 'hidden',
+      problemId: 'berlin52',
+      userId: 'u1',
+      tour: '[]',
+      tourCost: 5,
+      createdAt: NOW,
+    })
+    await createUserSolution(db as never, {
+      id: 'banned',
+      problemId: 'berlin52',
+      userId: 'u2',
+      tour: '[]',
+      tourCost: 1,
+      createdAt: NOW,
+    })
+    expect(await hideUserSolution(db as never, 'hidden', NOW + 1)).toBe(true)
+    expect(await hideUserSolution(db as never, 'hidden', NOW + 2)).toBe(false)
+    await setUserBanned(db as never, 'u2', true)
+
+    const rows = await listPublicUserSolutions(db as never, 'berlin52')
+    expect(rows.map((r) => r.id)).toEqual(['visible'])
+  })
+
+  it('lists only the owner uploads newest first including hidden rows', async () => {
+    await createUser(db as never, { id: 'u1', createdAt: NOW })
+    await createUser(db as never, { id: 'u2', createdAt: NOW })
+    await createUserSolution(db as never, {
+      id: 'old',
+      problemId: 'berlin52',
+      userId: 'u1',
+      tour: '[]',
+      tourCost: 10,
+      description: 'old',
+      createdAt: NOW,
+    })
+    await createUserSolution(db as never, {
+      id: 'new',
+      problemId: 'eil51',
+      userId: 'u1',
+      tour: '[]',
+      tourCost: 20,
+      description: null,
+      createdAt: NOW + 1,
+    })
+    await createUserSolution(db as never, {
+      id: 'other',
+      problemId: 'berlin52',
+      userId: 'u2',
+      tour: '[]',
+      tourCost: 5,
+      createdAt: NOW + 2,
+    })
+    await hideUserSolution(db as never, 'old', NOW + 3)
+
+    const rows = await listUserSolutionsByUser(db as never, 'u1')
+    expect(rows.map((row) => row.id)).toEqual(['new', 'old'])
+    expect(rows[0]).toMatchObject({
+      problem_id: 'eil51',
+      tour_cost: 20,
+      description: null,
+      hidden_at: null,
+    })
+    expect(rows[1].hidden_at).toBe(NOW + 3)
+    expect(rows[1]).not.toHaveProperty('user_id')
+    expect(rows[1]).not.toHaveProperty('tour')
+  })
+
+  it('deletes only the owner upload', async () => {
+    await createUser(db as never, { id: 'u1', createdAt: NOW })
+    await createUser(db as never, { id: 'u2', createdAt: NOW })
+    await createUserSolution(db as never, {
+      id: 's1',
+      problemId: 'berlin52',
+      userId: 'u1',
+      tour: '[]',
+      tourCost: 10,
+      createdAt: NOW,
+    })
+
+    expect(await deleteUserSolution(db as never, 's1', 'u2')).toBe(false)
+    expect(await deleteUserSolution(db as never, 'missing', 'u1')).toBe(false)
+    expect(
+      (await listPublicUserSolutions(db as never, 'berlin52')).map((r) => r.id),
+    ).toEqual(['s1'])
+    expect(await deleteUserSolution(db as never, 's1', 'u1')).toBe(true)
+    expect(await listPublicUserSolutions(db as never, 'berlin52')).toEqual([])
   })
 })
 

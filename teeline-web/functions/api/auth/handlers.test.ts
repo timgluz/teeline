@@ -14,6 +14,7 @@ import {
   setUserBanned,
 } from '../../lib/db'
 import { createSessionToken } from '../../lib/session'
+import { nicknameForId } from '../../lib/nicknames'
 import Database from 'better-sqlite3'
 
 const mocks = vi.hoisted(() => ({
@@ -131,13 +132,20 @@ describe('register', () => {
     expect(setCookie).toContain('HttpOnly')
     expect(setCookie).toContain('SameSite=Strict')
 
-    // challenge consumed, user + credential persisted
+    // challenge consumed, user + credential persisted with a generated nickname
     expect(await getChallenge(shim, nonce)).toBeNull()
     const users = await shim
-      .prepare('SELECT id FROM users')
+      .prepare('SELECT id, display_name FROM users')
       .bind()
-      .all<{ id: string }>()
+      .all<{ id: string; display_name: string }>()
     expect(users.results).toHaveLength(1)
+    expect(users.results[0].display_name).toBe(
+      nicknameForId(users.results[0].id),
+    )
+    const completeBody = (await completeRes.clone().json()) as {
+      user: { displayName: string }
+    }
+    expect(completeBody.user.displayName).toBe(users.results[0].display_name)
     const creds = await shim
       .prepare('SELECT id, counter, transports FROM credentials')
       .bind()
@@ -315,6 +323,27 @@ describe('session endpoints', () => {
       user: { id: string; displayName: string }
     }
     expect(body.user).toMatchObject({ id: 'u1', displayName: 'Tim' })
+  })
+
+  it('me renders a generated nickname for a legacy account with no display name', async () => {
+    await createUser(shim, { id: 'u-legacy', createdAt: NOW })
+    const token = await createSessionToken(
+      env.SESSION_SECRET as string,
+      'u-legacy',
+      NOW,
+    )
+    const res = await me(
+      ctx(
+        new Request('http://localhost:8788/api/auth/me', {
+          headers: { Cookie: `__Host-teeline-session=${token}` },
+        }),
+      ),
+    )
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as {
+      user: { id: string; displayName: string }
+    }
+    expect(body.user.displayName).toBe(nicknameForId('u-legacy'))
   })
 
   it('me rejects a missing or tampered cookie', async () => {

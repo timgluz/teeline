@@ -7,7 +7,10 @@ use teeline_api::{
     auth::{ApiKeyVerifier, NullVerifier, ServiceVerifier},
     metrics::MetricsState,
     middleware,
-    services::{SolverRegistry, TspService},
+    services::{
+        HttpProblemSource, SolverRegistry, TourValidation, TourValidationService, TspService,
+        tour_validation::DEFAULT_TSPLIB_BASE_URL,
+    },
 };
 use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder};
 
@@ -106,10 +109,19 @@ async fn main() -> anyhow::Result<()> {
     let addr = format!("0.0.0.0:{port}");
     let rpm = rate_limit_rpm();
 
+    let tsplib_base = std::env::var("TSPLIB_BASE_URL")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| DEFAULT_TSPLIB_BASE_URL.to_string());
+    let tour_validation_service: Arc<dyn TourValidationService> =
+        Arc::new(TourValidation::new(HttpProblemSource::new(tsplib_base)));
     let state = AppState {
         solver_service: Arc::new(TspService),
         registry_service: Arc::new(SolverRegistry),
         metrics: Arc::new(MetricsState::new()),
+        tour_validation_service,
+        internal_secret: auth_service_secret().map(Arc::<str>::from),
     };
 
     // Rate limiting and auth are both scoped to /api/v1/* only — Fly.io's

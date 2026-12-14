@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import PageHeader from '../../components/PageHeader.astro'
+import UploadsManager from '../../components/UploadsManager'
+
+const description =
+  'Manage all of your uploaded tour solutions in one place: review costs, notes, status, and delete uploads.'
+const canonicalUrl = 'https://tspsolver.com/uploads/'
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: 'Uploads | Teeline',
+  description,
+  url: canonicalUrl,
+}
+---
+
+<BaseLayout
+  title="Uploads | Teeline"
+  description={description}
+  path="/uploads/"
+  ogType="article"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </Fragment>
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
+    <PageHeader
+      title="Your uploads"
+      standfirst="Review and manage every tour solution you have published."
+      meta={['Passkey account', 'Your uploads']}
+    />
+
+    <div class="prose-dark max-w-3xl">
+      <p>
+        Every tour you upload from a problem page appears here. Open the
+        problem to compare it with published results, or delete an upload when
+        you no longer want it listed.
+      </p>
+
+      <UploadsManager client:visible />
+    </div>
+  </main>
+</BaseLayout>
