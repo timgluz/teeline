@@ -129,10 +129,12 @@ integration. Structured logs record outcome and probability only, never descript
 account identity. A non-empty description is rejected when moderation is unavailable; an
 upload without a description does not call Clef.
 
-Configure the Workers AI binding on the Cloudflare Pages project (Settings -> Bindings ->
-Workers AI, variable name `AI`). It is deliberately not declared in `wrangler.toml`: Workers AI
-has no local simulator, and declaring `[ai]` makes `wrangler pages dev` require a remote
-Cloudflare session even in local and CI runs.
+The Workers AI binding is declared under `[env.production.ai]` in `wrangler.toml` with variable
+name `AI`, so production deploys attach it automatically. It is not declared at the top level
+because Workers AI has no local simulator, and a top-level `[ai]` makes `wrangler pages dev`
+require a remote Cloudflare session even in local and CI runs. Production deploys also repeat
+the D1 binding under `[env.production]` because bindings are not inherited by Wrangler
+environments.
 
 #### Operator removal and account deletion
 

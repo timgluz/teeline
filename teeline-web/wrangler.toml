@@ -10,10 +10,18 @@ database_name = "teeline-auth"
 database_id = "86f65990-077e-42cc-b94a-4d4c7abf548f"
 migrations_dir = "migrations"
 
-# Workers AI binding for Clef spam screening is configured on the Pages project
-# (Settings -> Bindings -> Workers AI, variable name "AI"). Declaring `[ai]`
-# here is avoided because Workers AI has no local simulator and makes
-# `wrangler pages dev` require a remote Cloudflare session even in local/CI runs.
+# Workers AI binding for Clef spam screening is declared only for production.
+# A top-level [ai] binding makes local `wrangler pages dev` open a remote
+# Cloudflare session (Workers AI has no local simulator), breaking offline and
+# CI runs. Non-inheritable keys such as D1 must be repeated in an environment.
+[env.production.ai]
+binding = "AI"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "teeline-auth"
+database_id = "86f65990-077e-42cc-b94a-4d4c7abf548f"
+migrations_dir = "migrations"
 
 # Secrets (set via Cloudflare dashboard / `wrangler pages secret put`):
 #   AUTH_SERVICE_SECRET — shared secret between teeline-api and the verify endpoint
