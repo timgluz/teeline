@@ -29,7 +29,7 @@
     "@sentry/vite-plugin": "^11.26.0",
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.0",
-    "astro": "^7.4.14",
+    "astro": "^7.5.0",
     "preact": "^10.29.8",
     "tailwindcss": "^4.3.4",
     "teeline-wasm": "file:../teeline-wasm/js-bindings"
