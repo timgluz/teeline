@@ -36,6 +36,17 @@ async function gotoStage(page: Page, name: string) {
   await expect(page.locator('.gls-stage-label')).toContainText(name)
 }
 
+// Playback controls exist in two locations (top near the explanation, bottom);
+// only one is visible at a time, so use role-based locators for the visible one.
+const stepBtn = (page: Page) =>
+  page.getByRole('button', { name: 'Step forward', exact: true })
+const backBtn = (page: Page) =>
+  page.getByRole('button', { name: 'Back', exact: true })
+const runBtn = (page: Page) =>
+  page.getByRole('button', { name: /^(Run|Pause)$/ })
+const resetBtn = (page: Page) =>
+  page.getByRole('button', { name: 'Reset', exact: true })
+
 const STAGE_NAMES = [
   'Local Optimum',
   'Edge Utilities',
@@ -103,7 +114,7 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-utility')).toContainText('116.73')
     await expect(page.locator('.gls-callout')).toContainText('116.73')
     await expect(page.locator('.gls-callout')).toContainText('tie-all rule')
-    await page.locator('.gls-step').click()
+    await stepBtn(page).click()
     await expect(page.locator('.gls-callout')).toContainText('58.36')
     await expect(page.locator('.gls-callout')).toContainText(
       'p(0,9) goes 0 -> 1',
@@ -142,10 +153,10 @@ test.describe('GLS explainer', () => {
     page,
   }) => {
     await gotoStage(page, 'Cascade and Best Tracking')
-    for (let i = 0; i < 4; i++) await page.locator('.gls-step').click()
+    for (let i = 0; i < 4; i++) await stepBtn(page).click()
     await expect(page.locator('.gls-statgrid')).toContainText('738.2')
     await expect(page.locator('.gls-callout')).toContainText('New best')
-    for (let i = 0; i < 5; i++) await page.locator('.gls-step').click()
+    for (let i = 0; i < 5; i++) await stepBtn(page).click()
     await expect(page.locator('.gls-statgrid')).toContainText('748.2')
     await expect(page.locator('.gls-statgrid')).toContainText('738.2')
   })
@@ -160,7 +171,7 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-best-cost')).toHaveText('814.4')
     await expect(page.locator('.gls-summary')).toContainText('best 814.4')
     // Step through Epoch 2 (penalty + 3 moves) to its close frame.
-    for (let i = 0; i < 4; i++) await page.locator('.gls-step').click()
+    for (let i = 0; i < 4; i++) await stepBtn(page).click()
     await expect(page.locator('.gls-statgrid')).toContainText('738.2')
     await expect(page.locator('.gls-best-cost')).toHaveText('738.2')
     await expect(page.locator('.gls-summary')).toContainText('best 738.2')
@@ -189,7 +200,7 @@ test.describe('GLS explainer', () => {
     page,
   }) => {
     await gotoStage(page, 'Final Unpenalized Polish')
-    await page.locator('.gls-step').click() // summary frame
+    await stepBtn(page).click() // summary frame
     const rows = page.locator('.gls-utility-table tbody tr')
     await expect(rows).toHaveCount(3)
     const expected = [
@@ -261,7 +272,7 @@ test.describe('GLS explainer', () => {
     page,
   }) => {
     await gotoStage(page, 'Cascade and Best Tracking')
-    await page.locator('.gls-step').click() // Epoch 2 move 1
+    await stepBtn(page).click() // Epoch 2 move 1
     await expect(page.locator('.gls-callout')).toContainText('Undoing Epoch 1')
     await expect(page.locator('.gls-callout')).toContainText('refunds lambda')
     await expect(page.locator('.gls-callout')).toContainText('charges it back')
@@ -271,7 +282,7 @@ test.describe('GLS explainer', () => {
     page,
   }) => {
     await gotoStage(page, 'Cascade and Best Tracking')
-    await page.locator('.gls-step').click() // Epoch 2 move 1
+    await stepBtn(page).click() // Epoch 2 move 1
     await expect(page.locator('.gls-arith')).toBeVisible()
     await expect(page.locator('.gls-s0-preview')).toHaveCount(0)
     await expect(page.locator('.gls-strip-row')).toHaveCount(0)
@@ -292,7 +303,7 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('line.gls-edge-removed')).toHaveCount(0)
     // Epoch 6 takes +14.4 with Delta p = -2 and Delta h = -1.9.
     await gotoStage(page, 'Cascade and Best Tracking')
-    for (let i = 0; i < 9; i++) await page.locator('.gls-step').click()
+    for (let i = 0; i < 9; i++) await stepBtn(page).click()
     await expect(page.locator('.gls-callout')).toContainText('(-2)')
     await expect(page.locator('.gls-callout')).toContainText('-1.9')
   })
@@ -312,7 +323,7 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-hint')).toHaveText('frame 1/24')
     await gotoStage(page, 'Cascade and Best Tracking')
     // Epoch 2 (penalty + 2 moves + close = 4) then Epoch 3 (penalty + move 1 + move 2).
-    for (let i = 0; i < 6; i++) await page.locator('.gls-step').click()
+    for (let i = 0; i < 6; i++) await stepBtn(page).click()
     // The accepted move's arithmetic shows a negative Delta h, not 0.0.
     await expect(page.locator('.gls-callout')).toContainText('= -0.023')
     await expect(page.locator('.gls-callout')).not.toContainText('= 0.0')
@@ -320,7 +331,7 @@ test.describe('GLS explainer', () => {
 
   test('the Epoch 5 close at 0.30 reads equal to best', async ({ page }) => {
     await gotoStage(page, 'Cascade and Best Tracking')
-    for (let i = 0; i < 12; i++) await page.locator('.gls-step').click()
+    for (let i = 0; i < 12; i++) await stepBtn(page).click()
     await expect(page.locator('.gls-hint')).toHaveText(/frame 19\/23/)
     await expect(page.locator('.gls-callout')).toContainText('equals best')
   })
@@ -407,25 +418,25 @@ test.describe('GLS explainer', () => {
       )
     }
     // Playback controls.
-    await page.locator('.gls-back').focus()
+    await backBtn(page).focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('.gls-stage-label')).toContainText(
       'Edge Utilities',
     )
-    await page.locator('.gls-step').focus()
+    await stepBtn(page).focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('.gls-stage-label')).toContainText(
       'Penalty Field',
     )
-    await page.locator('.gls-run').focus()
+    await runBtn(page).focus()
     await page.keyboard.press('Enter')
-    await expect(page.locator('.gls-run')).toHaveText('Pause')
-    await page.locator('.gls-reset').focus()
+    await expect(runBtn(page)).toHaveText('Pause')
+    await resetBtn(page).focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('.gls-stage-label')).toContainText(
       'Local Optimum',
     )
-    await expect(page.locator('.gls-run')).toHaveText('Run')
+    await expect(runBtn(page)).toHaveText('Run')
   })
 
   test('the slider changes by 0.05 with arrow keys', async ({ page }) => {
@@ -440,7 +451,7 @@ test.describe('GLS explainer', () => {
 
   test('reduced motion Run jumps to the final frame', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.locator('.gls-run').click()
+    await runBtn(page).click()
     await expect(page.locator('.gls-stage-label')).toContainText(
       'Final Unpenalized Polish',
     )
@@ -462,7 +473,9 @@ test.describe('GLS explainer', () => {
       // Every swap row, control, and the slider keeps at least a 44px tap target.
       const targets = [
         ...(await page.getByRole('button', { name: /Delta g/ }).all()),
-        ...(await page.locator('.gls-btn').all()),
+        ...(await page
+          .getByRole('button', { name: /Back|Step forward|Run|Pause|Reset/ })
+          .all()),
         ...(await page.locator('.gls-stage-btn').all()),
         page.locator('#gls-alpha'),
       ]
@@ -471,6 +484,55 @@ test.describe('GLS explainer', () => {
         const box = await t.boundingBox()
         expect(box!.width).toBeGreaterThanOrEqual(44)
         expect(box!.height).toBeGreaterThanOrEqual(44)
+      }
+    }
+  })
+
+  test('the explanation and advancing controls stay together on narrow screens', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto('/algorithms/gls/explainer/')
+    await waitHydrated(page)
+    await gotoStage(page, 'Escape Move')
+    // Compact controls near the explanation are visible at Stage 4.
+    await expect(page.locator('.gls-controls-top')).toBeVisible()
+    await expect(page.locator('.gls-callout')).toBeVisible()
+    await stepBtn(page).click()
+    await expect(page.locator('.gls-hint')).toHaveText('frame 6/23')
+    // Explanation and controls remain together after advancing.
+    await expect(page.locator('.gls-callout')).toBeVisible()
+    await expect(page.locator('.gls-controls-top')).toBeVisible()
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    )
+    expect(overflow).toBe(false)
+  })
+
+  test('the chart is labelled as history and its endpoint labels do not overlap', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/algorithms/gls/explainer/')
+    await waitHydrated(page)
+    await expect(page.locator('.gls-chart-caption')).toContainText(
+      'Completed epochs',
+    )
+    // At Stage 1 (epoch 0) g = h = best coincide, so the labels must not overlap.
+    const boxes = await page.locator('.gls-chart-labels text').all()
+    expect(boxes.length).toBe(3)
+    const rects = await Promise.all(boxes.map((b) => b.boundingBox()))
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i]!
+        const b = rects[j]!
+        const overlap = !(
+          a.x + a.width <= b.x ||
+          b.x + b.width <= a.x ||
+          a.y + a.height <= b.y ||
+          b.y + b.height <= a.y
+        )
+        expect(overlap, `chart labels ${i} and ${j} overlap`).toBe(false)
       }
     }
   })
@@ -489,7 +551,7 @@ test.describe('final-frame payoff surfaces', () => {
     await waitHydrated(page)
     if (alpha !== 0.3) await setAlpha(page, alpha)
     await gotoStage(page, 'Final Unpenalized Polish')
-    await page.locator('.gls-step').click() // summary frame
+    await stepBtn(page).click() // summary frame
   }
 
   for (const mode of modes) {

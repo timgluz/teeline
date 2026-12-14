@@ -585,25 +585,18 @@ function Chart({
           />
         </g>
       ))}
-      {/* Direct end labels with values, anchored to the reserved right margin. */}
+      {/* End labels stacked in the reserved right margin so coincident series
+          never overlap; each is tied to its line by colour and series name. */}
       <g className="gls-chart-labels">
-        <text
-          x={labelX}
-          y={y(last.g) - 4}
-          className="gls-chart-label gls-chart-g-label"
-        >
+        <text x={labelX} y={18} className="gls-chart-label gls-chart-g-label">
           g {fmt1(last.g)}
         </text>
-        <text
-          x={labelX}
-          y={y(last.h) + 10}
-          className="gls-chart-label gls-chart-h-label"
-        >
+        <text x={labelX} y={34} className="gls-chart-label gls-chart-h-label">
           h {fmt1(last.h)}
         </text>
         <text
           x={labelX}
-          y={y(bestValue) + 12}
+          y={50}
           className="gls-chart-label gls-chart-best-label"
         >
           {bestLabel}
@@ -976,6 +969,57 @@ function frameSummary(
   return `${stage} ${epoch} ${detail} ${values}${inspected}`
 }
 
+// ── Playback controls ─────────────────────────────────────────────────────────
+
+function PlaybackControls({
+  onBack,
+  onStep,
+  onRun,
+  onReset,
+  running,
+  canBack,
+  canStep,
+}: {
+  onBack: () => void
+  onStep: () => void
+  onRun: () => void
+  onReset: () => void
+  running: boolean
+  canBack: boolean
+  canStep: boolean
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        className="gls-btn gls-back"
+        onClick={onBack}
+        disabled={!canBack}
+      >
+        Back
+      </button>
+      <button
+        type="button"
+        className="gls-btn gls-step"
+        onClick={onStep}
+        disabled={!canStep}
+      >
+        Step forward
+      </button>
+      <button
+        type="button"
+        className={`gls-btn gls-run${running ? ' gls-run-active' : ''}`}
+        onClick={onRun}
+      >
+        {running ? 'Pause' : 'Run'}
+      </button>
+      <button type="button" className="gls-btn gls-reset" onClick={onReset}>
+        Reset
+      </button>
+    </>
+  )
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 export default function GlsExplainer() {
@@ -1159,6 +1203,18 @@ export default function GlsExplainer() {
 
       <div className="gls-callout">{callout}</div>
 
+      <div className="gls-controls gls-controls-top">
+        <PlaybackControls
+          onBack={stepBack}
+          onStep={stepForward}
+          onRun={run}
+          onReset={reset}
+          running={running}
+          canBack={safeIndex > 0}
+          canStep={safeIndex < frames.length - 1}
+        />
+      </div>
+
       <div className="gls-slider-row">
         <label className="gls-slider-label" htmlFor="gls-alpha">
           alpha
@@ -1217,39 +1273,25 @@ export default function GlsExplainer() {
         </div>
       </div>
 
+      <div className="gls-chart-caption">
+        Completed epochs (before polish): history, not current metrics
+      </div>
       <Chart frame={frame} full={fullChartFrame} payoff={payoff} />
 
       <StatsPanel frame={frame} payoff={payoff} />
 
       {showCompare && <FinalComparison payoff={payoff} />}
 
-      <div className="gls-controls">
-        <button
-          type="button"
-          className="gls-btn gls-back"
-          onClick={stepBack}
-          disabled={safeIndex === 0}
-        >
-          Back
-        </button>
-        <button
-          type="button"
-          className="gls-btn gls-step"
-          onClick={stepForward}
-          disabled={safeIndex >= frames.length - 1}
-        >
-          Step forward
-        </button>
-        <button
-          type="button"
-          className={`gls-btn gls-run${running ? ' gls-run-active' : ''}`}
-          onClick={run}
-        >
-          {running ? 'Pause' : 'Run'}
-        </button>
-        <button type="button" className="gls-btn gls-reset" onClick={reset}>
-          Reset
-        </button>
+      <div className="gls-controls gls-controls-bottom">
+        <PlaybackControls
+          onBack={stepBack}
+          onStep={stepForward}
+          onRun={run}
+          onReset={reset}
+          running={running}
+          canBack={safeIndex > 0}
+          canStep={safeIndex < frames.length - 1}
+        />
       </div>
 
       <p className="gls-summary" role="status" aria-live="polite">
@@ -1393,6 +1435,7 @@ const CSS = `
 .gls-utility-max { color: var(--gls-accent); font-weight: 600; }
 .gls-utility-off { margin-top: 6px; font-size: 0.72rem; color: var(--gls-muted); }
 
+.gls-chart-caption { font-size: 0.72rem; color: var(--gls-muted); margin-bottom: 2px; }
 .gls-chart { width: 100%; max-width: 420px; border: 1px solid var(--gls-rule); border-radius: 8px; display: block; background: var(--gls-bg); }
 .gls-chart-grid { stroke: var(--gls-rule); stroke-width: 0.7; }
 .gls-chart-g { fill: none; stroke: var(--gls-ink); stroke-width: 1.8; }
@@ -1417,6 +1460,7 @@ const CSS = `
 .gls-compare-note { font-size: 0.8rem; color: var(--gls-muted); flex-basis: 100%; }
 
 .gls-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.gls-controls-top { display: none; }
 .gls-btn {
   background: var(--gls-bg); color: var(--gls-ink); border: 1px solid var(--gls-rule);
   border-radius: 6px; padding: 8px 14px; font-size: 0.85rem; cursor: pointer; font-family: inherit;
@@ -1439,5 +1483,8 @@ const CSS = `
   .gls-strip-row { grid-template-columns: 1fr 1fr; row-gap: 4px; }
   .gls-strip-swap { grid-column: 1 / -1; }
   .gls-strip-cell-label { display: inline; margin-right: 4px; color: var(--gls-muted); font-size: 0.68rem; }
+  /* Keep the explanation and the advancing action together on narrow screens. */
+  .gls-controls-top { display: flex; }
+  .gls-controls-bottom { display: none; }
 }
 `
