@@ -62,8 +62,9 @@ Each pass scans relocations across all three segment sizes, keeps track of the s
 
 ```text
 procedure OrOpt(tour):
+    k ← max(n_nearest, 16)
     if coordinate metric and k < n - 1:
-        candidates ← k-nearest-neighbour lists, k = max(n_nearest, 16)
+        candidates ← k-nearest-neighbour lists of width k
     else:
         candidates ← none
     loop:
