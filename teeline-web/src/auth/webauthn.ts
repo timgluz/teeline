@@ -15,6 +15,13 @@ export interface User {
   createdAt: number
 }
 
+/** Notify shared chrome (the topbar user menu) that auth state changed. */
+export function notifyAuthChanged(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('teeline-auth-changed'))
+  }
+}
+
 /** Map common WebAuthn failures to user-friendly messages. */
 async function withCancellation<T>(
   fn: () => Promise<T>,
@@ -35,13 +42,13 @@ async function withCancellation<T>(
 }
 
 /** First-time registration: create a passkey on this origin → session. */
-export async function registerPasskey(displayName?: string): Promise<User> {
+export async function registerPasskey(): Promise<User> {
   const { options, nonce } = await apiFetch<{
     options: Parameters<typeof startRegistration>[0]['optionsJSON']
     nonce: string
   }>('/api/auth/register/begin', {
     method: 'POST',
-    body: JSON.stringify({ displayName }),
+    body: JSON.stringify({}),
   })
 
   const response = await withCancellation(
@@ -56,6 +63,7 @@ export async function registerPasskey(displayName?: string): Promise<User> {
       body: JSON.stringify({ nonce, credential: response }),
     },
   )
+  notifyAuthChanged()
   return user
 }
 
@@ -78,6 +86,7 @@ export async function loginWithPasskey(): Promise<User> {
     method: 'POST',
     body: JSON.stringify({ nonce, credential: response }),
   })
+  notifyAuthChanged()
   return user
 }
 
@@ -94,4 +103,5 @@ export async function me(): Promise<User | null> {
 
 export async function logout(): Promise<void> {
   await apiFetch<void>('/api/auth/logout', { method: 'POST' })
+  notifyAuthChanged()
 }

@@ -24,8 +24,13 @@ Relevant environment variables:
 | `API_KEY` | Static break-glass bearer token. Unset or empty disables it. | unset |
 | `TEELINE_AUTH_MODE` | `breakglass` (static key only), `service` (verify via the auth service) or `disabled`. Unset: inferred from the credentials below. | inferred |
 | `AUTH_SERVICE_URL` | Base URL of the WebAuthn auth service (e.g. `https://tspsolver.com`). Used in `service` mode. | unset |
-| `AUTH_SERVICE_SECRET` | Shared secret for the auth service's internal verify endpoint. Used in `service` mode. | unset |
+| `AUTH_SERVICE_SECRET` | Shared secret for the auth service's internal verify endpoint. Used in `service` mode and to protect the internal tour-validation route. | unset |
+| `TSPLIB_BASE_URL` | Base URL for problem instance files fetched by internal tour validation. | `https://static.tspsolver.com/tsplib` |
 | `RATE_LIMIT_RPM` | Requests per minute per client. `0` disables rate limiting. | `100` |
+
+## Internal routes
+
+`POST /internal/tour-validation` is called by `teeline-web` Pages Functions when a visitor uploads a `.tour` file. It is outside `/api/v1/*` and the public OpenAPI document. Requests must present `X-Auth-Secret` matching `AUTH_SERVICE_SECRET`; the route fails closed with `503` when that secret is unset. It parses the problem instance and tour with the root `teeline` crate, validates the permutation, and returns the exact tour cost. Missing or wrong secrets return `401`, invalid tours return `400`, and problem-source failures return `502`.
 
 ## Testing
 
@@ -54,11 +59,12 @@ Set via `fly secrets set <NAME>=<value> --app teeline-api`:
 | `API_KEY` | Static break-glass bearer token |
 | `TEELINE_AUTH_MODE` | `service` in production (see Authentication above) |
 | `AUTH_SERVICE_URL` | Base URL of the WebAuthn auth service |
-| `AUTH_SERVICE_SECRET` | Shared secret for the auth service's verify endpoint |
+| `AUTH_SERVICE_SECRET` | Shared secret for the auth service's verify endpoint and the internal tour-validation route |
 
 > **`AUTH_SERVICE_SECRET` must match the Cloudflare Pages project's `AUTH_SERVICE_SECRET`** —
-> the auth service only answers the internal verify endpoint to callers presenting this header.
-> Set the Pages side with `echo "<value>" | npx wrangler pages secret put AUTH_SERVICE_SECRET
+> the auth service only answers the internal verify endpoint to callers presenting this header,
+> and `teeline-web` presents the same secret to `/internal/tour-validation` when validating an
+> uploaded tour. Set the Pages side with `echo "<value>" | npx wrangler pages secret put AUTH_SERVICE_SECRET
 > --project-name teeline-web` (see `teeline-web/README.md` → *Cloudflare Pages Secrets*).
 
 ### End-to-end setup checklist (fresh environment)

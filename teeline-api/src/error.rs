@@ -9,6 +9,8 @@ pub type ApiResult<T> = Result<T, ApiError>;
 pub enum ApiError {
     BadRequest(String),
     Internal(String),
+    BadGateway(String),
+    ServiceUnavailable(String),
     Unauthorized,
 }
 
@@ -38,6 +40,8 @@ impl IntoResponse for ApiError {
         let (status, message) = match self {
             ApiError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg),
             ApiError::Internal(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg),
+            ApiError::BadGateway(msg) => (StatusCode::BAD_GATEWAY, msg),
+            ApiError::ServiceUnavailable(msg) => (StatusCode::SERVICE_UNAVAILABLE, msg),
             ApiError::Unauthorized => (StatusCode::UNAUTHORIZED, "Unauthorized".to_string()),
         };
         let body = Json(serde_json::json!({ "error": message }));

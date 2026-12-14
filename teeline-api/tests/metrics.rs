@@ -14,6 +14,8 @@ fn make_app() -> axum::Router {
         solver_service: Arc::new(TspService),
         registry_service: Arc::new(SolverRegistry),
         metrics: Arc::new(MetricsState::new()),
+        tour_validation_service: Arc::new(teeline_api::services::NullTourValidationService),
+        internal_secret: None,
     };
     teeline_api::build_router(state, teeline_api::build_api_router())
 }

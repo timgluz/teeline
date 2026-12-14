@@ -205,9 +205,12 @@ export default function ApiKeyManager() {
               </h2>
               <p class="text-sm text-text-dim">
                 Signed in as{' '}
-                <span class="font-mono text-accent">
-                  {user.displayName ?? user.id.slice(0, 8)}
-                </span>
+                <a
+                  href="/profile/"
+                  class="font-mono text-accent no-underline hover:underline"
+                >
+                  {user.displayName ?? 'Unnamed'}
+                </a>
               </p>
             </div>
             <button

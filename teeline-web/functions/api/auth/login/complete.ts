@@ -19,6 +19,7 @@ import {
 } from '../../../lib/webauthn'
 import { badRequest, forbidden, json, serverError } from '../../../lib/http'
 import { rateLimit } from '../../../lib/ratelimit'
+import { effectiveDisplayName } from '../../../lib/nicknames'
 import { createSessionToken, sessionCookieHeader } from '../../../lib/session'
 
 type AuthenticationResponse = Parameters<
@@ -139,7 +140,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       {
         user: {
           id: user.id,
-          displayName: user.display_name,
+          displayName: effectiveDisplayName(user),
           createdAt: user.created_at,
         },
       },

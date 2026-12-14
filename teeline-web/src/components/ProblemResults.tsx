@@ -19,8 +19,6 @@ import { solverHref, solverLabel } from '../lib/solver-label'
 import {
   DASH,
   budgetFor,
-  fetchBenchmarkIndex,
-  fetchProblemShard,
   formatGapPct,
   formatSeconds,
   formatTour,
@@ -37,6 +35,7 @@ import {
   type ProblemShard,
   type SolverFamily,
 } from '../lib/benchmark'
+import { loadProblemBenchmarks } from '../lib/problem-benchmarks'
 
 export interface ProblemResultsProps {
   /** Dataset id, which is also the shard name on R2. */
@@ -70,11 +69,9 @@ export default function ProblemResults({
     let cancelled = false
     void (async () => {
       // The manifest is fetched for the per-family budgets: a leaderboard mixes families by
-      // definition, and a gap without its allowance is not comparable (decision 4).
-      const [result, index] = await Promise.all([
-        fetchProblemShard(id, dev),
-        fetchBenchmarkIndex(dev),
-      ])
+      // definition, and a gap without its allowance is not comparable (decision 4). The
+      // shared loader coalesces this fetch with the User solutions island on the same page.
+      const { result, index } = await loadProblemBenchmarks(id, dev)
       if (cancelled) return
       if (result.kind === 'ok') {
         setState({ kind: 'ready', shard: result.shard, index })

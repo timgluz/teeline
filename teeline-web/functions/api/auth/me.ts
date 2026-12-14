@@ -2,6 +2,7 @@
 // session cookie forward when it's past the halfway point of its lifetime.
 import type { Env } from '../../lib/env'
 import { getUser } from '../../lib/db'
+import { effectiveDisplayName } from '../../lib/nicknames'
 import { json, forbidden, serverError, unauthorized } from '../../lib/http'
 import {
   createSessionToken,
@@ -40,7 +41,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     {
       user: {
         id: user.id,
-        displayName: user.display_name,
+        displayName: effectiveDisplayName(user),
         createdAt: user.created_at,
       },
     },

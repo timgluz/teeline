@@ -16,6 +16,7 @@ import {
 } from '../../../lib/webauthn'
 import { badRequest, forbidden, json, serverError } from '../../../lib/http'
 import { rateLimit } from '../../../lib/ratelimit'
+import { nicknameForId } from '../../../lib/nicknames'
 import { createSessionToken, sessionCookieHeader } from '../../../lib/session'
 
 type RegistrationResponse = Parameters<
@@ -104,12 +105,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const { credential } = verification.registrationInfo
   const { counter } = credential
   const userId = row.user_handle
+  const displayName = nicknameForId(userId)
   const now = Date.now()
 
   try {
     await createUserWithCredential(
       env.DB,
-      { id: userId, displayName: undefined, createdAt: now },
+      { id: userId, displayName, createdAt: now },
       {
         id: credential.id, // already base64url (SimpleWebAuthn v13)
         publicKey: isoBase64URL.fromBuffer(credential.publicKey),
@@ -148,9 +150,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       201,
     )
   }
-  return json(
-    { user: { id: userId, displayName: null, createdAt: now } },
-    201,
-    { 'Set-Cookie': sessionCookieHeader(token) },
-  )
+  return json({ user: { id: userId, displayName, createdAt: now } }, 201, {
+    'Set-Cookie': sessionCookieHeader(token),
+  })
 }

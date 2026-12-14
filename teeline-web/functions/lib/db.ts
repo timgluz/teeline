@@ -4,11 +4,12 @@
 // keeps the layer unit-testable against miniflare's local D1 emulation and
 // the real binding identical in production.
 //
-// Schema: migrations/0001_init.sql
+// Schema: migrations/0001_init.sql .. 0004_user_solutions.sql
 //   users        — one row per passkey account (id = WebAuthn userHandle)
 //   credentials  — WebAuthn public keys; counter updated atomically
 //   api_keys     — SHA-256 hashes only; plaintext shown exactly once
 //   challenges   — WebAuthn ceremony state; TTL + single-use
+//   user_solutions — visitor-uploaded tours, kept separate from R2 benchmarks
 
 export interface UserRow {
   id: string
@@ -47,6 +48,35 @@ export interface ChallengeRow {
   expires_at: number
 }
 
+export interface UserSolutionRow {
+  id: string
+  problem_id: string
+  user_id: string
+  tour: string
+  tour_cost: number
+  description: string | null
+  created_at: number
+  hidden_at: number | null
+}
+
+export interface PublicUserSolutionRow {
+  id: string
+  user_id: string
+  display_name: string | null
+  description: string | null
+  tour_cost: number
+  created_at: number
+}
+
+export interface OwnUserSolutionRow {
+  id: string
+  problem_id: string
+  tour_cost: number
+  description: string | null
+  created_at: number
+  hidden_at: number | null
+}
+
 const USER_COLS = 'id, display_name, created_at'
 // SELECT list includes the ban flag (INSERTs omit it — the column defaults to 0).
 const USER_SELECT_COLS = 'id, display_name, created_at, banned'
@@ -81,6 +111,18 @@ export async function getUser(
   )
 }
 
+export async function updateUserDisplayName(
+  db: D1Database,
+  id: string,
+  displayName: string,
+): Promise<boolean> {
+  const res = await db
+    .prepare('UPDATE users SET display_name = ?1 WHERE id = ?2')
+    .bind(displayName, id)
+    .run()
+  return res.meta.changes > 0
+}
+
 // Operator hook: set or clear the ban flag. Returns false when the user
 // doesn't exist. Banned users can't log in and their keys stop verifying.
 export async function setUserBanned(
@@ -101,6 +143,7 @@ export async function deleteUser(db: D1Database, id: string): Promise<void> {
   await db.batch([
     db.prepare('DELETE FROM api_keys WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM credentials WHERE user_id = ?1').bind(id),
+    db.prepare('DELETE FROM user_solutions WHERE user_id = ?1').bind(id),
     db.prepare('DELETE FROM users WHERE id = ?1').bind(id),
   ])
 }
@@ -335,6 +378,106 @@ export async function consumeChallenge(
   const res = await db
     .prepare('DELETE FROM challenges WHERE id = ?1')
     .bind(id)
+    .run()
+  return res.meta.changes > 0
+}
+
+// ---- User solutions ------------------------------------------------------
+
+export async function createUserSolution(
+  db: D1Database,
+  s: {
+    id: string
+    problemId: string
+    userId: string
+    tour: string
+    tourCost: number
+    description?: string | null
+    createdAt: number
+  },
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO user_solutions
+         (id, problem_id, user_id, tour, tour_cost, description, created_at, hidden_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL)`,
+    )
+    .bind(
+      s.id,
+      s.problemId,
+      s.userId,
+      s.tour,
+      s.tourCost,
+      s.description ?? null,
+      s.createdAt,
+    )
+    .run()
+}
+
+// Public listing: hidden rows and uploads by banned accounts disappear without
+// touching benchmark data, and the deterministic order matches the page table.
+export async function listPublicUserSolutions(
+  db: D1Database,
+  problemId: string,
+): Promise<PublicUserSolutionRow[]> {
+  return (
+    await db
+      .prepare(
+        `SELECT s.id, s.user_id, u.display_name, s.description, s.tour_cost, s.created_at
+         FROM user_solutions s JOIN users u ON u.id = s.user_id
+         WHERE s.problem_id = ?1 AND s.hidden_at IS NULL AND u.banned = 0
+         ORDER BY s.tour_cost ASC, s.created_at ASC, s.id ASC
+         LIMIT 200`,
+      )
+      .bind(problemId)
+      .all<PublicUserSolutionRow>()
+  ).results
+}
+
+export async function listUserSolutionsByUser(
+  db: D1Database,
+  userId: string,
+): Promise<OwnUserSolutionRow[]> {
+  return (
+    await db
+      .prepare(
+        `SELECT id, problem_id, tour_cost, description, created_at, hidden_at
+         FROM user_solutions
+         WHERE user_id = ?1
+         ORDER BY created_at DESC, id DESC
+         LIMIT 200`,
+      )
+      .bind(userId)
+      .all<OwnUserSolutionRow>()
+  ).results
+}
+
+// Owner-scoped delete: a non-owner or operator-hidden row changes nothing.
+export async function deleteUserSolution(
+  db: D1Database,
+  id: string,
+  userId: string,
+): Promise<boolean> {
+  const res = await db
+    .prepare(
+      'DELETE FROM user_solutions WHERE id = ?1 AND user_id = ?2 AND hidden_at IS NULL',
+    )
+    .bind(id, userId)
+    .run()
+  return res.meta.changes > 0
+}
+
+// Operator hide: row stays for audit, but public listing filters it immediately.
+export async function hideUserSolution(
+  db: D1Database,
+  id: string,
+  at: number = Date.now(),
+): Promise<boolean> {
+  const res = await db
+    .prepare(
+      'UPDATE user_solutions SET hidden_at = ?1 WHERE id = ?2 AND hidden_at IS NULL',
+    )
+    .bind(at, id)
     .run()
   return res.meta.changes > 0
 }

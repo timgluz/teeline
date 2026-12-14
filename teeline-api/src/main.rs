@@ -7,7 +7,10 @@ use teeline_api::{
     auth::{ApiKeyVerifier, NullVerifier, ServiceVerifier},
     metrics::MetricsState,
     middleware,
-    services::{SolverRegistry, TspService},
+    services::{
+        HttpProblemSource, SolverRegistry, TourValidation, TourValidationService, TspService,
+        tour_validation::DEFAULT_TSPLIB_BASE_URL,
+    },
 };
 use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder};
 
@@ -56,7 +59,8 @@ fn auth_service_secret() -> Option<String> {
 /// Pure for testing. A whitespace-only secret would infer Service mode with a
 /// useless key — treat it as unset (same empty-string-safety as `api_key()`).
 fn auth_service_secret_from(raw: Option<String>) -> Option<String> {
-    raw.filter(|token| !token.trim().is_empty())
+    raw.map(|token| token.trim().to_string())
+        .filter(|token| !token.is_empty())
 }
 
 /// How the API authenticates requests.
@@ -106,10 +110,19 @@ async fn main() -> anyhow::Result<()> {
     let addr = format!("0.0.0.0:{port}");
     let rpm = rate_limit_rpm();
 
+    let tsplib_base = std::env::var("TSPLIB_BASE_URL")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| DEFAULT_TSPLIB_BASE_URL.to_string());
+    let tour_validation_service: Arc<dyn TourValidationService> =
+        Arc::new(TourValidation::new(HttpProblemSource::new(tsplib_base)));
     let state = AppState {
         solver_service: Arc::new(TspService),
         registry_service: Arc::new(SolverRegistry),
         metrics: Arc::new(MetricsState::new()),
+        tour_validation_service,
+        internal_secret: auth_service_secret().map(Arc::<str>::from),
     };
 
     // Rate limiting and auth are both scoped to /api/v1/* only — Fly.io's
@@ -243,6 +256,10 @@ mod tests {
     fn auth_service_secret_ignores_whitespace_only() {
         assert_eq!(
             auth_service_secret_from(Some("s3cr3t".into())),
+            Some("s3cr3t".into())
+        );
+        assert_eq!(
+            auth_service_secret_from(Some("  s3cr3t \n".into())),
             Some("s3cr3t".into())
         );
         assert_eq!(auth_service_secret_from(Some("   ".into())), None);

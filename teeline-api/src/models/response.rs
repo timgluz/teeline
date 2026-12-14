@@ -2,6 +2,14 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+/// Internal response for a validated uploaded tour and its exact cost.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TourValidationResponse {
+    pub tour_cost: f32,
+    pub dimension: usize,
+    pub tour: Vec<usize>,
+}
+
 /// Mirrors `SolverInfo` from `teeline::tsp`. Field names match the lib (`desc`, `alias`).
 /// `alias` is always present — every solver in `SOLVER_LIST` has a non-empty alias.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
