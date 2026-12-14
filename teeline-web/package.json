@@ -18,7 +18,7 @@
     "og:brand": "node scripts/gen-brand-og.mjs"
   },
   "dependencies": {
-    "@astrojs/preact": "^6.1.6",
+    "@astrojs/preact": "^6.1.7",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
     "@bytecodealliance/preview2-shim": "^0.32.0",
