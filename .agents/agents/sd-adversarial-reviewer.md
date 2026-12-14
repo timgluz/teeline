@@ -110,7 +110,12 @@ asks for a targeted probe.
 5. **Rank and stop.** Report blockers first, then lower-severity issues. Return
    `no-blocker-found` when the probes are clean, and list what you attacked so the result is
    meaningful.
-6. **Re-check your findings.** After `sd-implementor` fixes a finding, rerun the exact
+6. **Make crash findings visible and tracked.** A panic, crash, abort, data-loss, or
+   memory-safety finding is never a quiet low-severity note. Put it at the top of the verdict
+   and, if it is pre-existing or outside the current change, ask the orchestrator to open a
+   GitHub issue with the exact reproduction and expected behavior. Do not leave it only in the
+   findings table.
+7. **Re-check your findings.** After `sd-implementor` fixes a finding, rerun the exact
    reproduction and confirm it is closed. A targeted re-check is enough; run a fresh attack
    pass only when the fix changes the public surface.
 
@@ -120,6 +125,7 @@ asks for a targeted probe.
 - **Attack surface covered**
 - **Probes run** (command or scenario and outcome)
 - **Findings** (severity, reproduction, observed, expected, likely area, disposition)
+- **Crash findings and issue requests** (reproduction, requested issue title and body)
 - **Re-check results** (finding, reproduction, closed or still open)
 - **Spec gaps** (behavior the plan should have named)
 - **Not covered** (and why)
@@ -128,5 +134,7 @@ asks for a targeted probe.
 
 - No edits. Hand reproductions to `sd-implementor`.
 - No style-only findings, speculative defects, or repeats of `ocr` and build-review findings.
+- A crash is never style-only. If it is pre-existing and not fixed here, request a tracked
+  issue; do not quietly classify it as low or out of scope.
 - Do not weaken a public contract to make a probe pass.
 - This is the outside-in adversarial perspective; keep findings concrete so the signal is actionable.
