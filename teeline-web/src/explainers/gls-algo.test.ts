@@ -26,7 +26,7 @@ import {
   fmtLambda,
   fmtPercent,
   moveArithmetic,
-  bruteForceOptimum,
+  OPTIMAL_TOUR,
   OPTIMUM,
   STRIP_VERDICT_LABEL,
   type DistFn,
@@ -70,10 +70,43 @@ describe('pinned fixture (task 1.1)', () => {
   })
 
   it('the brute-force optimum of the 10 cities is 738.1854911001964', () => {
-    expect(bruteForceOptimum()).toBeCloseTo(738.1854911001964, 9)
+    // Independently enumerate the optimum here, so the runtime module never
+    // performs a factorial search in the browser.
+    const rest = S0.slice(1)
+    let best = Infinity
+    const permute = (arr: number[], l: number): void => {
+      if (l === arr.length) {
+        const cost = tourCost([0, ...arr])
+        if (cost < best) best = cost
+        return
+      }
+      for (let i = l; i < arr.length; i++) {
+        ;[arr[l], arr[i]] = [arr[i], arr[l]]
+        permute(arr, l + 1)
+        ;[arr[l], arr[i]] = [arr[i], arr[l]]
+      }
+    }
+    permute(rest, 0)
+    expect(best).toBeCloseTo(738.1854911001964, 9)
+    // The pinned optimal tour is a valid permutation whose cost equals that optimum.
+    expect([...OPTIMAL_TOUR].sort((a, b) => a - b)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+    ])
+    expect(tourCost(OPTIMAL_TOUR)).toBeCloseTo(738.1854911001964, 9)
     expect(OPTIMUM).toBeCloseTo(738.1854911001964, 9)
     // The polish at 0.30 reaches this optimum.
     expect(simulate(0.3).polishedG).toBeCloseTo(738.1854911001964, 6)
+  })
+
+  it('the runtime module never performs a factorial search', () => {
+    // gls-algo.ts must not enumerate tours: no permutation/brute-force code.
+    const mod = import.meta.glob<string>('./gls-algo.ts', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    })
+    const source = Object.values(mod)[0]
+    expect(source).not.toMatch(/bruteForce|permute|362880|9!/)
   })
 })
 
@@ -686,5 +719,43 @@ describe('strip verdicts (supporting tasks 4.2 and 4.5)', () => {
     expect(row248.deltaH).toBeLessThan(0)
     expect(row248.verdict).toBe('improves-h')
     expect(STRIP_VERDICT_LABEL[row248.verdict]).toBe('improves h, not best')
+  })
+})
+
+describe('undo note and Stage 4 strip', () => {
+  it('the Epoch 2 undo note is built from computed values at a non-default alpha', () => {
+    const frames = buildFrames(0.8).frames
+    const noteFrame = frames.find(
+      (f) => f.stage === 5 && f.epoch === 2 && f.kind === 'move',
+    )!
+    expect(noteFrame.note).toBeTruthy()
+    // The undo scores -20.8 and the note reports the computed Delta p = 0.
+    expect(noteFrame.note).toContain('Undoing Epoch 1 scores -20.8')
+    expect(noteFrame.note).toContain('refunds lambda')
+    expect(noteFrame.note).toContain('charges it back')
+    expect(noteFrame.note).toContain('Delta p = 0')
+    expect(noteFrame.note).toContain('wins')
+  })
+
+  it('the undo note is absent when the undo would not lose', () => {
+    // At 0.10 Epoch 1 makes no move, so there is no undo comparison at all.
+    const frames = buildFrames(0.1).frames
+    const stage5 = frames.filter((f) => f.stage === 5)
+    for (const f of stage5) expect(f.note).toBeNull()
+  })
+
+  it('the s0 strip appears only on the first Stage 4 move frame', () => {
+    // Epoch 1 has at most one move on the pinned fixture; the strip must not be
+    // attached to any later (nonexistent) move frame.
+    for (const alpha of ALPHAS) {
+      const frames = buildFrames(alpha).frames
+      const stage4Moves = frames.filter(
+        (f) => f.stage === 4 && f.kind === 'move',
+      )
+      for (let k = 0; k < stage4Moves.length; k++) {
+        if (k === 0) expect(stage4Moves[k].strip).toBeTruthy()
+        else expect(stage4Moves[k].strip).toBeNull()
+      }
+    }
   })
 })

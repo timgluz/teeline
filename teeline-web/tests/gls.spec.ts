@@ -108,6 +108,16 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-callout')).toContainText(
       'p(0,9) goes 0 -> 1',
     )
+    // The frame 2b table is identified as the pre-penalty ranking, and its
+    // (0,9) row still shows the pre-penalty p=0 / utility 116.73.
+    await expect(page.locator('.gls-utility-title')).toContainText(
+      'Ranking before this penalty',
+    )
+    const row09 = page.locator('.gls-utility-table tbody tr').filter({
+      hasText: '(0,9)',
+    })
+    await expect(row09.locator('td').nth(2)).toHaveText('0')
+    await expect(row09.locator('td').nth(3)).toHaveText('116.73')
   })
 
   test('storyboard at 0.30: Stage 3 shows lambda, h, and the selective refund', async ({
@@ -409,11 +419,12 @@ test.describe('GLS explainer', () => {
       )
       expect(overflow, `${width}px overflows`).toBe(false)
       await gotoStage(page, 'Penalty Field')
-      // Every swap row and control keeps at least a 44px tap target in both axes.
+      // Every swap row, control, and the slider keeps at least a 44px tap target.
       const targets = [
         ...(await page.getByRole('button', { name: /Delta g/ }).all()),
         ...(await page.locator('.gls-btn').all()),
         ...(await page.locator('.gls-stage-btn').all()),
+        page.locator('#gls-alpha'),
       ]
       expect(targets.length).toBeGreaterThan(0)
       for (const t of targets) {
@@ -481,6 +492,10 @@ test.describe('final-frame payoff surfaces', () => {
     const text = await page.locator('.gls-compare').textContent()
     expect(text).toContain('814.4 vs s0 814.4, 0.0, 0.0%')
     expect(text).not.toContain('-0.0')
+    // The weak-alpha sentence is reported on the final frame.
+    await expect(page.locator('.gls-compare')).toContainText(
+      'No improvement on s0 was found within 6 epochs',
+    )
   })
 
   test('the final chart best label stays inside the SVG bounds', async ({

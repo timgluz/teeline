@@ -208,22 +208,24 @@ export function applyMove(
   return t
 }
 
-/** Runs the inner loop under `h` and returns the applied moves. */
+/** Runs the inner loop under `h` and returns the applied moves plus intermediate tours. */
 export function localSearch(
   tour: number[],
   penalty: PenaltyMap,
   lambda: number,
   distFn: DistFn = dist,
-): { moves: MoveInfo[]; endTour: number[] } {
+): { moves: MoveInfo[]; endTour: number[]; afterMoves: number[][] } {
   let t = tour.slice()
   const moves: MoveInfo[] = []
+  const afterMoves: number[][] = []
   while (true) {
     const m = bestImprovingMove(t, penalty, lambda, distFn)
     if (!m) break
     t = applyMove(t, m)
     moves.push(m)
+    afterMoves.push(t.slice())
   }
-  return { moves, endTour: t }
+  return { moves, endTour: t, afterMoves }
 }
 
 export interface UtilityRow {
@@ -309,20 +311,13 @@ export function polish(
   tour: number[],
   distFn: DistFn = dist,
 ): { tour: number[]; moves: number; minDeltaG: number } {
-  let t = tour.slice()
-  let moves = 0
+  const { moves, endTour } = localSearch(tour, {}, 0, distFn)
   const empty: PenaltyMap = {}
-  while (true) {
-    const m = bestImprovingMove(t, empty, 0, distFn)
-    if (!m) break
-    t = applyMove(t, m)
-    moves++
-  }
   let minDeltaG = Infinity
-  for (const m of enumerateMoves(t, empty, distFn)) {
+  for (const m of enumerateMoves(endTour, empty, distFn)) {
     if (m.deltaG < minDeltaG) minDeltaG = m.deltaG
   }
-  return { tour: t, moves, minDeltaG }
+  return { tour: endTour, moves: moves.length, minDeltaG }
 }
 
 // ── Trace ─────────────────────────────────────────────────────────────────────
@@ -373,14 +368,8 @@ export function simulate(alpha: number): Trace {
     const startTour = tour.slice()
     const penaltySnapshot: PenaltyMap = { ...penalty }
 
-    const { moves, endTour } = localSearch(tour, penalty, lambda)
+    const { moves, endTour, afterMoves } = localSearch(tour, penalty, lambda)
     tour = endTour
-    const afterMoves: number[][] = []
-    let cursor = startTour.slice()
-    for (const m of moves) {
-      cursor = applyMove(cursor, m)
-      afterMoves.push(cursor.slice())
-    }
 
     const g = tourCost(tour)
     const onTour = onTourPenaltyStats(tour, penalty)
@@ -670,20 +659,37 @@ function pairText(p: CityPair): string {
 }
 
 /**
- * The Epoch 2 undo comparison: the reverse of Epoch 1's escape, evaluated under
- * Epoch 2's penalty map, loses to Epoch 2's actual first move because removing
- * `(0,2)` refunds `lambda` while re-adding `(0,9)` charges it back.
+ * The Epoch 2 undo comparison, built entirely from computed values: reversing
+ * Epoch 1's escape under Epoch 2's penalty map. The note only applies when the
+ * undo genuinely loses to Epoch 2's chosen move; otherwise it returns ''.
  */
 function epoch2UndoNote(e1: EpochRecord, e2: EpochRecord): string {
   const escape = e1.moves[0]
-  if (!escape) return ''
+  const winner = e2.moves[0]
+  if (!escape || !winner) return ''
   const undo = { removed: escape.added, added: escape.removed }
   const undoDeltaP = moveDeltaP(undo, e2.penalty)
   const undoDeltaH = -escape.deltaG + e2.lambda * undoDeltaP
-  const winner = e2.moves[0]
-  const base = `Undoing Epoch 1 (re-adding ${pairText(escape.removed[0])} and ${pairText(escape.removed[1])}) scores only ${fmtDelta1(undoDeltaH)}: removing the penalized ${pairText(escape.added[0])} refunds lambda, but re-adding the penalized ${pairText(escape.removed[0])} charges it back (Delta p = 0).`
-  if (!winner) return base
-  return `${base} The chosen move scores ${fmtDelta1(winner.deltaH)} and wins.`
+  if (undoDeltaH <= winner.deltaH) return ''
+  const removedPen = escape.added.filter(
+    (e) => penaltyOf(e2.penalty, e[0], e[1]) > 0,
+  )
+  const addedPen = escape.removed.filter(
+    (e) => penaltyOf(e2.penalty, e[0], e[1]) > 0,
+  )
+  const parts: string[] = [`Undoing Epoch 1 scores ${fmtDelta1(undoDeltaH)}`]
+  if (removedPen.length > 0) {
+    parts.push(
+      `removing the penalized ${removedPen.map(pairText).join(' and ')} refunds lambda`,
+    )
+  }
+  if (addedPen.length > 0) {
+    parts.push(
+      `re-adding the penalized ${addedPen.map(pairText).join(' and ')} charges it back`,
+    )
+  }
+  parts.push(`Delta p = ${undoDeltaP}`)
+  return `${parts.join('; ')}. The chosen move scores ${fmtDelta1(winner.deltaH)} and wins.`
 }
 
 export function buildFrames(alpha: number): {
@@ -788,7 +794,9 @@ export function buildFrames(alpha: number): {
             bestTour: S0,
             bestG: trace.s0G,
             move: e1.moves[k],
-            strip: stripRows(e1.penalty, e1.lambda),
+            // The s0 candidate strip only describes the first move; once the
+            // tour has changed, S0 swaps no longer apply.
+            strip: k === 0 ? stripRows(e1.penalty, e1.lambda) : null,
             chartUpTo: 0,
           },
           chart,
@@ -961,29 +969,11 @@ export function sliderValues(): number[] {
 }
 
 /**
- * The exact optimum of the pinned 10 cities, by brute force over every distinct
- * Hamiltonian tour (city 0 fixed, so 9! orders; reverse duplicates double the work
- * but not the minimum). The explainer compares the polished cost against this
- * rather than claiming "exact optimum" unconditionally.
+ * The pinned optimal tour of the 10 cities. It is a fixture constant, not a
+ * runtime search: the explainer never enumerates tours in the browser. Its cost
+ * is verified against an independently enumerated optimum in `gls-algo.test.ts`.
  */
-export function bruteForceOptimum(distFn: DistFn = dist): number {
-  const rest = S0.slice(1)
-  let best = Infinity
-  const permute = (arr: number[], l: number): void => {
-    if (l === arr.length) {
-      const cost = tourCost([0, ...arr], distFn)
-      if (cost < best) best = cost
-      return
-    }
-    for (let i = l; i < arr.length; i++) {
-      ;[arr[l], arr[i]] = [arr[i], arr[l]]
-      permute(arr, l + 1)
-      ;[arr[l], arr[i]] = [arr[i], arr[l]]
-    }
-  }
-  permute(rest, 0)
-  return best
-}
+export const OPTIMAL_TOUR = [0, 1, 4, 7, 5, 3, 8, 9, 2, 6]
 
-/** The pinned instance's optimum, computed once at module load. */
-export const OPTIMUM = bruteForceOptimum()
+/** The pinned instance's optimum, derived from the pinned optimal tour. */
+export const OPTIMUM = tourCost(OPTIMAL_TOUR)

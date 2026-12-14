@@ -608,7 +608,7 @@ function UtilityTable({ frame }: { frame: Frame }) {
       tourEdges(frame.tour).map((e) => edgeKey(e[0], e[1])),
     )
     const onTour = computeUtilities(frame.tour, frame.penalty).filter(
-      (u) => u.penalty > 0 && tourKeys.has(edgeKey(u.edge[0], u.edge[1])),
+      (u) => u.penalty > 0,
     )
     const offTour = Object.entries(frame.penalty)
       .filter(([, v]) => v > 0)
@@ -635,7 +635,7 @@ function UtilityTable({ frame }: { frame: Frame }) {
                 <td className="gls-mono">{edgeLabel(u.edge)}</td>
                 <td className="gls-mono">{fmt1(u.length)}</td>
                 <td className="gls-mono">{u.penalty}</td>
-                <td className="gls-mono">{fmt1(u.length / (1 + u.penalty))}</td>
+                <td className="gls-mono">{fmt1(u.utility)}</td>
               </tr>
             ))}
           </tbody>
@@ -653,9 +653,13 @@ function UtilityTable({ frame }: { frame: Frame }) {
   if (!frame.utilities) return null
   const max = Math.max(...frame.utilities.map((u) => u.utility))
   const sorted = [...frame.utilities].sort((a, b) => b.utility - a.utility)
+  const title =
+    frame.kind === 'penalize'
+      ? 'Ranking before this penalty (u = c / (1 + p))'
+      : 'Edge utilities u = c / (1 + p)'
   return (
     <div className="gls-utility">
-      <div className="gls-utility-title">Edge utilities u = c / (1 + p)</div>
+      <div className="gls-utility-title">{title}</div>
       <table className="gls-utility-table">
         <thead>
           <tr>
@@ -810,7 +814,9 @@ function frameCallout(
       const eq = `Delta h = Delta g + lambda * Delta p = ${moveArithmetic(m.deltaG, frame.lambda, m.deltaP, m.deltaH)}`
       const trans = `h ${fmt1(prevH)} -> ${fmt1(frame.h)}, g ${fmt1(prevG)} -> ${fmt1(frame.g)}, best ${fmt1(frame.bestG)}.`
       if (frame.stage === 4) {
-        return `${eq}. Removing a penalized edge refunds lambda. The move with the smallest negative Delta h is chosen by the deterministic best-improvement rule, not by chance. ${trans}`
+        const refund =
+          m.deltaP < 0 ? ' Removing a penalized edge refunds lambda.' : ''
+        return `${eq}.${refund} The move with the smallest negative Delta h is chosen by the deterministic best-improvement rule, not by chance. ${trans}`
       }
       const note = frame.note ? ` ${frame.note}` : ''
       return `${eq}. ${trans}${note}`
@@ -942,8 +948,15 @@ export default function GlsExplainer() {
       setFrameIndex(firstPenalty >= 0 ? firstPenalty : 0)
       setAlpha(next)
     },
-    [alpha, frame.stage],
+    [alpha, frame.stage, frames],
   )
+
+  // A frame change clears the row-index-keyed hover/inspect state, so a stale
+  // preview can never return when the strip renders again.
+  useEffect(() => {
+    setInspectedKey(null)
+    setHoveredKey(null)
+  }, [safeIndex])
 
   useEffect(() => {
     if (!running) return
