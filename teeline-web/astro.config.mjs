@@ -69,6 +69,16 @@ export default defineConfig({
           target: 'http://localhost:8788',
           changeOrigin: true,
         },
+        // User solution uploads/list/delete and private upload management also
+        // live in Pages Functions on :8788.
+        '/api/solutions': {
+          target: 'http://localhost:8788',
+          changeOrigin: true,
+        },
+        '/api/uploads': {
+          target: 'http://localhost:8788',
+          changeOrigin: true,
+        },
         '/tsplib': {
           target: 'https://static.tspsolver.com',
           changeOrigin: true,

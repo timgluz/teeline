@@ -63,14 +63,18 @@ const isActive = (href: string) =>
           </li>
         ))
       }
+      <li id="topbar-auth" class="relative w-full md:w-auto"></li>
     </ul>
   </div>
 </nav>
 
 <script>
+  import { apiFetch } from '../auth/api'
+
   const nav = document.getElementById('site-nav')
   const toggle = document.getElementById('topbar-toggle')
   const menu = document.getElementById('topbar-menu')
+  const authSlot = document.getElementById('topbar-auth')
 
   function closeMenu(): void {
     menu?.classList.add('hidden')
@@ -94,11 +98,163 @@ const isActive = (href: string) =>
     if (nav && !nav.contains(event.target as Node)) closeMenu()
   })
 
+  interface TopbarUser {
+    id: string
+    displayName: string | null
+  }
+
+  function closeUserMenu(): void {
+    authSlot
+      ?.querySelector<HTMLElement>('#topbar-user-menu')
+      ?.setAttribute('hidden', '')
+    const userToggle = authSlot?.querySelector<HTMLElement>(
+      '#topbar-user-toggle',
+    )
+    userToggle?.setAttribute('aria-expanded', 'false')
+  }
+
+  function renderAnonymous(): void {
+    if (!authSlot) return
+    authSlot.replaceChildren()
+    const login = document.createElement('a')
+    login.href = '/profile/'
+    login.className =
+      'btn btn--secondary inline-flex min-h-11 items-center px-3 py-1 text-sm no-underline md:min-h-0 md:py-1.5'
+    login.textContent = 'Log in'
+    authSlot.append(login)
+  }
+
+  function renderUser(user: TopbarUser): void {
+    if (!authSlot) return
+    authSlot.replaceChildren()
+    const wrapper = document.createElement('div')
+    wrapper.className = 'relative'
+
+    const userToggle = document.createElement('button')
+    userToggle.type = 'button'
+    userToggle.id = 'topbar-user-toggle'
+    userToggle.className =
+      'inline-flex min-h-11 items-center gap-2 rounded-sm border border-border bg-transparent px-3 py-1 font-mono text-sm text-text md:min-h-0 md:py-1.5'
+    userToggle.setAttribute('aria-haspopup', 'menu')
+    userToggle.setAttribute('aria-expanded', 'false')
+    userToggle.setAttribute('aria-controls', 'topbar-user-menu')
+
+    const name = document.createElement('span')
+    name.textContent = user.displayName?.trim() || 'Account'
+    const chevron = document.createElement('span')
+    chevron.setAttribute('aria-hidden', 'true')
+    chevron.className = 'inline-flex'
+    chevron.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    userToggle.append(name, chevron)
+
+    const dropdown = document.createElement('div')
+    dropdown.id = 'topbar-user-menu'
+    dropdown.setAttribute('role', 'menu')
+    dropdown.setAttribute('aria-labelledby', 'topbar-user-toggle')
+    dropdown.hidden = true
+    dropdown.className =
+      'absolute left-0 right-0 top-full z-50 mt-2 min-w-48 rounded-md border border-border bg-surface p-1 md:left-auto md:right-0'
+
+    const itemClass =
+      'flex min-h-11 w-full items-center rounded-sm px-3 py-2 text-left text-sm no-underline text-text hover:bg-surface-2'
+
+    const profile = document.createElement('a')
+    profile.href = '/profile/'
+    profile.setAttribute('role', 'menuitem')
+    profile.className = itemClass
+    profile.textContent = 'Profile'
+
+    const uploads = document.createElement('a')
+    uploads.href = '/uploads/'
+    uploads.setAttribute('role', 'menuitem')
+    uploads.className = itemClass
+    uploads.textContent = 'Uploads'
+
+    const apiKeys = document.createElement('a')
+    apiKeys.href = '/api-key/'
+    apiKeys.setAttribute('role', 'menuitem')
+    apiKeys.className = itemClass
+    apiKeys.textContent = 'API keys'
+
+    const signOutError = document.createElement('p')
+    signOutError.className = 'px-3 py-1 text-xs text-negative'
+    signOutError.setAttribute('role', 'alert')
+    signOutError.hidden = true
+
+    const signOut = document.createElement('button')
+    signOut.type = 'button'
+    signOut.setAttribute('role', 'menuitem')
+    signOut.className = `${itemClass} border-0 bg-transparent`
+    signOut.textContent = 'Sign out'
+    signOut.addEventListener('click', async () => {
+      signOutError.hidden = true
+      try {
+        await apiFetch<void>('/api/auth/logout', { method: 'POST' })
+        window.location.reload()
+      } catch {
+        signOutError.textContent = 'Could not sign out. Try again.'
+        signOutError.hidden = false
+      }
+    })
+
+    dropdown.append(profile, uploads, apiKeys, signOut, signOutError)
+    wrapper.append(userToggle, dropdown)
+    authSlot.append(wrapper)
+
+    userToggle.addEventListener('click', (event) => {
+      event.stopPropagation()
+      const isOpen = dropdown.hidden === false
+      dropdown.hidden = isOpen
+      userToggle.setAttribute('aria-expanded', String(!isOpen))
+    })
+
+    dropdown.addEventListener('click', (event) => {
+      event.stopPropagation()
+    })
+  }
+
+  let authCheckSeq = 0
+
+  async function loadTopbarUser(): Promise<void> {
+    const seq = ++authCheckSeq
+    try {
+      const { user } = await apiFetch<{ user: TopbarUser }>('/api/auth/me')
+      if (seq !== authCheckSeq) return
+      renderUser(user)
+    } catch {
+      if (seq !== authCheckSeq) return
+      // A failed session lookup still leaves a usable Log in entry.
+      renderAnonymous()
+    }
+  }
+
+  void loadTopbarUser()
+  window.addEventListener('teeline-auth-changed', () => {
+    void loadTopbarUser()
+  })
+
+  document.addEventListener('click', (event) => {
+    if (
+      authSlot &&
+      !authSlot.contains(event.target as Node)
+    ) {
+      closeUserMenu()
+    }
+  })
+
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return
     if (menu && !menu.classList.contains('hidden')) {
       closeMenu()
       toggle?.focus()
+    }
+    const userToggle = authSlot?.querySelector<HTMLElement>(
+      '#topbar-user-toggle',
+    )
+    if (userToggle?.getAttribute('aria-expanded') === 'true') {
+      closeUserMenu()
+      userToggle.focus()
     }
   })
 </script>

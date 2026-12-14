@@ -121,6 +121,8 @@ fn make_app() -> axum::Router {
         solver_service: Arc::new(MockSolverService),
         registry_service: Arc::new(MockRegistry),
         metrics: Arc::new(MetricsState::new()),
+        tour_validation_service: Arc::new(teeline_api::services::NullTourValidationService),
+        internal_secret: None,
     };
     teeline_api::build_router(state, teeline_api::build_api_router())
 }
@@ -132,6 +134,8 @@ fn make_authed_app_with_verifier(verifier: Arc<dyn ApiKeyVerifier>) -> axum::Rou
         solver_service: Arc::new(MockSolverService),
         registry_service: Arc::new(MockRegistry),
         metrics: Arc::new(MetricsState::new()),
+        tour_validation_service: Arc::new(teeline_api::services::NullTourValidationService),
+        internal_secret: None,
     };
     let api = middleware::require_auth(teeline_api::build_api_router(), TEST_TOKEN, verifier);
     teeline_api::build_router(state, api)
@@ -436,6 +440,8 @@ async fn empty_configured_token_never_matches_empty_presented_token() {
         solver_service: Arc::new(MockSolverService),
         registry_service: Arc::new(MockRegistry),
         metrics: Arc::new(MetricsState::new()),
+        tour_validation_service: Arc::new(teeline_api::services::NullTourValidationService),
+        internal_secret: None,
     };
     let api = middleware::require_auth(teeline_api::build_api_router(), "", Arc::new(NullVerifier));
     let app = teeline_api::build_router(state, api);

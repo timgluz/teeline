@@ -17,6 +17,11 @@ pub trait SolverRegistryService: Send + Sync {
 }
 
 pub mod solver_registry;
+pub mod tour_validation;
 pub mod tsp_service;
 pub use solver_registry::SolverRegistry;
+pub use tour_validation::{
+    HttpProblemSource, NullTourValidationService, ProblemSource, ProblemSourceError,
+    TourValidation, TourValidationError, TourValidationService,
+};
 pub use tsp_service::TspService;

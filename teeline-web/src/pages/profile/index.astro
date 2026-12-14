@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import PageHeader from '../../components/PageHeader.astro'
+import ProfileManager from '../../components/ProfileManager'
+
+const description =
+  'Choose the display name shown beside your uploaded tour solutions on Teeline problem pages.'
+const canonicalUrl = 'https://tspsolver.com/profile/'
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: 'Profile | Teeline',
+  description,
+  url: canonicalUrl,
+}
+---
+
+<BaseLayout
+  title="Profile | Teeline"
+  description={description}
+  path="/profile/"
+  ogType="article"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </Fragment>
+  <main id="main" class="mx-auto max-w-content px-6 py-10">
+    <PageHeader
+      title="Profile"
+      standfirst="Set the display name shown beside the tours you upload."
+      meta={['Passkey account', 'Display name']}
+    />
+
+    <div class="prose-dark max-w-3xl">
+      <p>
+        Your passkey signs you in. New accounts start with a random funny
+        nickname; change it here whenever you like. Your name appears on your
+        uploaded solutions and links back to this page from your own rows.
+      </p>
+
+      <ProfileManager client:visible />
+    </div>
+  </main>
+</BaseLayout>

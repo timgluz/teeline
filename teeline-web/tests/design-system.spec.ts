@@ -137,6 +137,8 @@ test.describe('Night atlas design system', () => {
       '/tsp/',
       '/webmcp/',
       '/api-key/',
+      '/profile/',
+      '/uploads/',
     ]
     for (const route of routes) {
       await page.goto(route)
@@ -216,6 +218,8 @@ test.describe('Night atlas design system', () => {
       '/tsp/',
       '/webmcp/',
       '/api-key/',
+      '/profile/',
+      '/uploads/',
     ]
     for (const route of routes) {
       await page.goto(route)

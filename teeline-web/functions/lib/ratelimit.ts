@@ -69,9 +69,11 @@ export async function cleanupRateLimits(
 }
 
 /**
- * Enforces a per-IP limit for the calling handler. Returns a 429 Response
- * when the limit is exceeded, otherwise null (proceed). Fails open (null)
- * when the limiter itself errors — see the module comment.
+ * Enforces a fixed-window limit for the calling handler. The bucket key is the
+ * client IP, or an explicit subject (for example a session user id) when
+ * provided. Returns a 429 Response when the limit is exceeded, otherwise null
+ * (proceed). Fails open (null) when the limiter itself errors — see the
+ * module comment.
  */
 export async function rateLimit(
   request: Request,
@@ -79,9 +81,10 @@ export async function rateLimit(
   scope: string,
   limit: number,
   windowMs: number = 60_000,
+  subject?: string,
 ): Promise<Response | null> {
   const ip = request.headers.get('CF-Connecting-IP')
-  if (!ip) {
+  if (!ip && !subject) {
     // Cloudflare always sets this header at the edge; its absence means the
     // request didn't come through CF — refuse rather than collapse all such
     // requests into one shared bucket (a trivial DoS vector).
@@ -95,12 +98,13 @@ export async function rateLimit(
     )
   }
 
+  const bucket = subject ?? ip!
   let allowed: boolean
   let retryAfterSeconds: number
   try {
     ;({ allowed, retryAfterSeconds } = await checkRateLimit(
       env.DB,
-      ip,
+      bucket,
       scope,
       limit,
       windowMs,

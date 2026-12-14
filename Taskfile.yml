@@ -245,6 +245,9 @@ tasks:
       - bash scripts/setup-hooks.sh
 
   clean:
-    desc: Remove build artifacts
+    desc: Remove root, WASM, and Qt build targets plus web build output
     cmds:
       - cargo clean
+      - cargo clean --manifest-path teeline-wasm/Cargo.toml
+      - cargo clean --manifest-path teeline-qt/Cargo.toml
+      - rm -rf teeline-web/dist teeline-web/.e2e-state
