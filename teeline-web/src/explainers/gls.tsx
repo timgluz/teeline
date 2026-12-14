@@ -68,6 +68,14 @@ function edgeLabel(e: CityPair): string {
   return `(${e[0]},${e[1]})`
 }
 
+/** Whether the device reports a real hover capability (not touch). */
+function canHover(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(hover: hover)').matches === true
+  )
+}
+
 function mid(
   a: CityPair,
   cities: [number, number][],
@@ -366,10 +374,12 @@ function S0PreviewMap({
   row,
   penalty,
 }: {
-  row: StripRow
+  row: StripRow | null
   penalty: Record<string, number>
 }) {
-  const removedKeys = new Set(row.removed.map((e) => edgeKey(e[0], e[1])))
+  const removedKeys = new Set(
+    (row?.removed ?? []).map((e) => edgeKey(e[0], e[1])),
+  )
   const tourDraw = tourEdges(S0).filter(
     (e) => !removedKeys.has(edgeKey(e[0], e[1])),
   )
@@ -410,7 +420,7 @@ function S0PreviewMap({
             />
           )
         })}
-        {row.removed.map((e) => {
+        {row?.removed.map((e) => {
           const p = CITIES[e[0]]
           const q = CITIES[e[1]]
           return (
@@ -424,7 +434,7 @@ function S0PreviewMap({
             />
           )
         })}
-        {row.added.map((e) => {
+        {row?.added.map((e) => {
           const p = CITIES[e[0]]
           const q = CITIES[e[1]]
           const m = mid(e, CITIES)
@@ -449,6 +459,11 @@ function S0PreviewMap({
             </text>
           </g>
         ))}
+        {!row && (
+          <text x={VIEW_W / 2} y={VIEW_H / 2} className="gls-s0-preview-hint">
+            hover or select a candidate
+          </text>
+        )}
       </svg>
     </figure>
   )
@@ -653,7 +668,9 @@ function SwapStrip({
             className={`gls-strip-row${inspectedKey === key ? ' gls-strip-row-active' : ''}`}
             aria-pressed={inspectedKey === key}
             aria-label={`Swap ${edgeLabel(row.removed[0])},${edgeLabel(row.removed[1])} to ${edgeLabel(row.added[0])},${edgeLabel(row.added[1])}: Delta g ${fmtDelta1(row.deltaG)}, Delta h ${fmtDeltaH(row.deltaH)}, ${STRIP_VERDICT_LABEL[row.verdict]}`}
-            onMouseEnter={() => onHover(row)}
+            onMouseEnter={() => {
+              if (canHover()) onHover(row)
+            }}
             onMouseLeave={() => onHover(null)}
             onFocus={() => onHover(row)}
             onBlur={() => onHover(null)}
@@ -1171,7 +1188,7 @@ export default function GlsExplainer() {
             frame={frame}
             preview={frame.kind === 'move' ? null : displayedRow}
           />
-          {frame.kind === 'move' && displayedRow && (
+          {frame.kind === 'move' && (
             <S0PreviewMap row={displayedRow} penalty={frame.penalty} />
           )}
           <BestInset frame={frame} />
@@ -1335,6 +1352,11 @@ const CSS = `
 .gls-s0-preview { margin: 0; border: 1px solid var(--gls-rule); border-radius: 6px; padding: 6px; }
 .gls-s0-preview-title { font-size: 0.72rem; color: var(--gls-muted); margin: 0 0 4px; }
 .gls-s0-preview-map { width: 100%; max-width: 220px; display: block; border-radius: 6px; }
+.gls-s0-preview-hint {
+  font-family: var(--font-sans); font-size: 9px; fill: var(--gls-muted);
+  text-anchor: middle; dominant-baseline: middle; paint-order: stroke;
+  stroke: var(--gls-bg); stroke-width: 3;
+}
 
 .gls-gauge { border: 1px solid var(--gls-rule); border-radius: 6px; padding: 8px; }
 .gls-gauge-bar { display: flex; height: 18px; border-radius: 4px; overflow: hidden; }

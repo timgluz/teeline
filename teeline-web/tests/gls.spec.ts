@@ -567,3 +567,63 @@ test.describe('GLS explainer discoverability', () => {
     ).toBeVisible()
   })
 })
+
+test.describe('Stage 4 candidate preview stability (touch)', () => {
+  test.use({ hasTouch: true })
+
+  test('tap activates a candidate at 320px and 390px', async ({ page }) => {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/algorithms/gls/explainer/')
+      await waitHydrated(page)
+      await gotoStage(page, 'Escape Move')
+      const row = page.getByRole('button', { name: /Delta g \+14\.4/ })
+      await row.scrollIntoViewIfNeeded()
+      await row.tap()
+      await expect(row).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('.gls-s0-preview')).toBeVisible()
+      await expect(
+        page.locator('.gls-s0-preview-map line.gls-edge-removed'),
+      ).toHaveCount(2)
+      await expect(
+        page.locator('.gls-s0-preview-map line.gls-edge-added'),
+      ).toHaveCount(2)
+      // Executed map, statistics, and playback unchanged.
+      await expect(page.locator('.gls-map line.gls-edge-removed')).toHaveCount(
+        2,
+      )
+      await expect(page.locator('.gls-map line.gls-edge-added')).toHaveCount(2)
+      await expect(page.locator('.gls-hint')).toHaveText('frame 5/23')
+      await expect(page.locator('.gls-statgrid')).toContainText('814.4')
+      await expect(page.locator('.gls-summary')).toContainText(
+        'Inspecting swap',
+      )
+    }
+  })
+})
+
+test.describe('Stage 4 candidate preview stability (mouse)', () => {
+  test('hover keeps the candidate row stable at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/algorithms/gls/explainer/')
+    await waitHydrated(page)
+    await gotoStage(page, 'Escape Move')
+    const row = page.getByRole('button', { name: /Delta g \+14\.4/ })
+    await row.scrollIntoViewIfNeeded()
+    const before = await row.boundingBox()
+    await row.hover()
+    await expect(page.locator('.gls-s0-preview')).toBeVisible()
+    await expect(
+      page.locator('.gls-s0-preview-map line.gls-edge-removed'),
+    ).toHaveCount(2)
+    // The row must not shift as the preview appears.
+    await page.waitForTimeout(250)
+    const after = await row.boundingBox()
+    expect(after!.x).toBeCloseTo(before!.x, 1)
+    expect(after!.y).toBeCloseTo(before!.y, 1)
+    // Executed map, statistics, and playback unchanged.
+    await expect(page.locator('.gls-map line.gls-edge-removed')).toHaveCount(2)
+    await expect(page.locator('.gls-hint')).toHaveText('frame 5/23')
+    await expect(page.locator('.gls-statgrid')).toContainText('814.4')
+  })
+})
