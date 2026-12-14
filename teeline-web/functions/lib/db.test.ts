@@ -279,7 +279,7 @@ describe('user solutions', () => {
       id: 's-b',
       problemId: 'berlin52',
       userId: 'u1',
-      tour: '[]',
+      tour: 'tour-1',
       tourCost: 20,
       description: 'second',
       createdAt: NOW,
@@ -288,7 +288,7 @@ describe('user solutions', () => {
       id: 's-a',
       problemId: 'berlin52',
       userId: 'u2',
-      tour: '[]',
+      tour: 'tour-2',
       tourCost: 10,
       createdAt: NOW,
     })
@@ -296,7 +296,7 @@ describe('user solutions', () => {
       id: 's-c',
       problemId: 'berlin52',
       userId: 'u1',
-      tour: '[]',
+      tour: 'tour-3',
       tourCost: 10,
       description: 'tie later',
       createdAt: NOW + 1,
@@ -305,7 +305,7 @@ describe('user solutions', () => {
       id: 's-d',
       problemId: 'berlin52',
       userId: 'u2',
-      tour: '[]',
+      tour: 'tour-4',
       tourCost: 10,
       createdAt: NOW + 1,
     })
@@ -313,7 +313,7 @@ describe('user solutions', () => {
       id: 's-other',
       problemId: 'eil51',
       userId: 'u1',
-      tour: '[]',
+      tour: 'tour-5',
       tourCost: 1,
       createdAt: NOW,
     })
@@ -338,7 +338,7 @@ describe('user solutions', () => {
       id: 'visible',
       problemId: 'berlin52',
       userId: 'u1',
-      tour: '[]',
+      tour: 'tour-6',
       tourCost: 10,
       createdAt: NOW,
     })
@@ -346,7 +346,7 @@ describe('user solutions', () => {
       id: 'hidden',
       problemId: 'berlin52',
       userId: 'u1',
-      tour: '[]',
+      tour: 'tour-7',
       tourCost: 5,
       createdAt: NOW,
     })
@@ -354,7 +354,7 @@ describe('user solutions', () => {
       id: 'banned',
       problemId: 'berlin52',
       userId: 'u2',
-      tour: '[]',
+      tour: 'tour-8',
       tourCost: 1,
       createdAt: NOW,
     })
@@ -373,7 +373,7 @@ describe('user solutions', () => {
       id: 'old',
       problemId: 'berlin52',
       userId: 'u1',
-      tour: '[]',
+      tour: 'tour-9',
       tourCost: 10,
       description: 'old',
       createdAt: NOW,
@@ -382,7 +382,7 @@ describe('user solutions', () => {
       id: 'new',
       problemId: 'eil51',
       userId: 'u1',
-      tour: '[]',
+      tour: 'tour-10',
       tourCost: 20,
       description: null,
       createdAt: NOW + 1,
@@ -391,7 +391,7 @@ describe('user solutions', () => {
       id: 'other',
       problemId: 'berlin52',
       userId: 'u2',
-      tour: '[]',
+      tour: 'tour-11',
       tourCost: 5,
       createdAt: NOW + 2,
     })
@@ -417,13 +417,19 @@ describe('user solutions', () => {
       id: 's1',
       problemId: 'berlin52',
       userId: 'u1',
-      tour: '[]',
+      tour: 'tour-12',
       tourCost: 10,
       createdAt: NOW,
     })
 
     expect(await deleteUserSolution(db as never, 's1', 'u2')).toBe(false)
     expect(await deleteUserSolution(db as never, 'missing', 'u1')).toBe(false)
+    await hideUserSolution(db as never, 's1', NOW + 1)
+    expect(await deleteUserSolution(db as never, 's1', 'u1')).toBe(false)
+    await db
+      .prepare('UPDATE user_solutions SET hidden_at = NULL WHERE id = ?1')
+      .bind('s1')
+      .run()
     expect(
       (await listPublicUserSolutions(db as never, 'berlin52')).map((r) => r.id),
     ).toEqual(['s1'])

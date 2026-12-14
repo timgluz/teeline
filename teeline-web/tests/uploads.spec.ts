@@ -113,9 +113,10 @@ test.describe('uploads page', () => {
     ).toBeVisible()
     const second = section.locator('tbody tr').nth(1)
     await expect(second).toContainText('Hidden')
+    await expect(second).toContainText('Managed by moderator')
     await expect(
       second.getByRole('button', { name: /Delete upload/ }),
-    ).toBeVisible()
+    ).toHaveCount(0)
   })
 
   test('deletes an upload after confirmation and updates the list', async ({

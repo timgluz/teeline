@@ -95,6 +95,7 @@ export default function UploadsManager() {
   }
 
   const onDelete = async (upload: MyUpload) => {
+    if (upload.hidden || deletingId !== null) return
     if (
       !window.confirm(
         `Delete your upload for ${upload.problemId}? This cannot be undone.`,
@@ -289,15 +290,21 @@ export default function UploadsManager() {
                     )}
                   </td>
                   <td class="px-3 py-2 text-right">
-                    <button
-                      type="button"
-                      class="btn btn--quiet min-h-11 px-2 py-1 text-xs text-negative disabled:opacity-50"
-                      onClick={() => void onDelete(upload)}
-                      disabled={deletingId === upload.id}
-                      aria-label={`Delete upload for ${upload.problemId}`}
-                    >
-                      {deletingId === upload.id ? 'Deleting…' : 'Delete'}
-                    </button>
+                    {upload.hidden ? (
+                      <span class="text-xs text-text-dim">
+                        Managed by moderator
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        class="btn btn--quiet min-h-11 px-2 py-1 text-xs text-negative disabled:opacity-50"
+                        onClick={() => void onDelete(upload)}
+                        disabled={deletingId !== null || busy}
+                        aria-label={`Delete upload for ${upload.problemId}`}
+                      >
+                        {deletingId === upload.id ? 'Deleting…' : 'Delete'}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

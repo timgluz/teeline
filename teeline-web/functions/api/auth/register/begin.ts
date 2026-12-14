@@ -25,25 +25,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const userHandle = crypto.randomUUID()
   const nonce = crypto.randomUUID()
 
-  // Optional friendly name; defaults to the same nickname registration will
-  // persist, derived from the random user handle. A null/primitive body is
-  // valid JSON but not an object — guard before property access.
-  let displayName = nicknameForId(userHandle)
-  try {
-    const body = (await request.json()) as { displayName?: unknown } | null
-    if (
-      typeof body === 'object' &&
-      body !== null &&
-      typeof body.displayName === 'string' &&
-      body.displayName.trim()
-    ) {
-      // Truncate by code points, not UTF-16 units (avoid splitting surrogates).
-      displayName = Array.from(body.displayName.trim()).slice(0, 64).join('')
-    }
-  } catch (err) {
-    // Body is optional; log parse failures for observability.
-    console.warn('register/begin: optional body parse failed:', err)
-  }
+  // The default nickname is derived from the random user handle, matching the
+  // name register/complete persists. Accounts rename through /profile/.
+  const displayName = nicknameForId(userHandle)
 
   let options
   try {

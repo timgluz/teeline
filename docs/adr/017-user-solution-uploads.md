@@ -24,14 +24,18 @@ to Pages Functions for decision models.
   no script or endpoint writes user uploads into R2 or benchmark rows into D1. The problem
   page renders a distinct User solutions section and ranks uploads only among themselves.
 - **Passkey identity.** Only a signed-in, non-banned passkey account may upload or delete.
-  Public listings show the account display name or `Anonymous`, never account IDs. Operators
-  hide uploads with `hidden_at` in D1.
+  New accounts receive a generated funny nickname; legacy null display names render the same
+  deterministic fallback, never account IDs. Users change their name on `/profile/`; own
+  uploader names link there. Operators hide uploads with `hidden_at` in D1, and hidden
+  uploads cannot be deleted by their owner so the moderation audit trail survives.
 - **Rust-side validation through `teeline-api`.** An upload must be a TSPLIB `.tour` file
   whose 1-based city IDs form a permutation of the problem's cities. Pages Functions send
   the tour to an internal `POST /internal/tour-validation` route protected by
-  `AUTH_SERVICE_SECRET`. `teeline-api` parses the instance and tour with the root `teeline`
-  crate and computes cost through the problem's distance source. Distance rules are not
-  duplicated in TypeScript.
+  `AUTH_SERVICE_SECRET` in middleware before body parsing, with a tight body limit.
+  `teeline-api` parses the instance and tour with the root `teeline` crate and computes cost
+  through the problem's distance source. Distance rules are not duplicated in TypeScript.
+  The validation work runs off the async runtime thread, and coordinate instances use the
+  on-the-fly source rather than building a full distance matrix just to sum tour edges.
 - **Reusable Workers AI Clef moderation.** Non-empty solver descriptions pass through a
   standalone `ContentModerator` service backed by `@cf/cloudflare/clef`. The service owns a
   policy registry keyed by content kind, response validation, the spam threshold, and
@@ -71,4 +75,10 @@ to Pages Functions for decision models.
 - The root crate gains a strict upload-tour parser alongside the unchanged CLI parser.
 - Clef probabilities are estimates, not guarantees. The threshold starts as a single
   service-level constant, is covered by boundary tests, and should be reviewed against a
-  small labelled sample. Owners can delete and operators can hide misclassified uploads.
+  small labelled sample. Owners can delete visible uploads and operators can hide or remove
+  misclassified uploads.
+- Uploads are rate limited per IP and per account, duplicate canonical tours per account and
+  problem are rejected by a unique index, and public/own listings are capped at 200 rows.
+- Upload and delete audit logs record the account id, solution id, and client IP for
+  operational traceability; keep their retention period within the operator's Cloudflare log
+  retention policy and avoid logging tour or description text.

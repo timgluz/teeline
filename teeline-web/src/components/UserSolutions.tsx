@@ -35,7 +35,8 @@ export interface UserSolutionsProps {
   dev: boolean
 }
 
-const MAX_FILE_BYTES = 256 * 1024
+const MAX_FILE_BYTES = 1024 * 1024
+const MAX_REQUEST_BYTES = 2 * 1024 * 1024
 const MAX_DESCRIPTION_CODE_POINTS = 500
 
 type ListState =
@@ -69,22 +70,28 @@ function comparisonText(
   optimal: boolean,
 ): string {
   if (!comparison.available) return 'Comparison unavailable'
-  const best =
-    Math.abs(comparison.differencePct) <= 1e-6
-      ? 'matches best published median'
-      : comparison.differencePct < 0
-        ? `${Math.abs(comparison.differencePct).toFixed(2)}% below best published median`
-        : `${comparison.differencePct.toFixed(2)}% above best published median`
-  const beats = `beats or ties ${comparison.beatsOrTies} of ${comparison.total} published configs; ${best}`
+  let best: string
+  if (Math.abs(comparison.differencePct) <= 1e-6) {
+    best = 'matches best published median'
+  } else if (comparison.differencePct < 0) {
+    best = `${Math.abs(comparison.differencePct).toFixed(2)}% below best published median`
+  } else {
+    best = `${comparison.differencePct.toFixed(2)}% above best published median`
+  }
+  const counts = `${comparison.beatsOrTies} of ${comparison.total} published configs; ${best}`
   return optimal
-    ? `Optimal solution; ${beats}`
-    : `Beats or ties ${beats.slice('beats or ties '.length)}`
+    ? `Optimal solution; beats or ties ${counts}`
+    : `Beats or ties ${counts}`
 }
 
-function isComparisonAvailable(
-  state: { kind: 'loading' } | { kind: 'ready'; shard: ProblemShard | null },
-): boolean {
-  return state.kind === 'ready' && state.shard !== null
+function comparisonLabel(
+  official: OfficialState,
+  comparison: PublishedComparison | null,
+  optimal: boolean,
+): string {
+  if (official.kind === 'loading') return 'Checking published results…'
+  if (!comparison?.available) return 'Comparison unavailable'
+  return comparisonText(comparison, optimal)
 }
 
 export default function UserSolutions({
@@ -101,6 +108,8 @@ export default function UserSolutions({
   const [description, setDescription] = useState('')
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
+  const [tableError, setTableError] = useState<string | null>(null)
+  const [tableStatus, setTableStatus] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>(
@@ -167,6 +176,7 @@ export default function UserSolutions({
   const refreshAfterAuthChange = async (next: AuthState) => {
     setAuth(next)
     setAuthError(null)
+    setFileError(null)
     setSubmitError(null)
     setStatus(null)
     await loadSolutions()
@@ -244,7 +254,7 @@ export default function UserSolutions({
     }
     if (file.size > MAX_FILE_BYTES) {
       setSelected(null)
-      setFileError('Tour files must be 256 KiB or smaller.')
+      setFileError('Tour files must be 1 MiB or smaller.')
       input.value = ''
       return
     }
@@ -273,16 +283,24 @@ export default function UserSolutions({
       )
       return
     }
+    const payload = {
+      problemId: id,
+      fileName: selected.name,
+      tour: selected.text,
+      ...(description.trim() ? { description } : {}),
+    }
+    if (
+      new TextEncoder().encode(JSON.stringify(payload)).length >
+      MAX_REQUEST_BYTES
+    ) {
+      setSubmitError('Upload payload is too large.')
+      return
+    }
     setBusy(true)
     setSubmitError(null)
     setStatus(null)
     try {
-      await uploadUserSolution({
-        problemId: id,
-        fileName: selected.name,
-        tour: selected.text,
-        description,
-      })
+      await uploadUserSolution(payload)
       clearSelection()
       setDescription('')
       setStatus('Solution published.')
@@ -295,6 +313,7 @@ export default function UserSolutions({
   }
 
   const onDelete = async (solution: UserSolution) => {
+    if (deletingId !== null) return
     if (
       !window.confirm(
         `Delete the solution by ${solution.uploader}? This cannot be undone.`,
@@ -303,14 +322,14 @@ export default function UserSolutions({
       return
     }
     setDeletingId(solution.id)
-    setSubmitError(null)
-    setStatus(null)
+    setTableError(null)
+    setTableStatus(null)
     try {
       await deleteUserSolution(solution.id)
-      setStatus('Solution deleted.')
+      setTableStatus('Solution deleted.')
       await loadSolutions()
     } catch (err) {
-      setSubmitError(messageOf(err))
+      setTableError(messageOf(err))
     } finally {
       setDeletingId(null)
     }
@@ -429,7 +448,7 @@ export default function UserSolutions({
                 disabled={busy}
               />
               <span class="mt-1 block text-xs text-text-dim">
-                TSPLIB tour file, up to 256 KiB.
+                TSPLIB tour file, up to 1 MiB.
                 {selected ? ` Selected: ${selected.name}` : ''}
               </span>
             </label>
@@ -498,6 +517,17 @@ export default function UserSolutions({
             )}
           </div>
         </form>
+      )}
+
+      {tableError && (
+        <p class="mt-4 text-sm text-negative" role="alert">
+          {tableError}
+        </p>
+      )}
+      {tableStatus && (
+        <p class="mt-4 text-sm text-positive" role="status" aria-live="polite">
+          {tableStatus}
+        </p>
       )}
 
       {list.kind === 'loading' && (
@@ -594,6 +624,11 @@ export default function UserSolutions({
                   official.kind === 'loading'
                     ? null
                     : compareWithPublished(solution.tourCost, official.shard)
+                const comparisonDisplay = comparisonLabel(
+                  official,
+                  comparison,
+                  optimal,
+                )
                 const notesId = `solution-notes-${solution.id}`
                 const notesOpen = expandedNotes[solution.id] === true
                 return (
@@ -646,16 +681,10 @@ export default function UserSolutions({
                       <td
                         class="max-w-md px-3 py-2 text-xs text-text-dim"
                         data-comparison={
-                          isComparisonAvailable(official)
-                            ? 'available'
-                            : 'unavailable'
+                          comparison?.available ? 'available' : 'unavailable'
                         }
                       >
-                        {official.kind === 'loading'
-                          ? 'Checking published results…'
-                          : comparison
-                            ? comparisonText(comparison, optimal)
-                            : 'Comparison unavailable'}
+                        {comparisonDisplay}
                       </td>
                       <td class="whitespace-nowrap px-3 py-2 font-mono text-xs text-text-dim">
                         {formatUploadedDate(solution.createdAt)}
@@ -667,7 +696,7 @@ export default function UserSolutions({
                               type="button"
                               class="btn btn--quiet min-h-11 px-2 py-1 text-xs text-negative disabled:opacity-50"
                               onClick={() => void onDelete(solution)}
-                              disabled={deletingId === solution.id}
+                              disabled={deletingId !== null || busy}
                               aria-label={`Delete solution by ${solution.uploader}`}
                             >
                               {deletingId === solution.id

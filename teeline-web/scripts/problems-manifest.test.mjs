@@ -1,4 +1,11 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -8,6 +15,7 @@ import {
   MANIFEST_PATH,
   buildProblemsManifest,
   checkProblemsManifest,
+  expectedDataUrl,
   renderProblemsManifest,
 } from './generate-problems-manifest.mjs'
 
@@ -36,9 +44,7 @@ describe('problem manifest', () => {
       const id = text.match(/^id:\s*"([^"]+)"/m)?.[1]
       const dataUrl = text.match(/^dataUrl:\s*"([^"]+)"/m)?.[1]
       expect(id, name).toBeTruthy()
-      expect(dataUrl, name).toBe(
-        `https://static.tspsolver.com/tsplib/${id}.tsp`,
-      )
+      expect(dataUrl, name).toBe(expectedDataUrl(id))
     }
   })
 
@@ -51,5 +57,20 @@ describe('problem manifest', () => {
     )
     const expected = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'))
     expect(expected.length).toBeGreaterThan(20)
+  })
+
+  it('reports stale and missing manifest files in check mode', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'teeline-manifest-'))
+    const stalePath = join(dir, 'problems.json')
+    writeFileSync(stalePath, '[]\n')
+    expect(checkProblemsManifest({ manifestPath: stalePath })).toEqual({
+      ok: false,
+      reason:
+        'manifest is stale; run node scripts/generate-problems-manifest.mjs',
+    })
+    expect(
+      checkProblemsManifest({ manifestPath: join(dir, 'missing.json') }),
+    ).toEqual({ ok: false, reason: 'manifest file is missing' })
+    rmSync(dir, { recursive: true, force: true })
   })
 })

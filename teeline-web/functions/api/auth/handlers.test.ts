@@ -96,11 +96,7 @@ beforeEach(() => {
 describe('register', () => {
   it('begin stores a challenge; complete creates the user + credential atomically and sets the session cookie', async () => {
     const beginRes = await registerBegin(
-      ctx(
-        req('/api/auth/register/begin', {
-          body: JSON.stringify({ displayName: 'Tim' }),
-        }),
-      ),
+      ctx(req('/api/auth/register/begin', { body: '{}' })),
     )
     expect(beginRes.status).toBe(201)
     const { options, nonce } = (await beginRes.json()) as {
@@ -142,6 +138,9 @@ describe('register', () => {
     expect(users.results[0].display_name).toBe(
       nicknameForId(users.results[0].id),
     )
+    expect(
+      mocks.generateRegistrationOptions.mock.calls[0][0].userDisplayName,
+    ).toBe(users.results[0].display_name)
     const completeBody = (await completeRes.clone().json()) as {
       user: { displayName: string }
     }

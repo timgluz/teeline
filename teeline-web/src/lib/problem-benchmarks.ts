@@ -36,7 +36,12 @@ export function loadProblemBenchmarks(
   const promise = Promise.all([
     loaders.fetchShard(id, dev),
     loaders.fetchIndex(dev),
-  ]).then(([result, index]) => ({ result, index }))
+  ])
+    .then(([result, index]) => ({ result, index }))
+    .catch((err) => {
+      cache.delete(key)
+      throw err
+    })
   cache.set(key, promise)
   return promise
 }

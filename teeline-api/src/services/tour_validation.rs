@@ -1,4 +1,5 @@
 use std::sync::Arc;
+
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -139,6 +140,28 @@ impl<P: ProblemSource> TourValidationService for TourValidation<P> {
         &self,
         req: &TourValidationRequest,
     ) -> Result<TourValidationResponse, TourValidationError> {
+        if req.expected_cities == 0 {
+            return Err(TourValidationError::Invalid(
+                "expected_cities must be positive".to_string(),
+            ));
+        }
+        let parsed =
+            opt_tour::parse_uploaded_tour(&req.tour).map_err(TourValidationError::Invalid)?;
+        if parsed.route.len() != req.expected_cities || parsed.dimension != req.expected_cities {
+            return Err(TourValidationError::Invalid(format!(
+                "tour has {} cities but {} expects {}",
+                parsed.route.len(),
+                req.problem_id,
+                req.expected_cities
+            )));
+        }
+        let unique: std::collections::HashSet<usize> = parsed.route.iter().copied().collect();
+        if unique.len() != parsed.route.len() {
+            return Err(TourValidationError::Invalid(
+                "tour contains duplicate city IDs".to_string(),
+            ));
+        }
+
         let dataset = self
             .source
             .fetch_tsplib(&req.problem_id)
@@ -148,39 +171,43 @@ impl<P: ProblemSource> TourValidationService for TourValidation<P> {
                 other => TourValidationError::Unavailable(other.to_string()),
             })?;
 
-        let data = tsplib::read_from_str(&dataset).map_err(|e| {
-            TourValidationError::Unavailable(format!("problem dataset could not be parsed: {e}"))
-        })?;
-        let dimension = data.len();
-        if req.expected_cities == 0 || dimension != req.expected_cities {
-            return Err(TourValidationError::Invalid(format!(
-                "expected {} cities but {} has {}",
-                req.expected_cities, req.problem_id, dimension
-            )));
-        }
-
-        let problem = data.into_problem(DistanceBackend::Auto).map_err(|e| {
-            TourValidationError::Unavailable(format!("problem dataset could not be built: {e}"))
-        })?;
-
-        let parsed =
-            opt_tour::parse_uploaded_tour(&req.tour).map_err(TourValidationError::Invalid)?;
-        if parsed.route.len() != dimension || parsed.dimension != dimension {
-            return Err(TourValidationError::Invalid(format!(
-                "tour has {} cities but {} has {}",
-                parsed.route.len(),
-                req.problem_id,
-                dimension
-            )));
-        }
-        validate_tour(&parsed.route, &problem.cities).map_err(TourValidationError::Invalid)?;
-
-        let tour_cost = problem.distances.tour_length(&parsed.route);
-        Ok(TourValidationResponse {
-            tour_cost,
-            dimension,
-            tour: parsed.route,
+        let problem_id = req.problem_id.clone();
+        let expected_cities = req.expected_cities;
+        let response = tokio::task::spawn_blocking(move || {
+            let data = tsplib::read_from_str(&dataset).map_err(|e| {
+                TourValidationError::Unavailable(format!(
+                    "problem dataset could not be parsed: {e}"
+                ))
+            })?;
+            let dimension = data.len();
+            if dimension != expected_cities {
+                return Err(TourValidationError::Invalid(format!(
+                    "expected {expected_cities} cities but {problem_id} has {dimension}"
+                )));
+            }
+            // A tour cost only reads n edges; a coordinate instance does not need
+            // the O(n^2) matrix just to sum them, while EXPLICIT still needs its matrix.
+            let backend = if data.has_explicit_weights() {
+                DistanceBackend::Matrix
+            } else {
+                DistanceBackend::OnTheFly
+            };
+            let problem = data.into_problem(backend).map_err(|e| {
+                TourValidationError::Unavailable(format!("problem dataset could not be built: {e}"))
+            })?;
+            validate_tour(&parsed.route, &problem.cities).map_err(TourValidationError::Invalid)?;
+            let tour_cost = problem.distances.tour_length(&parsed.route);
+            Ok(TourValidationResponse {
+                tour_cost,
+                dimension,
+                tour: parsed.route,
+            })
         })
+        .await
+        .map_err(|e| {
+            TourValidationError::Unavailable(format!("validation task panicked: {e}"))
+        })??;
+        Ok(response)
     }
 }
 
@@ -268,6 +295,41 @@ EOF
                 "expected InvalidProblemId for {bad:?}, got {err:?}"
             );
         }
+    }
+
+    struct CountingSource {
+        calls: Arc<std::sync::atomic::AtomicUsize>,
+        response: Result<String, ProblemSourceError>,
+    }
+
+    #[async_trait]
+    impl ProblemSource for CountingSource {
+        async fn fetch_tsplib(&self, _problem_id: &str) -> Result<String, ProblemSourceError> {
+            self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            self.response.clone()
+        }
+    }
+
+    #[tokio::test]
+    async fn invalid_tours_fail_before_fetching_the_problem() {
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let service = TourValidation::new(CountingSource {
+            calls: Arc::clone(&calls),
+            response: Ok(TINY_TSP.to_string()),
+        });
+        for (tour, expected) in [
+            ("NAME: x\nTOUR_SECTION\n1\n1\n-1\n", 2),
+            ("NAME: x\nTOUR_SECTION\n1\nnope\n-1\n", 2),
+            ("TOUR_SECTION\n1\n2\n-1\n", 0),
+            ("TOUR_SECTION\n1\n2\n-1\n", 3),
+        ] {
+            let err = service
+                .validate(&request(tour, expected))
+                .await
+                .unwrap_err();
+            assert!(matches!(err, TourValidationError::Invalid(_)));
+        }
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
     }
 
     #[tokio::test]

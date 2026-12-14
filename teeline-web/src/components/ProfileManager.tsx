@@ -92,6 +92,11 @@ export default function ProfileManager() {
       setStatus(null)
       return
     }
+    if (Array.from(trimmed).length > 64) {
+      setError('Display name must be at most 64 characters')
+      setStatus(null)
+      return
+    }
     void run(async () => {
       const response = await apiFetch<{ user: User }>('/api/auth/profile', {
         method: 'PATCH',
@@ -181,7 +186,6 @@ export default function ProfileManager() {
                 type="text"
                 class="mt-2 block w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-text"
                 value={displayName}
-                maxLength={64}
                 aria-label="Display name"
                 onInput={(event) =>
                   setDisplayName(

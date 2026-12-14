@@ -69,7 +69,7 @@ const isActive = (href: string) =>
 </nav>
 
 <script>
-  import { ApiError, apiFetch } from '../auth/api'
+  import { apiFetch } from '../auth/api'
 
   const nav = document.getElementById('site-nav')
   const toggle = document.getElementById('topbar-toggle')
@@ -177,21 +177,28 @@ const isActive = (href: string) =>
     apiKeys.className = itemClass
     apiKeys.textContent = 'API keys'
 
+    const signOutError = document.createElement('p')
+    signOutError.className = 'px-3 py-1 text-xs text-negative'
+    signOutError.setAttribute('role', 'alert')
+    signOutError.hidden = true
+
     const signOut = document.createElement('button')
     signOut.type = 'button'
     signOut.setAttribute('role', 'menuitem')
     signOut.className = `${itemClass} border-0 bg-transparent`
     signOut.textContent = 'Sign out'
     signOut.addEventListener('click', async () => {
+      signOutError.hidden = true
       try {
         await apiFetch<void>('/api/auth/logout', { method: 'POST' })
         window.location.reload()
       } catch {
-        closeUserMenu()
+        signOutError.textContent = 'Could not sign out. Try again.'
+        signOutError.hidden = false
       }
     })
 
-    dropdown.append(profile, uploads, apiKeys, signOut)
+    dropdown.append(profile, uploads, apiKeys, signOut, signOutError)
     wrapper.append(userToggle, dropdown)
     authSlot.append(wrapper)
 
@@ -207,14 +214,17 @@ const isActive = (href: string) =>
     })
   }
 
+  let authCheckSeq = 0
+
   async function loadTopbarUser(): Promise<void> {
+    const seq = ++authCheckSeq
     try {
       const { user } = await apiFetch<{ user: TopbarUser }>('/api/auth/me')
+      if (seq !== authCheckSeq) return
       renderUser(user)
-    } catch (err) {
-      if (!(err instanceof ApiError) || err.status !== 401) {
-        // A failed session lookup still leaves a usable Log in entry.
-      }
+    } catch {
+      if (seq !== authCheckSeq) return
+      // A failed session lookup still leaves a usable Log in entry.
       renderAnonymous()
     }
   }

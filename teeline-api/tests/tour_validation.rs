@@ -205,6 +205,34 @@ async fn rejects_expected_city_mismatch_and_unknown_problem() {
 }
 
 #[tokio::test]
+async fn rejects_missing_secret_before_parsing_the_body() {
+    let service = service(FixtureSource::new());
+    let response = app_with(service, Some("shared-secret"))
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/internal/tour-validation")
+                .header("content-type", "application/json")
+                .body(Body::from("{not json"))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn rejects_oversized_internal_body() {
+    let service = service(FixtureSource::new());
+    let big_tour = "x".repeat(2 * 1024 * 1024 + 1);
+    let response = app_with(service, Some("shared-secret"))
+        .oneshot(request(Some("shared-secret"), "berlin52", 52, &big_tour))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+}
+
+#[tokio::test]
 async fn rejects_missing_wrong_and_unset_secret() {
     let service = service(FixtureSource::new());
     let response = app_with(Arc::clone(&service), Some("shared-secret"))

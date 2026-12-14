@@ -76,7 +76,7 @@ describe('registerPasskey', () => {
       response: { clientDataJSON: 'c', attestationObject: 'a' },
       clientExtensionResults: {},
     })
-    const user = await registerPasskey('Tim')
+    const user = await registerPasskey()
     expect(user).toMatchObject({ id: 'u1' })
     expect(mocks.startRegistration).toHaveBeenCalledTimes(1)
     expect(mocks.startRegistration.mock.calls[0][0].optionsJSON.challenge).toBe(

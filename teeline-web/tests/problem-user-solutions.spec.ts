@@ -410,10 +410,10 @@ test.describe('problem page user solutions', () => {
     await input.setInputFiles({
       name: 'big.tour',
       mimeType: 'text/plain',
-      buffer: Buffer.alloc(256 * 1024 + 1, 65),
+      buffer: Buffer.alloc(1024 * 1024 + 1, 65),
     })
     await expect(user.getByRole('alert')).toContainText(
-      'Tour files must be 256 KiB or smaller.',
+      'Tour files must be 1 MiB or smaller.',
     )
     await expect(publish).toBeDisabled()
     expect(opened.posts).toHaveLength(0)

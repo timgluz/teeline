@@ -360,5 +360,8 @@ describe('compareWithPublished', () => {
     expect(compareWithPublished(7542, shardWith([null]))).toEqual({
       available: false,
     })
+    expect(compareWithPublished(7542, shardWith([0]))).toEqual({
+      available: false,
+    })
   })
 })

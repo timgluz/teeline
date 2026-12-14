@@ -59,7 +59,8 @@ fn auth_service_secret() -> Option<String> {
 /// Pure for testing. A whitespace-only secret would infer Service mode with a
 /// useless key — treat it as unset (same empty-string-safety as `api_key()`).
 fn auth_service_secret_from(raw: Option<String>) -> Option<String> {
-    raw.filter(|token| !token.trim().is_empty())
+    raw.map(|token| token.trim().to_string())
+        .filter(|token| !token.is_empty())
 }
 
 /// How the API authenticates requests.
@@ -255,6 +256,10 @@ mod tests {
     fn auth_service_secret_ignores_whitespace_only() {
         assert_eq!(
             auth_service_secret_from(Some("s3cr3t".into())),
+            Some("s3cr3t".into())
+        );
+        assert_eq!(
+            auth_service_secret_from(Some("  s3cr3t \n".into())),
             Some("s3cr3t".into())
         );
         assert_eq!(auth_service_secret_from(Some("   ".into())), None);

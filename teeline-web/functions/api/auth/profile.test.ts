@@ -101,6 +101,8 @@ describe('PATCH /api/auth/profile', () => {
       42,
       'bad\nname',
       'bad\u0000name',
+      'bad\u202Ename',
+      'bad\u200Bname',
       'x'.repeat(65),
     ]) {
       const response = await updateProfile(
@@ -118,6 +120,19 @@ describe('PATCH /api/auth/profile', () => {
     )
     expect(malformed.status).toBe(400)
     expect((await getUser(shim as never, 'u1'))?.display_name).toBeNull()
+  })
+
+  it('rejects an oversized profile request body', async () => {
+    await createUser(shim as never, { id: 'u1', createdAt: NOW })
+    const response = await updateProfile(
+      ctx(
+        req({
+          headers: { Cookie: await cookieFor('u1') },
+          body: JSON.stringify({ displayName: 'x'.repeat(5000) }),
+        }),
+      ),
+    )
+    expect(response.status).toBe(413)
   })
 
   it('accepts 64 Unicode code points including emoji', async () => {

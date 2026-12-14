@@ -426,7 +426,8 @@ export async function listPublicUserSolutions(
         `SELECT s.id, s.user_id, u.display_name, s.description, s.tour_cost, s.created_at
          FROM user_solutions s JOIN users u ON u.id = s.user_id
          WHERE s.problem_id = ?1 AND s.hidden_at IS NULL AND u.banned = 0
-         ORDER BY s.tour_cost ASC, s.created_at ASC, s.id ASC`,
+         ORDER BY s.tour_cost ASC, s.created_at ASC, s.id ASC
+         LIMIT 200`,
       )
       .bind(problemId)
       .all<PublicUserSolutionRow>()
@@ -443,21 +444,24 @@ export async function listUserSolutionsByUser(
         `SELECT id, problem_id, tour_cost, description, created_at, hidden_at
          FROM user_solutions
          WHERE user_id = ?1
-         ORDER BY created_at DESC, id DESC`,
+         ORDER BY created_at DESC, id DESC
+         LIMIT 200`,
       )
       .bind(userId)
       .all<OwnUserSolutionRow>()
   ).results
 }
 
-// Owner-scoped delete: a non-owner's delete changes nothing and reports false.
+// Owner-scoped delete: a non-owner or operator-hidden row changes nothing.
 export async function deleteUserSolution(
   db: D1Database,
   id: string,
   userId: string,
 ): Promise<boolean> {
   const res = await db
-    .prepare('DELETE FROM user_solutions WHERE id = ?1 AND user_id = ?2')
+    .prepare(
+      'DELETE FROM user_solutions WHERE id = ?1 AND user_id = ?2 AND hidden_at IS NULL',
+    )
     .bind(id, userId)
     .run()
   return res.meta.changes > 0

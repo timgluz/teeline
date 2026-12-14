@@ -268,7 +268,10 @@ export function compareWithPublished(
   }
   const rows = leaderboardRows(shard).filter(
     (row): row is typeof row & { tour: NonNullable<typeof row.tour> } =>
-      row.rank !== null && row.tour !== null && row.tour.median !== undefined,
+      row.rank !== null &&
+      row.tour !== null &&
+      Number.isFinite(row.tour.median) &&
+      row.tour.median > 0,
   )
   if (rows.length === 0) return { available: false }
 

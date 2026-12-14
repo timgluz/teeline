@@ -74,8 +74,11 @@ description. Uploads stay in D1 and never enter the R2 benchmark corpus.
 | `POST /api/solutions` | session | Upload `{ problemId, fileName, tour, description? }`; the server validates the `.tour` file, costs it through `teeline-api`, screens a non-empty description with Clef, and stores the row |
 | `DELETE /api/solutions/:id` | session, owner | Remove the caller's own upload |
 
-Migrations live in `migrations/0004_user_solutions.sql` and are applied by the deploy workflow
-and by `task web:db:migrate:local`.
+Migrations live in `migrations/0004_user_solutions.sql` and
+`migrations/0005_user_solutions_unique_tour.sql` and are applied by the deploy workflow and by
+`task web:db:migrate:local`. Uploads accept `.tour` files up to 1 MiB, with a 2 MiB streamed
+request-body cap, 10 uploads/minute per IP plus 20/minute per account, duplicate canonical tours
+per account/problem rejected with `409`, and public/own listings capped at 200 rows.
 
 #### Local development
 
@@ -141,8 +144,10 @@ npx wrangler d1 execute teeline-auth --remote --command \
   "UPDATE user_solutions SET hidden_at = CAST(strftime('%s','now') AS INTEGER) * 1000 WHERE id = '<solution-id>';"
 ```
 
-Public listing filters hidden rows and uploads from banned accounts. Deleting an account via
-`deleteUser` also removes that account's `user_solutions` rows.
+Public listing filters hidden rows and uploads from banned accounts. Owner deletion refuses
+operator-hidden rows so the audit trail survives; hidden uploads still appear on `/uploads/`
+with status `Hidden` but no delete button. Deleting an account via `deleteUser` also removes
+that account's `user_solutions` rows.
 
 ### Manual Deploy
 

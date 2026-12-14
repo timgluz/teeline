@@ -74,13 +74,13 @@ An upload SHALL be a TSPLIB `.tour` file for the page's problem, listing each of
 
 #### Scenario: Empty or oversized tour file is rejected
 
-- **GIVEN** a tour file that is empty or larger than 256 KiB
+- **GIVEN** a tour file that is empty or larger than 1 MiB
 - **WHEN** the upload is submitted
 - **THEN** it is rejected with a clear error and no entry is stored
 
 ### Requirement: Upload control checks a tour file before sending
 
-The problem page upload control SHALL reject a non-`.tour` selection, an empty file, or a file larger than 256 KiB before sending it, showing an inline error and keeping the submit disabled. The server SHALL repeat the checks so the browser check is never the authority.
+The problem page upload control SHALL reject a non-`.tour` selection, an empty file, or a file larger than 1 MiB before sending it, showing an inline error and keeping the submit disabled. The server SHALL repeat the checks so the browser check is never the authority.
 
 #### Scenario: Wrong file type selected
 
@@ -91,7 +91,7 @@ The problem page upload control SHALL reject a non-`.tour` selection, an empty f
 #### Scenario: Oversized tour file selected
 
 - **GIVEN** a signed-in user on a problem page
-- **WHEN** the user selects a file larger than 256 KiB
+- **WHEN** the user selects a file larger than 1 MiB
 - **THEN** the page shows a validation error and sends no upload request
 
 #### Scenario: Valid tour file selected
@@ -102,7 +102,7 @@ The problem page upload control SHALL reject a non-`.tour` selection, an empty f
 
 ### Requirement: Optional solver description accompanies an upload
 
-An upload SHALL accept an optional plain-text description for comments about the solver, up to 500 Unicode code points. Surrounding whitespace SHALL be trimmed, empty text SHALL be stored as absent, over-limit or control-character text SHALL be rejected, and descriptions SHALL render as text rather than HTML.
+An upload SHALL accept an optional plain-text description for comments about the solver, up to 500 Unicode code points. Surrounding whitespace SHALL be trimmed, empty text SHALL be stored as absent, over-limit or control or invisible/bidi text SHALL be rejected, and descriptions SHALL render as text rather than HTML.
 
 #### Scenario: Description is stored and displayed
 
@@ -241,7 +241,7 @@ The system SHALL provide a profile page where a signed-in account can view and c
 #### Scenario: Invalid display name is rejected
 
 - **GIVEN** a signed-in user on the profile page
-- **WHEN** the user submits an empty, over-limit, or single-line-breaking name
+- **WHEN** the user submits an empty, over-limit, single-line-breaking, or invisible/bidi name
 - **THEN** the server rejects it with a clear error and the stored name stays unchanged
 
 ### Requirement: Signed-in users manage all uploads from an uploads page
@@ -304,6 +304,12 @@ The uploader SHALL be able to delete their own upload, which SHALL disappear fro
 - **WHEN** the public list is next requested
 - **THEN** that upload is omitted while the user account and its other uploads remain
 
+#### Scenario: Owner cannot delete a hidden upload
+
+- **GIVEN** an operator has hidden an upload owned by the signed-in user
+- **WHEN** the owner tries to delete it
+- **THEN** the deletion is refused and the hidden row stays for moderator audit
+
 ### Requirement: User uploads stay separate from benchmark publication
 
 User uploads SHALL be stored separately from the published benchmark shards and index. Publishing, republishing, or removing benchmark data SHALL NOT create, modify, or remove user uploads, and uploading or removing a user solution SHALL NOT modify benchmark artifacts.
@@ -322,7 +328,19 @@ User uploads SHALL be stored separately from the published benchmark shards and 
 
 ### Requirement: Validation failures and abuse are handled safely
 
-If authoritative tour validation is unavailable, the upload SHALL fail with a clear service error and SHALL NOT store a partial entry. Uploads and deletions SHALL be rate limited per client IP, and rate-limited requests SHALL fail without storing or changing data.
+If authoritative tour validation is unavailable, the upload SHALL fail with a clear service error and SHALL NOT store a partial entry. Uploads and deletions SHALL be rate limited per client IP and uploads per account, duplicate canonical tours by the same account for the same problem SHALL be rejected, and rate-limited or duplicate requests SHALL fail without storing or changing data.
+
+#### Scenario: Duplicate upload rejected
+
+- **GIVEN** a signed-in user already uploaded a tour for a problem
+- **WHEN** the same user uploads the same canonical tour for the same problem again
+- **THEN** the request is rejected as a duplicate and only one row remains
+
+#### Scenario: Per-user upload rate limit exceeded
+
+- **GIVEN** a signed-in account exceeds its per-user upload limit
+- **WHEN** the account submits another upload
+- **THEN** the request is rejected as rate limited and no solution is stored
 
 #### Scenario: Validation service unavailable
 

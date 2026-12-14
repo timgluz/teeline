@@ -54,6 +54,40 @@ describe('loadProblemBenchmarks', () => {
     expect(fetchIndex).toHaveBeenCalledTimes(1)
   })
 
+  it('evicts a rejected load so later callers can retry', async () => {
+    const fetchShard = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('transient'))
+      .mockResolvedValueOnce(shardResult)
+    const fetchIndex = vi.fn(async () => index)
+    const loaders = { fetchShard, fetchIndex }
+
+    await expect(
+      loadProblemBenchmarks('berlin52', true, loaders),
+    ).rejects.toThrow('transient')
+    await expect(
+      loadProblemBenchmarks('berlin52', true, loaders),
+    ).resolves.toEqual({ result: shardResult, index })
+    expect(fetchShard).toHaveBeenCalledTimes(2)
+  })
+
+  it('evicts a rejected load so later callers can retry', async () => {
+    const fetchShard = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('transient'))
+      .mockResolvedValueOnce(shardResult)
+    const fetchIndex = vi.fn(async () => index)
+    const loaders = { fetchShard, fetchIndex }
+
+    await expect(
+      loadProblemBenchmarks('berlin52', true, loaders),
+    ).rejects.toThrow('transient')
+    await expect(
+      loadProblemBenchmarks('berlin52', true, loaders),
+    ).resolves.toEqual({ result: shardResult, index })
+    expect(fetchShard).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps dev and production keys separate', async () => {
     const fetchShard = vi.fn(async (): Promise<ProblemResult> => shardResult)
     const fetchIndex = vi.fn(async () => index)

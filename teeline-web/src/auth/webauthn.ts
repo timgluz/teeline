@@ -42,13 +42,13 @@ async function withCancellation<T>(
 }
 
 /** First-time registration: create a passkey on this origin → session. */
-export async function registerPasskey(displayName?: string): Promise<User> {
+export async function registerPasskey(): Promise<User> {
   const { options, nonce } = await apiFetch<{
     options: Parameters<typeof startRegistration>[0]['optionsJSON']
     nonce: string
   }>('/api/auth/register/begin', {
     method: 'POST',
-    body: JSON.stringify({ displayName }),
+    body: JSON.stringify({}),
   })
 
   const response = await withCancellation(

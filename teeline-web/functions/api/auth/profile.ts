@@ -2,11 +2,17 @@
 import type { Env } from '../../lib/env'
 import { getUser, updateUserDisplayName } from '../../lib/db'
 import { requireSession } from '../../lib/auth'
-import { badRequest, json, serverError } from '../../lib/http'
+import {
+  badRequest,
+  json,
+  readTextWithLimit,
+  serverError,
+} from '../../lib/http'
 import { rateLimit } from '../../lib/ratelimit'
 import { effectiveDisplayName } from '../../lib/nicknames'
 
 const MAX_DISPLAY_NAME_CODE_POINTS = 64
+const MAX_PROFILE_BODY_BYTES = 4096
 
 function normalizeDisplayName(
   value: unknown,
@@ -18,10 +24,15 @@ function normalizeDisplayName(
   if (!trimmed) {
     return { ok: false, error: 'Display name is required' }
   }
-  if (/[\u0000-\u001F\u007F-\u009F]/.test(trimmed)) {
+  if (
+    /[\u0000-\u001F\u007F-\u009F\u200B-\u200D\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/.test(
+      trimmed,
+    )
+  ) {
     return {
       ok: false,
-      error: 'Display name must be a single line without control characters',
+      error:
+        'Display name must be a single line without control or invisible characters',
     }
   }
   if (Array.from(trimmed).length > MAX_DISPLAY_NAME_CODE_POINTS) {
@@ -39,9 +50,13 @@ export const onRequestPatch: PagesFunction<Env> = async ({ request, env }) => {
   const limited = await rateLimit(request, env, 'profile-update', 30)
   if (limited) return limited
 
+  const rawBody = await readTextWithLimit(request, MAX_PROFILE_BODY_BYTES)
+  if (!rawBody.ok) {
+    return json({ error: 'Request body is too large' }, 413)
+  }
   let parsed: unknown
   try {
-    parsed = await request.json()
+    parsed = JSON.parse(rawBody.text)
   } catch {
     return badRequest('Request body must be valid JSON')
   }

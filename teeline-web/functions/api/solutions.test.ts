@@ -133,7 +133,7 @@ describe('GET /api/solutions', () => {
       id: 's-high',
       problemId: 'berlin52',
       userId: 'u1',
-      tour: JSON.stringify([1, 2, 3]),
+      tour: JSON.stringify([1, 2, 3, 1]),
       tourCost: 20,
       description: 'NN seed',
       createdAt: NOW,
@@ -142,7 +142,7 @@ describe('GET /api/solutions', () => {
       id: 's-low',
       problemId: 'berlin52',
       userId: 'u2',
-      tour: JSON.stringify([1, 2, 3]),
+      tour: JSON.stringify([1, 2, 3, 2]),
       tourCost: 10,
       createdAt: NOW + 1,
     })
@@ -150,7 +150,7 @@ describe('GET /api/solutions', () => {
       id: 's-hidden',
       problemId: 'berlin52',
       userId: 'u1',
-      tour: JSON.stringify([1, 2, 3]),
+      tour: JSON.stringify([1, 2, 3, 3]),
       tourCost: 1,
       createdAt: NOW,
     })
@@ -158,7 +158,7 @@ describe('GET /api/solutions', () => {
       id: 's-banned',
       problemId: 'berlin52',
       userId: 'u3',
-      tour: JSON.stringify([1, 2, 3]),
+      tour: JSON.stringify([1, 2, 3, 4]),
       tourCost: 2,
       createdAt: NOW,
     })
@@ -308,6 +308,23 @@ describe('POST /api/solutions', () => {
     expect(rows[0].description).toBe('NN seed, 52 cities')
   })
 
+  it('rejects a duplicate tour upload from the same user for the same problem', async () => {
+    await seedUser('u1')
+    const cookie = await cookieFor('u1')
+    validationFetch()
+
+    const first = await onRequestPost(ctx(postUpload({}, { Cookie: cookie })))
+    expect(first.status).toBe(201)
+    const second = await onRequestPost(ctx(postUpload({}, { Cookie: cookie })))
+    expect(second.status).toBe(409)
+    expect(((await second.json()) as { error: string }).error).toContain(
+      'already uploaded',
+    )
+    expect(
+      await listPublicUserSolutions(shim as never, 'berlin52'),
+    ).toHaveLength(1)
+  })
+
   it('rejects spam descriptions without storing a row', async () => {
     await seedUser('u1')
     const cookie = await cookieFor('u1')
@@ -375,6 +392,8 @@ describe('POST /api/solutions', () => {
       '😀'.repeat(501),
       'bad\u0000text',
       'bad\u0007bell',
+      'bad\u202Etext',
+      'bad\u200Btext',
     ]) {
       const response = await onRequestPost(
         ctx(postUpload({ description }, { Cookie: cookie }), { AI: ai.AI }),
@@ -435,7 +454,10 @@ describe('POST /api/solutions', () => {
           ctx(
             postUpload(
               {},
-              { Cookie: cookie, 'Content-Length': String(300 * 1024) },
+              {
+                Cookie: cookie,
+                'Content-Length': String(2 * 1024 * 1024 + 1),
+              },
             ),
           ),
         )
@@ -469,6 +491,27 @@ describe('POST /api/solutions', () => {
       ctx(postUpload({}, { Cookie: cookie })),
     )
     expect(unavailable.status).toBe(503)
+    expect(await listPublicUserSolutions(shim as never, 'berlin52')).toEqual([])
+  })
+
+  it('rejects requests after the per-user upload rate limit without storing', async () => {
+    await seedUser('u1')
+    const cookie = await cookieFor('u1')
+    const fetchMock = validationFetch()
+    const now = Date.now()
+    const windowStart = Math.floor(now / 60_000) * 60_000
+    await shim
+      .prepare(
+        'INSERT INTO rate_limits (key, count, window_start) VALUES (?1, ?2, ?3)',
+      )
+      .bind(`solutions-upload-user:u1:${windowStart}`, 20, windowStart)
+      .run()
+
+    const response = await onRequestPost(
+      ctx(postUpload({}, { Cookie: cookie })),
+    )
+    expect(response.status).toBe(429)
+    expect(fetchMock).not.toHaveBeenCalled()
     expect(await listPublicUserSolutions(shim as never, 'berlin52')).toEqual([])
   })
 
@@ -506,6 +549,34 @@ describe('DELETE /api/solutions/:id', () => {
       params: { id },
     } as never
   }
+
+  it('does not allow owners to delete operator-hidden uploads', async () => {
+    await seedUser('u1')
+    await createUserSolution(shim as never, {
+      id: 's-hidden',
+      problemId: 'berlin52',
+      userId: 'u1',
+      tour: '[]',
+      tourCost: 10,
+      createdAt: NOW,
+    })
+    await hideUserSolution(shim as never, 's-hidden', NOW + 1)
+    const response = await onRequestDelete(
+      deleteCtx(
+        req('/api/solutions/s-hidden', {
+          method: 'DELETE',
+          headers: { Cookie: await cookieFor('u1') },
+        }),
+        's-hidden',
+      ),
+    )
+    expect(response.status).toBe(404)
+    const row = await shim
+      .prepare('SELECT hidden_at FROM user_solutions WHERE id = ?1')
+      .bind('s-hidden')
+      .first<{ hidden_at: number | null }>()
+    expect(row?.hidden_at).toBe(NOW + 1)
+  })
 
   it('lets the owner delete and rejects non-owners and unknown ids', async () => {
     await seedUser('u1')

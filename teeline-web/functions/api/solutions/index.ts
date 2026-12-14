@@ -10,16 +10,22 @@ import {
 } from '../../lib/db'
 import { getSessionUser } from '../../lib/session'
 import { requireSession } from '../../lib/auth'
-import { badRequest, json, serverError } from '../../lib/http'
+import {
+  badRequest,
+  json,
+  readTextWithLimit,
+  serverError,
+} from '../../lib/http'
 import { rateLimit } from '../../lib/ratelimit'
 import { validateTour } from '../../lib/tour-validation'
 import { createModerator, type AiRunner } from '../../lib/moderation'
 import { effectiveDisplayName } from '../../lib/nicknames'
 import problems from '../../lib/problems.json'
 
-const MAX_BODY_BYTES = 256 * 1024
+const MAX_BODY_BYTES = 2 * 1024 * 1024
 const MAX_DESCRIPTION_CODE_POINTS = 500
 const UPLOAD_RATE_LIMIT = 10
+const UPLOAD_USER_RATE_LIMIT = 20
 
 interface ProblemMeta {
   id: string
@@ -37,7 +43,14 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 function hasDisallowedControlChars(text: string): boolean {
-  return /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/.test(text)
+  return /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/.test(
+    text,
+  )
+}
+
+function isUniqueConstraintViolation(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err)
+  return message.includes('UNIQUE constraint failed')
 }
 
 function normalizeDescription(
@@ -116,21 +129,21 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     UPLOAD_RATE_LIMIT,
   )
   if (limited) return limited
+  const userLimited = await rateLimit(
+    request,
+    env,
+    'solutions-upload-user',
+    UPLOAD_USER_RATE_LIMIT,
+    60_000,
+    auth.userId,
+  )
+  if (userLimited) return userLimited
 
-  const contentLength = Number(request.headers.get('content-length') ?? 'NaN')
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+  const rawBodyResult = await readTextWithLimit(request, MAX_BODY_BYTES)
+  if (!rawBodyResult.ok) {
     return json({ error: 'Request body is too large' }, 413)
   }
-
-  let rawBody: string
-  try {
-    rawBody = await request.text()
-  } catch {
-    return badRequest('Could not read the request body')
-  }
-  if (new TextEncoder().encode(rawBody).length > MAX_BODY_BYTES) {
-    return json({ error: 'Request body is too large' }, 413)
-  }
+  const rawBody = rawBodyResult.text
 
   let parsedBody: unknown
   try {
@@ -234,6 +247,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       201,
     )
   } catch (err) {
+    if (isUniqueConstraintViolation(err)) {
+      return json(
+        { error: 'You already uploaded this tour for this problem.' },
+        409,
+      )
+    }
     console.error('Failed to save user solution:', err)
     return serverError('Failed to save user solution')
   }

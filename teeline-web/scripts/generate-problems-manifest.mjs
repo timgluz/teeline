@@ -13,6 +13,11 @@ export const DOCS_DIR = join(root, '..', 'docs', 'problems')
 export const MANIFEST_PATH = join(root, 'functions', 'lib', 'problems.json')
 
 const SAFE_ID = /^[A-Za-z0-9_-]+$/
+export const TSPLIB_BASE_URL = 'https://static.tspsolver.com/tsplib'
+
+export function expectedDataUrl(id) {
+  return `${TSPLIB_BASE_URL}/${id}.tsp`
+}
 
 function frontmatter(text, filename) {
   if (!text.startsWith('---\n')) {
@@ -42,9 +47,9 @@ export function parseProblemDoc(text, filename) {
   if (!Number.isInteger(cities) || cities <= 0) {
     throw new Error(`${filename}: invalid cities "${citiesRaw}"`)
   }
-  if (dataUrl !== `https://static.tspsolver.com/tsplib/${id}.tsp`) {
+  if (dataUrl !== expectedDataUrl(id)) {
     throw new Error(
-      `${filename}: unexpected dataUrl "${dataUrl}" (expected the tsplib/{id}.tsp convention)`,
+      `${filename}: unexpected dataUrl "${dataUrl}" (expected ${expectedDataUrl(id)})`,
     )
   }
   return { id, cities }
