@@ -21,6 +21,11 @@ Every explainer route SHALL render an expandable Ask AI panel below the explaine
 - **WHEN** the visitor activates the expanded Ask AI trigger
 - **THEN** the panel collapses, exposes `aria-expanded="false"`, and hides the handoff controls
 
+#### Scenario: Panel is interactive before the explainer hydrates
+
+- **WHEN** the visitor expands the Ask AI panel before the explainer plate has hydrated
+- **THEN** the panel shows the static context with live state marked unavailable, and updates the preview when the explainer later publishes a snapshot
+
 ### Requirement: Handoff context combines static and live explainer data
 
 The handoff context SHALL be built deterministically from explainer registry metadata, algorithm guide metadata, canonical explainer and guide URLs, and the mounted explainer's live snapshot. It SHALL include the current stage, active mode or selection, callout, and displayed statistics using the same computed values the explainer renders, without invented or duplicated hardcoded values.
@@ -145,10 +150,20 @@ After a screenshot is captured, the panel SHALL show a preview with Copy image a
 - **WHEN** the visitor activates Download PNG
 - **THEN** the captured frame downloads as a PNG file named for the algorithm and the preview remains available
 
-#### Scenario: Visitor can discard or recapture
+#### Scenario: Discard clears the preview
 
-- **WHEN** the visitor discards the preview or starts another capture
-- **THEN** the previous preview and any temporary image URL are cleared before the new state is shown
+- **WHEN** the visitor activates Discard
+- **THEN** the preview is removed and its temporary image URL is cleared immediately
+
+#### Scenario: Canceled recapture keeps the previous preview
+
+- **WHEN** the visitor starts another capture and cancels or denies the picker
+- **THEN** the existing preview and its image URL remain unchanged
+
+#### Scenario: Successful recapture replaces the previous preview
+
+- **WHEN** the visitor starts another capture and a new frame is captured
+- **THEN** the previous preview and image URL are cleared and replaced by the new frame
 
 ### Requirement: Handoff is private, accessible, and responsive
 

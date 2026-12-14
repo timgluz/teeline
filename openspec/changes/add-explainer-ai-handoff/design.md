@@ -31,7 +31,7 @@ External provider behaviour is not a stable contract. Claude and ChatGPT accept 
 
 ### 1. Separate handoff island under the plate
 
-The route renders a shared `ExplainerAiHandoff` Preact island after `ExplainerPlate` with `client:visible`. The panel is collapsed by default and uses a real button with `aria-expanded` and `aria-controls` pointing at the panel region. Expanded, it shows:
+The route renders a shared `ExplainerAiHandoff` Preact island after `ExplainerPlate` with `client:load`. Hydrating the panel on page load keeps it interactive as soon as the visitor scrolls to it, while the explainer plate itself keeps `client:visible`. If the visitor opens the panel before the plate has intersected and hydrated, the panel shows static context with live state unavailable until the explainer publishes after hydration. The panel is collapsed by default and uses a real button with `aria-expanded` and `aria-controls` pointing at the panel region. Expanded, it shows:
 
 - a short explanation of what will be shared;
 - a selectable `<pre>` preview of the exact full context that Copy context writes;
@@ -42,7 +42,7 @@ The route renders a shared `ExplainerAiHandoff` Preact island after `ExplainerPl
 
 Keeping the panel outside the paper plate preserves the plate's teaching surface and avoids duplicating panel markup across 24 components. An alternative was to embed the panel inside each explainer component, which would couple every simulation file to provider and clipboard code, or to wrap every explainer in a new client shell, which conflicts with Astro's requirement for literal top-level imports of hydrated components.
 
-The panel uses existing Night atlas tokens and shared button classes. It does not use provider logos or icon libraries; text labels and an accessible external-link indicator carry the meaning. The preview uses mono typography with a scrollable bounded height, and the panel stacks to one column on narrow viewports without horizontal overflow.
+The panel uses existing Night atlas tokens and shared button classes. It does not use provider logos or icon libraries; text labels and a decorative inline SVG external-link indicator with `aria-hidden="true"` carry the meaning, following `docs/web-design.md` section 6. Hand-written panel and prompt copy uses no em-dashes. The preview uses mono typography with a scrollable bounded height, and the panel stacks to one column on narrow viewports without horizontal overflow.
 
 ### 2. DOM event bridge for live context across islands
 
@@ -51,9 +51,9 @@ Astro hydrates the explainer island and the handoff island independently, so a m
 - `teeline:explainer-context-request`: the handoff panel dispatches this after subscribing on mount.
 - `teeline:explainer-context`: the explainer publishes its current snapshot on mount, on visible state changes, and in response to a request.
 
-The request/response pair removes hydration-order races: if the explainer hydrated first, it answers the panel's request; if the panel hydrated first, it receives the explainer's initial publish. The hook cleans up its request listener on unmount. The helper validates the snapshot shape defensively and ignores malformed events. Only one explainer is mounted per route, so no source IDs are needed in the event name, though the payload includes the explainer id for a sanity check.
+The request/response pair removes hydration-order races: if the explainer hydrated first, it answers the panel's request; if the panel hydrated first, it receives the explainer's initial publish. Because the panel uses `client:load` while the explainer stays `client:visible`, a panel opened before the plate intersects keeps its static context and unavailable live label until the explainer hydrates and publishes. The hook cleans up its request listener on unmount. The helper validates the snapshot shape defensively and ignores malformed events. Only one explainer is mounted per route, so no source IDs are needed in the event name, though the payload includes the explainer id for a sanity check.
 
-Every explainer calls `useExplainerContext(snapshot)` at its component root. The hook publishes only when the serialized snapshot changes, which avoids spurious events during unrelated renders while still updating on stepping, playback, reset, mode changes, and selection changes. The snapshot shape is:
+Every explainer calls `useExplainerContext(snapshot)` at its component root. The snapshot must be derived from rendered Preact state or memos, never from untracked refs, and must name active tabs or modes (for example LK's `LK Chain` versus `Double-Bridge ILS`) in `stage` or `settings` so the handoff matches the visible lesson. The hook publishes only when the serialized snapshot changes, which avoids spurious events during unrelated renders while still updating on stepping, playback, reset, mode changes, and selection changes. The snapshot shape is:
 
 ```ts
 interface ContextFact {
@@ -76,7 +76,7 @@ An alternative was a React/Preact context provider around both islands. It is no
 
 ### 3. Deterministic context builder with static metadata as props
 
-The Astro route resolves the static metadata from existing sources and passes plain strings into the panel: algorithm id, display name, explainer description, guide description, type badge, solver family, complexity, canonical explainer URL, and canonical guide URL. No separate per-algorithm handoff copy is added. `SOLVER_GROUPS` supplies the family label and `SOLVER_META` the complexity; the docs collection supplies the guide metadata.
+The Astro route resolves the static metadata from existing sources and passes plain strings into the panel: algorithm id, display name, explainer description, guide description, type badge, solver family, complexity, canonical explainer URL, and canonical guide URL. No separate per-algorithm handoff copy is added. Resolve the guide entry with `getCollection('docs')` by matching `entry.data.id === id`, not `entry.id`, because the glob loader keys entries by markdown filename (for example `bellman-held-karp.md` for `bhk`). Use `entry.data.name` as the display name, `entry.data.description` as the guide description, and `entry.data.typeBadge` as the type badge. Use `EXPLAINER_META[id].description` as the explainer description, derive both canonical URLs from the route id, find the family label from `SOLVER_GROUPS`, and read complexity from `SOLVER_META[id].complexity`. The brief emits algorithm, description, type, family, and complexity; when `typeBadge` and the family label are identical strings, emit one `Type / family` line instead of duplicating it.
 
 A pure module `buildExplainerHandoff(staticContext, snapshot)` returns:
 
@@ -86,7 +86,7 @@ A pure module `buildExplainerHandoff(staticContext, snapshot)` returns:
 
 The full brief contains a title, canonical explainer and guide URLs, algorithm description and metadata, the live snapshot when present, and a short instruction telling the model to help the visitor understand this explainer and answer follow-up questions about the current example. If a screenshot is being used, the instruction notes that any attached screenshot shows the current view and that the snapshot is not live.
 
-The compact prompt is bounded to 1,500 characters before URL encoding, with a guard that the generated provider URL stays under 4,000 characters. Truncation is deterministic: mandatory lines (algorithm name, canonical URLs, instruction, current stage) are kept first, then callout, settings, and statistics are added in a fixed order until the budget is reached, with a short truncation note when anything is omitted. The full context is not truncated and remains available through Copy context, so no information is lost from the panel.
+When `snapshot` is `null`, both the full and compact contexts include `Current explainer state: unavailable` instead of inventing state. The compact prompt is bounded to 1,500 characters before URL encoding, with a guard that the generated provider URL stays under 4,000 characters after encoding. Truncation is deterministic: mandatory lines (algorithm name, canonical URLs, instruction, current stage) are kept first, then callout, settings, and statistics are added in a fixed order until the budget is reached, with a short truncation note when anything is omitted. The encoded-URL guard trims the raw prompt by Unicode code points with `Array.from` and re-encodes after each trim, never slicing the encoded string, so multi-byte symbols such as `≤`, `→`, `−`, `Δ`, `α`, `β`, `ε`, and `×` stay intact. The full context is not truncated and remains available through Copy context, so no information is lost from the panel.
 
 Building the context in one pure module makes it testable in the default Node Vitest environment and prevents provider components from assembling slightly different summaries.
 
@@ -103,7 +103,7 @@ A single `PROVIDERS` configuration array defines each provider's key, label, new
 
 Prefill providers render as real anchors with `target="_blank"` and `rel="noopener noreferrer"`. Their accessible name includes the provider, the algorithm name, and that the link opens a new tab. ChatGPT may send its prefilled prompt when the new chat loads; the panel's surrounding copy says it opens the provider with the context filled in, and the preview remains available for review before activating any provider.
 
-Gemini is a button that starts a best-effort clipboard write of the full context and opens the Gemini new-chat anchor in a new tab on the same click, without awaiting the clipboard promise. If the write succeeds, the status region says the context was copied and to paste it into Gemini. If it fails, the provider still opens and the panel keeps the selectable preview and manual-copy message. This avoids popup blockers while handling Gemini's lack of URL prefill.
+Gemini is a real `<a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">` whose `onClick` handler calls `navigator.clipboard.writeText(fullContext)` synchronously on activation without calling `preventDefault()` and without awaiting the clipboard promise; the native new-tab navigation proceeds normally. If the write succeeds, the status region says the context was copied and to paste it into Gemini. If it fails, the provider still opens and the panel keeps the selectable preview and manual-copy message. This keeps native link semantics and focus behavior while handling Gemini's lack of URL prefill.
 
 All provider URLs are built by pure functions in the handoff module and unit tested for encoding, length, and safety attributes. Provider endpoints are verified manually during implementation, and the configuration exists so a future provider change does not require touching the panel or context builder. The design intentionally does not fetch provider URLs at runtime, because that would violate the no-network guarantee.
 
@@ -134,8 +134,10 @@ The helper module separates pure sizing and filename functions from DOM/media ac
 - No fetch or beacon is triggered by opening the panel, copying text, or capturing/copying/downloading an image. Only an explicit provider action navigates to a third party.
 - Screenshot data stays in memory and object URLs are revoked; no upload endpoint is added.
 - All actions are buttons or anchors with visible focus states and logical DOM order. Status updates use `role="status"`/`aria-live="polite"`. The panel does not trap focus or move focus on status updates.
+- Panel text and controls meet WCAG AA contrast on the Night atlas dark shell, at least 4.5:1 for normal text. Any external-link indicator is a decorative inline SVG with `aria-hidden="true"` so assistive technology relies on the accessible name.
 - No non-essential animation is added, so reduced motion needs no special timeout path; any status fade is disabled or absent under reduced motion.
-- The panel is checked at desktop, 390 px, and 320 px widths, with no horizontal page scroll and mobile targets at least 44 by 44 CSS pixels.
+- The panel is checked at desktop, 390 px, and 320 px widths, with no horizontal page scroll and every panel button, including Copy context, provider actions, Copy image, Download PNG, and Discard, at least 44 by 44 CSS pixels on mobile.
+- Hand-written panel and prompt copy uses no em-dashes.
 - Static context and live snapshot values are text nodes rendered by Preact, never injected HTML.
 - Per-explainer context integration is checked by a route smoke test over all `EXPLAINER_IDS` plus representative interaction tests that compare changed context values against visible controls and statistics. Unit tests cover deterministic prompt generation, truncation order, provider URL builders, sizing, and filename helpers.
 
