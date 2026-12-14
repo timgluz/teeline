@@ -1,4 +1,4 @@
-// Metadata registry for the 24 interactive explainer pages. Only metadata
+// Metadata registry for the 25 interactive explainer pages. Only metadata
 // lives here, the components themselves must be statically imported
 // directly in [id]/explainer/index.astro, because Astro's client:* hydration
 // directives require the compiler to see a literal top-level `import`
@@ -156,6 +156,12 @@ export const EXPLAINER_META: Record<string, ExplainerMeta> = {
     description:
       'Interactive walkthrough of POPMUSIC: watch a cyclic tour cut into fixed-endpoint windows, re-optimized exactly by a Held–Karp path DP, and see why a second, half-shifted scan is needed to repair seam crossings.',
     backLabel: 'POPMUSIC',
+  },
+  gls: {
+    title: 'Guided Local Search: Interactive Explainer | Teeline',
+    description:
+      'Interactive walkthrough of Guided Local Search: watch an edge-keyed penalty field raise the augmented cost h so deterministic 2-opt accepts a worse true-cost move, while the best tour is tracked separately and returned after an unpenalized polish.',
+    backLabel: 'GLS',
   },
 }
 

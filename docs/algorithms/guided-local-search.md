@@ -4,6 +4,7 @@ name: "Guided Local Search"
 version: "1.0.0"
 typeBadge: "Heuristic / penalty-guided metaheuristic"
 description: "Penalizes frequently used tour edges to escape 2-opt local optima, then returns the best tour seen under the true cost. Deterministic."
+hasExplainer: true
 ---
 # Guided Local Search
 

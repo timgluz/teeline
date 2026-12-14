@@ -181,7 +181,7 @@ One animated thing per page, and only when it communicates solver state.
 
 ## 8. Explainer field plates
 
-The 24 Preact explainers keep their light working surface, but it is framed as a paper field
+The 25 Preact explainers keep their light working surface, but it is framed as a paper field
 plate inside the Night atlas shell. This is a deliberate inset, not a second theme.
 
 - `ExplainerPlate` provides the paper background, caption and plate number.
