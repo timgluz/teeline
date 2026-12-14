@@ -20,10 +20,10 @@ test.describe('algorithms index & topbar nav', () => {
     page,
   }) => {
     await page.goto('/algorithms/')
-    // one interactive explainer link per explainer (24 at the time of writing)
+    // one interactive explainer link per explainer (25 at the time of writing)
     await expect(
       page.getByRole('link', { name: /Open interactive explainer for/ }),
-    ).toHaveCount(24)
+    ).toHaveCount(25)
     // a known solver doc link is present
     await expect(
       page.getByRole('link', { name: 'Christofides', exact: true }),
