@@ -1188,7 +1188,7 @@ export default function GlsExplainer() {
             frame={frame}
             preview={frame.kind === 'move' ? null : displayedRow}
           />
-          {frame.kind === 'move' && (
+          {frame.stage === 4 && frame.kind === 'move' && frame.strip && (
             <S0PreviewMap row={displayedRow} penalty={frame.penalty} />
           )}
           <BestInset frame={frame} />

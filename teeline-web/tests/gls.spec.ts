@@ -267,6 +267,16 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-callout')).toContainText('charges it back')
   })
 
+  test('Stage 5 move frames show the arithmetic line without a candidate preview', async ({
+    page,
+  }) => {
+    await gotoStage(page, 'Cascade and Best Tracking')
+    await page.locator('.gls-step').click() // Epoch 2 move 1
+    await expect(page.locator('.gls-arith')).toBeVisible()
+    await expect(page.locator('.gls-s0-preview')).toHaveCount(0)
+    await expect(page.locator('.gls-strip-row')).toHaveCount(0)
+  })
+
   test('empty and alternate branches: no-move at 0.10 draws no replacement edges', async ({
     page,
   }) => {
