@@ -119,4 +119,4 @@ teeline pipeline --steps=nn,2opt,or_opt -i ./data/tsplib/berlin52.tsp
 
 - Or, I. (1976) — *Traveling Salesman-Type Combinatorial Problems and Their Relation to the Logistics of Regional Blood Banking*, Ph.D. dissertation, Northwestern University, Evanston, IL (Or-opt originally proposed here)
 - Golden, B. L. & Stewart, W. R. (1985) — "Empirical Analysis of Heuristics", in E. L. Lawler, J. K. Lenstra, A. H. G. Rinnooy Kan & D. B. Shmoys (Eds.), *The Traveling Salesman Problem: A Guided Tour of Combinatorial Optimization*, John Wiley & Sons, pp. 207–249 (popularized Or-opt)
-- Applegate, D. et al. (2006) — *The Traveling Salesman Problem*, Princeton University Press
+- Applegate, D. L., Bixby, R. E., Chvátal, V. & Cook, W. J. (2006) — *The Traveling Salesman Problem: A Computational Study*, Princeton University Press. <https://doi.org/10.1515/9781400841103>
