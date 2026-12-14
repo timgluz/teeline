@@ -60,7 +60,11 @@ export const SOLVER_META: Record<string, SolverMeta> = {
   },
   '2opt': { id: '2opt', name: '2-opt', complexity: 'O(n²) / pass' },
   '3opt': { id: '3opt', name: '3-opt', complexity: 'O(n³) / pass' },
-  or_opt: { id: 'or_opt', name: 'Or-opt', complexity: 'O(n²) / pass' },
+  or_opt: {
+    id: 'or_opt',
+    name: 'Or-opt',
+    complexity: 'O(n²) / pass full scan; O(n·k log k) / pass candidate list',
+  },
   stochastic_hill: {
     id: 'stochastic_hill',
     name: 'Stochastic Hill Climbing',
