@@ -498,6 +498,8 @@ export interface Frame {
   minDeltaH: number | null
   polishMoves: number | null
   polishMinDeltaG: number | null
+  /** Optional teaching note (e.g. the Epoch 2 undo comparison). */
+  note: string | null
 }
 
 /** The four cheapest swaps on `s0`, the candidate strip from Decision 3. */
@@ -542,6 +544,21 @@ export function fmtDelta1(value: number): string {
   return fmtSigned(value, 1)
 }
 
+/**
+ * `Delta h` for a move, with enough precision that a nonzero accepted move never
+ * displays as `0.0`. A move whose `Delta h` rounds to `0.0` at one decimal but is
+ * strictly negative (or positive) shows three decimals instead, so an accepted
+ * worse move reads as a genuine negative rather than a tie. Genuine zero final
+ * changes still render `0.0`.
+ */
+export function fmtDeltaH(value: number): string {
+  const one = fmtDelta1(value)
+  if (one !== '0.0') return one
+  const three = fmtSigned(value, 3)
+  if (three === '0.000') return '0.0'
+  return three
+}
+
 /** `lambda` to two decimals. */
 export function fmtLambda(value: number): string {
   return value.toFixed(2)
@@ -559,7 +576,7 @@ export function moveArithmetic(
   deltaP: number,
   deltaH: number,
 ): string {
-  return `${fmtDelta1(deltaG)} + ${fmtLambda(lambda)} * (${deltaP}) = ${fmtDelta1(deltaH)}`
+  return `${fmtDelta1(deltaG)} + ${fmtLambda(lambda)} * (${deltaP}) = ${fmtDeltaH(deltaH)}`
 }
 
 // ── Frame construction ────────────────────────────────────────────────────────
@@ -591,6 +608,7 @@ interface FrameOpts {
   minDeltaH?: number | null
   polishMoves?: number | null
   polishMinDeltaG?: number | null
+  note?: string | null
   /** Number of completed epochs the chart shows; defaults to the frame's epoch. */
   chartUpTo?: number
 }
@@ -623,6 +641,7 @@ function buildFrame(opts: FrameOpts, chart: ChartPoint[]): Frame {
     minDeltaH: opts.minDeltaH ?? null,
     polishMoves: opts.polishMoves ?? null,
     polishMinDeltaG: opts.polishMinDeltaG ?? null,
+    note: opts.note ?? null,
   }
 }
 
@@ -644,6 +663,27 @@ function minDeltaH(
     if (dh < best) best = dh
   }
   return best
+}
+
+function pairText(p: CityPair): string {
+  return `(${p[0]},${p[1]})`
+}
+
+/**
+ * The Epoch 2 undo comparison: the reverse of Epoch 1's escape, evaluated under
+ * Epoch 2's penalty map, loses to Epoch 2's actual first move because removing
+ * `(0,2)` refunds `lambda` while re-adding `(0,9)` charges it back.
+ */
+function epoch2UndoNote(e1: EpochRecord, e2: EpochRecord): string {
+  const escape = e1.moves[0]
+  if (!escape) return ''
+  const undo = { removed: escape.added, added: escape.removed }
+  const undoDeltaP = moveDeltaP(undo, e2.penalty)
+  const undoDeltaH = -escape.deltaG + e2.lambda * undoDeltaP
+  const winner = e2.moves[0]
+  const base = `Undoing Epoch 1 (re-adding ${pairText(escape.removed[0])} and ${pairText(escape.removed[1])}) scores only ${fmtDelta1(undoDeltaH)}: removing the penalized ${pairText(escape.added[0])} refunds lambda, but re-adding the penalized ${pairText(escape.removed[0])} charges it back (Delta p = 0).`
+  if (!winner) return base
+  return `${base} The chosen move scores ${fmtDelta1(winner.deltaH)} and wins.`
 }
 
 export function buildFrames(alpha: number): {
@@ -730,7 +770,9 @@ export function buildFrames(alpha: number): {
     ),
   )
 
-  // Stage 4: Epoch 1's moves (or a no-move frame) then a close frame.
+  // Stage 4: Epoch 1's moves (or a no-move frame) then a close frame. The best
+  // before Epoch 1 is s0, so the in-progress frames show s0 as best; only the
+  // close frame applies Epoch 1's best update.
   const e1PrevBest = trace.s0G
   if (e1.moves.length > 0) {
     for (let k = 0; k < e1.moves.length; k++) {
@@ -743,8 +785,8 @@ export function buildFrames(alpha: number): {
             tour: e1.afterMoves[k],
             penalty: e1.penalty,
             lambda: e1.lambda,
-            bestTour: e1.bestTour,
-            bestG: e1.bestG,
+            bestTour: S0,
+            bestG: trace.s0G,
             move: e1.moves[k],
             strip: stripRows(e1.penalty, e1.lambda),
             chartUpTo: 0,
@@ -763,8 +805,8 @@ export function buildFrames(alpha: number): {
           tour: e1.startTour,
           penalty: e1.penalty,
           lambda: e1.lambda,
-          bestTour: e1.bestTour,
-          bestG: e1.bestG,
+          bestTour: S0,
+          bestG: trace.s0G,
           strip: stripRows(e1.penalty, e1.lambda),
           minDeltaH: minDeltaH(S0, e1.penalty, e1.lambda),
           chartUpTo: 0,
@@ -794,10 +836,14 @@ export function buildFrames(alpha: number): {
     ),
   )
 
-  // Stage 5: epochs 2 to 6, one penalty frame, one move frame per move, one close frame.
+  // Stage 5: epochs 2 to 6, one penalty frame, one move frame per move, one close
+  // frame. The in-progress penalty and move frames carry the previous epoch's
+  // best (the update has not happened yet); only the close frame applies it.
   for (let idx = 1; idx < trace.epochs.length; idx++) {
     const e = trace.epochs[idx]
-    const prevBest = trace.epochs[idx - 1].bestG
+    const prev = trace.epochs[idx - 1]
+    const prevBestG = prev.bestG
+    const prevBestTour = prev.bestTour
     frames.push(
       buildFrame(
         {
@@ -807,8 +853,8 @@ export function buildFrames(alpha: number): {
           tour: e.startTour,
           penalty: e.penalty,
           lambda: e.lambda,
-          bestTour: e.bestTour,
-          bestG: e.bestG,
+          bestTour: prevBestTour,
+          bestG: prevBestG,
           utilities: e.utilities,
           winner: e.penalizedEdges,
           chartUpTo: e.epoch - 1,
@@ -826,9 +872,11 @@ export function buildFrames(alpha: number): {
             tour: e.afterMoves[k],
             penalty: e.penalty,
             lambda: e.lambda,
-            bestTour: e.bestTour,
-            bestG: e.bestG,
+            bestTour: prevBestTour,
+            bestG: prevBestG,
             move: e.moves[k],
+            note:
+              idx === 1 && k === 0 ? epoch2UndoNote(trace.epochs[0], e) : null,
             chartUpTo: e.epoch - 1,
           },
           chart,
@@ -849,7 +897,7 @@ export function buildFrames(alpha: number): {
           lambda: e.lambda,
           bestTour: e.bestTour,
           bestG: e.bestG,
-          verdict: bestVerdict(e.g, prevBest),
+          verdict: bestVerdict(e.g, prevBestG),
           chartUpTo: e.epoch,
         },
         chart,
@@ -911,3 +959,31 @@ export function sliderValues(): number[] {
   }
   return out
 }
+
+/**
+ * The exact optimum of the pinned 10 cities, by brute force over every distinct
+ * Hamiltonian tour (city 0 fixed, so 9! orders; reverse duplicates double the work
+ * but not the minimum). The explainer compares the polished cost against this
+ * rather than claiming "exact optimum" unconditionally.
+ */
+export function bruteForceOptimum(distFn: DistFn = dist): number {
+  const rest = S0.slice(1)
+  let best = Infinity
+  const permute = (arr: number[], l: number): void => {
+    if (l === arr.length) {
+      const cost = tourCost([0, ...arr], distFn)
+      if (cost < best) best = cost
+      return
+    }
+    for (let i = l; i < arr.length; i++) {
+      ;[arr[l], arr[i]] = [arr[i], arr[l]]
+      permute(arr, l + 1)
+      ;[arr[l], arr[i]] = [arr[i], arr[l]]
+    }
+  }
+  permute(rest, 0)
+  return best
+}
+
+/** The pinned instance's optimum, computed once at module load. */
+export const OPTIMUM = bruteForceOptimum()

@@ -22,9 +22,12 @@ import {
   stripRows,
   sliderValues,
   fmtDelta1,
+  fmtDeltaH,
   fmtLambda,
   fmtPercent,
   moveArithmetic,
+  bruteForceOptimum,
+  OPTIMUM,
   STRIP_VERDICT_LABEL,
   type DistFn,
   type PenaltyMap,
@@ -64,6 +67,13 @@ describe('pinned fixture (task 1.1)', () => {
       const key = edgeKey(e[0], e[1])
       expect(dist(e[0], e[1]), key).toBeCloseTo(expected[key], 3)
     }
+  })
+
+  it('the brute-force optimum of the 10 cities is 738.1854911001964', () => {
+    expect(bruteForceOptimum()).toBeCloseTo(738.1854911001964, 9)
+    expect(OPTIMUM).toBeCloseTo(738.1854911001964, 9)
+    // The polish at 0.30 reaches this optimum.
+    expect(simulate(0.3).polishedG).toBeCloseTo(738.1854911001964, 6)
   })
 })
 
@@ -391,6 +401,37 @@ describe('buildFrames and the frame rule (task 1.7)', () => {
     }
   })
 
+  it('best only steps down on close frames (frame chronology)', () => {
+    // The future best must not be revealed before the epoch that finds it:
+    // in-progress penalty and move frames carry the previous epoch's best, and
+    // only a close frame applies that epoch's best update.
+    for (const alpha of ALPHAS) {
+      const trace = simulate(alpha)
+      const frames = buildFrames(alpha).frames
+      for (const f of frames) {
+        if (f.epoch === 0) {
+          expect(f.bestG).toBeCloseTo(trace.s0G, 6)
+          expect(f.bestTour).toEqual(S0)
+          continue
+        }
+        const epochIdx = f.epoch - 1 // 0-based index into trace.epochs
+        if (f.kind === 'close') {
+          expect(f.bestG).toBeCloseTo(trace.epochs[epochIdx].bestG, 6)
+          expect(f.bestTour).toEqual(trace.epochs[epochIdx].bestTour)
+        } else if (f.stage <= 4) {
+          // Stages 2/3/4 are Epoch 1 in progress: best is still s0.
+          expect(f.bestG).toBeCloseTo(trace.s0G, 6)
+          expect(f.bestTour).toEqual(S0)
+        } else {
+          // Stage 5 in-progress frames carry the previous epoch's best.
+          const prev = trace.epochs[epochIdx - 1]
+          expect(f.bestG).toBeCloseTo(prev.bestG, 6)
+          expect(f.bestTour).toEqual(prev.bestTour)
+        }
+      }
+    }
+  })
+
   it('Stage 6 polish and summary use the polished tour with lambda = 0 and h = g', () => {
     for (const alpha of ALPHAS) {
       const { frames } = buildFrames(alpha)
@@ -402,6 +443,8 @@ describe('buildFrames and the frame rule (task 1.7)', () => {
         expect(f.lambda).toBe(0)
         expect(f.h).toBeCloseTo(f.g, 6)
         expect(f.totalCount).toBe(totalPenaltyCount(trace.penalty))
+        // The post-run penalty map is retained verbatim, not just its count.
+        expect(f.penalty).toEqual(trace.penalty)
       }
     }
   })
@@ -484,19 +527,20 @@ describe('frame invariants across all 15 slider values (task 1.8)', () => {
     for (const alpha of ALPHAS) {
       const trace = simulate(alpha)
       for (const e of trace.epochs) {
-        for (const m of e.moves) {
-          expect(Math.abs(m.deltaH)).toBeGreaterThanOrEqual(0.01)
-        }
-        // Rejected moves stay at least 0.01 above the threshold; the argmin gap
-        // between two improving moves stays at least 0.01.
+        // Replay the inner loop scan by scan, including the terminating scan and
+        // zero-move epochs.
         let tour = e.startTour.slice()
-        for (const chosen of e.moves) {
+        const seen = new Set<string>()
+        for (let step = 0; step <= e.moves.length; step++) {
           const all = enumerateMoves(tour, e.penalty).map((m) => ({
+            m,
             dh: m.deltaG + e.lambda * m.deltaP,
           }))
+          // Every rejected move stays at least 0.01 above the threshold.
           for (const { dh } of all) {
             if (dh >= -1e-9) expect(dh).toBeGreaterThanOrEqual(0.01)
           }
+          // The argmin gap between two improving moves stays at least 0.01.
           const improving = all
             .filter((x) => x.dh < -1e-9)
             .sort((a, b) => a.dh - b.dh)
@@ -505,7 +549,14 @@ describe('frame invariants across all 15 slider values (task 1.8)', () => {
               0.01,
             )
           }
-          tour = applyMove(tour, chosen)
+          if (step < e.moves.length) {
+            const chosen = e.moves[step]
+            expect(Math.abs(chosen.deltaH)).toBeGreaterThanOrEqual(0.01)
+            const key = `${chosen.i}-${chosen.j}`
+            expect(seen.has(key)).toBe(false)
+            seen.add(key)
+            tour = applyMove(tour, chosen)
+          }
         }
       }
     }
@@ -523,6 +574,7 @@ describe('frame invariants across all 15 slider values (task 1.8)', () => {
         expect(f.g).toBeCloseTo(trace.polishedG, 6)
         expect(f.h).toBeCloseTo(f.g, 6)
         expect(f.totalCount).toBe(totalPenaltyCount(trace.penalty))
+        expect(f.penalty).toEqual(trace.penalty)
       }
     }
   })
@@ -535,19 +587,22 @@ describe('display arithmetic helper (task 1.9)', () => {
   function round2(x: number): number {
     return Number(fmtLambda(x))
   }
+  function roundH(x: number): number {
+    return Number(fmtDeltaH(x))
+  }
 
   it('shown operands re-add to the shown Delta h within 0.1 for every move and strip row', () => {
     for (const alpha of ALPHAS) {
       const { frames } = buildFrames(alpha)
       for (const f of frames) {
         if (f.move) {
-          const shown = round1(f.move.deltaH)
+          const shown = roundH(f.move.deltaH)
           const reAdd = round1(f.move.deltaG) + round2(f.lambda) * f.move.deltaP
           expect(Math.abs(reAdd - shown)).toBeLessThanOrEqual(0.1)
         }
         if (f.strip) {
           for (const row of f.strip) {
-            const shown = round1(row.deltaH)
+            const shown = roundH(row.deltaH)
             const reAdd = round1(row.deltaG) + round2(f.lambda) * row.deltaP
             expect(Math.abs(reAdd - shown)).toBeLessThanOrEqual(0.1)
           }
@@ -570,6 +625,30 @@ describe('display arithmetic helper (task 1.9)', () => {
     expect(moveArithmetic(20.845, 24.4319, -1, -3.587)).toBe(
       '+20.8 + 24.43 * (-1) = -3.6',
     )
+  })
+
+  it('fmtDeltaH preserves the sign of a nonzero move that would vanish at one decimal', () => {
+    expect(fmtDeltaH(-0.0228937)).toBe('-0.023')
+    expect(fmtDeltaH(-3.587)).toBe('-3.6')
+    expect(fmtDeltaH(0)).toBe('0.0')
+    // Genuine zero stays 0.0, not -0.0.
+    expect(fmtDeltaH(-0.000001)).toBe('0.0')
+    // At alpha=0.25 the reachable Epoch 3 escape has a negative Delta h that
+    // must read negative, not 0.0.
+    const trace = simulate(0.25)
+    const escape = trace.epochs[2].moves.find(
+      (m) => m.deltaP === -1 && Math.abs(m.deltaH) < 0.1,
+    )!
+    expect(escape.deltaH).toBeLessThan(0)
+    expect(fmtDeltaH(escape.deltaH)).toMatch(/^-0\.\d{3}$/)
+    expect(
+      moveArithmetic(
+        escape.deltaG,
+        trace.epochs[2].lambda,
+        escape.deltaP,
+        escape.deltaH,
+      ),
+    ).toContain('= -0.')
   })
 
   it('gls-algo.ts imports neither teeline-wasm nor a solver binding', () => {

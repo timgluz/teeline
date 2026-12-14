@@ -1,5 +1,4 @@
 // teeline-web/src/explainers/gls.tsx
-import { Fragment } from 'preact'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks'
 import {
   CITIES,
@@ -17,13 +16,17 @@ import {
   penaltyOf,
   computeUtilities,
   buildFrames,
+  fmtSigned,
   fmtDelta1,
+  fmtDeltaH,
   fmtPercent,
   moveArithmetic,
+  OPTIMUM,
   STRIP_VERDICT_LABEL,
   type CityPair,
   type Frame,
   type StripRow,
+  type UtilityRow,
 } from './gls-algo'
 
 const STAGES = [
@@ -38,6 +41,12 @@ const STAGES = [
 const STAGE_NAMES = Object.fromEntries(
   STAGES.map((s) => [s.id, s.name]),
 ) as Record<number, string>
+
+const VERDICT_SUMMARY: Record<string, string> = {
+  improved: 'New best.',
+  equal: 'Equals best.',
+  'not-below': 'Best unchanged.',
+}
 
 const VIEW_W = 300
 const VIEW_H = 260
@@ -57,18 +66,7 @@ function fmtAlpha(x: number): string {
 /** The refund column value: 0 when a swap touches no penalized edge. */
 function fmtRefund(lambda: number, deltaP: number): string {
   if (deltaP === 0) return '0'
-  return fmtSigned2(lambda * deltaP)
-}
-
-function fmtSigned2(x: number): string {
-  let rounded = Number(x.toFixed(2))
-  if (Object.is(rounded, -0)) rounded = 0
-  const sign = rounded > 0 ? '+' : ''
-  return `${sign}${rounded.toFixed(2)}`
-}
-
-function pairLabel(pair: CityPair): string {
-  return `(${pair[0]},${pair[1]})`
+  return fmtSigned(lambda * deltaP, 2)
 }
 
 function edgeLabel(e: CityPair): string {
@@ -120,14 +118,12 @@ function TourMap({ frame, preview }: TourMapProps) {
   const previewRemovedKeys = new Set(
     previewRemoved.map((e) => edgeKey(e[0], e[1])),
   )
+  const previewAddedKeys = new Set(previewAdded.map((e) => edgeKey(e[0], e[1])))
 
   // Remove preview edges from the normal tour draw so the overlay reads clearly.
   const tourDraw = tourEdges(frame.tour).filter((e) => {
     const k = edgeKey(e[0], e[1])
-    return (
-      !previewRemovedKeys.has(k) &&
-      !new Set(previewAdded.map((x) => edgeKey(x[0], x[1]))).has(k)
-    )
+    return !previewRemovedKeys.has(k) && !previewAddedKeys.has(k)
   })
 
   const showLengths = frame.kind === 'baseline'
@@ -400,11 +396,19 @@ function HGauge({ frame }: { frame: Frame }) {
 
 // ── Chart ─────────────────────────────────────────────────────────────────────
 
-function Chart({ frame, full }: { frame: Frame; full: Frame }) {
-  const W = 340
+function Chart({
+  frame,
+  full,
+  payoff,
+}: {
+  frame: Frame
+  full: Frame
+  payoff: { polishedG: number; deltaG: number; pct: number }
+}) {
+  const W = 360
   const H = 150
   const padL = 26
-  const padR = 46
+  const padR = 128
   const padT = 10
   const padB = 18
 
@@ -423,6 +427,13 @@ function Chart({ frame, full }: { frame: Frame; full: Frame }) {
     frame.chart.map((p) => `${x(p.epoch)},${y(p[key])}`).join(' ')
 
   const last = frame.chart[frame.chart.length - 1]
+  const isSummary = frame.kind === 'summary'
+  const bestValue = isSummary ? payoff.polishedG : last.best
+  const bestLabel = isSummary
+    ? `best ${fmt1(bestValue)} (${fmtDelta1(payoff.deltaG)}, ${fmtPercent(payoff.pct)})`
+    : `best ${fmt1(bestValue)}`
+
+  const labelX = x(last.epoch) + 4
 
   return (
     <svg
@@ -469,29 +480,29 @@ function Chart({ frame, full }: { frame: Frame; full: Frame }) {
           />
         </g>
       ))}
-      {/* Direct end labels with values. */}
+      {/* Direct end labels with values, anchored to the reserved right margin. */}
       {last && (
         <g className="gls-chart-labels">
           <text
-            x={x(last.epoch) + 6}
+            x={labelX}
             y={y(last.g) - 4}
             className="gls-chart-label gls-chart-g-label"
           >
             g {fmt1(last.g)}
           </text>
           <text
-            x={x(last.epoch) + 6}
+            x={labelX}
             y={y(last.h) + 10}
             className="gls-chart-label gls-chart-h-label"
           >
             h {fmt1(last.h)}
           </text>
           <text
-            x={x(last.epoch) + 6}
+            x={labelX}
             y={y(last.best) + 12}
             className="gls-chart-label gls-chart-best-label"
           >
-            best {fmt1(last.best)}
+            {bestLabel}
           </text>
         </g>
       )}
@@ -553,7 +564,7 @@ function SwapStrip({
             type="button"
             className={`gls-strip-row${inspectedKey === key ? ' gls-strip-row-active' : ''}`}
             aria-pressed={inspectedKey === key}
-            aria-label={`Swap ${pairLabel(row.removed[0])},${pairLabel(row.removed[1])} to ${pairLabel(row.added[0])},${pairLabel(row.added[1])}: Delta g ${fmtDelta1(row.deltaG)}, Delta h ${fmtDelta1(row.deltaH)}, ${STRIP_VERDICT_LABEL[row.verdict]}`}
+            aria-label={`Swap ${edgeLabel(row.removed[0])},${edgeLabel(row.removed[1])} to ${edgeLabel(row.added[0])},${edgeLabel(row.added[1])}: Delta g ${fmtDelta1(row.deltaG)}, Delta h ${fmtDeltaH(row.deltaH)}, ${STRIP_VERDICT_LABEL[row.verdict]}`}
             onMouseEnter={() => onHover(row)}
             onMouseLeave={() => onHover(null)}
             onFocus={() => onHover(row)}
@@ -561,15 +572,22 @@ function SwapStrip({
             onClick={() => onInspect(row)}
           >
             <span className="gls-mono gls-strip-swap">
-              {pairLabel(row.removed[0])},{pairLabel(row.removed[1])} →{' '}
-              {pairLabel(row.added[0])},{pairLabel(row.added[1])}
+              {edgeLabel(row.removed[0])},{edgeLabel(row.removed[1])} →{' '}
+              {edgeLabel(row.added[0])},{edgeLabel(row.added[1])}
             </span>
-            <span className="gls-mono">{fmtDelta1(row.deltaG)}</span>
-            <span className="gls-mono">
+            <span className="gls-mono gls-strip-metric">
+              <span className="gls-strip-cell-label">Delta g</span>
+              {fmtDelta1(row.deltaG)}
+            </span>
+            <span className="gls-mono gls-strip-metric">
+              <span className="gls-strip-cell-label">lambda * Delta p</span>
               {fmtRefund(frame.lambda, row.deltaP)}
             </span>
-            <span className={`gls-mono${row.deltaH < 0 ? ' gls-neg' : ''}`}>
-              {fmtDelta1(row.deltaH)}
+            <span
+              className={`gls-mono gls-strip-metric${row.deltaH < 0 ? ' gls-neg' : ''}`}
+            >
+              <span className="gls-strip-cell-label">Delta h</span>
+              {fmtDeltaH(row.deltaH)}
             </span>
             <span className={`gls-verdict gls-verdict-${row.verdict}`}>
               {STRIP_VERDICT_LABEL[row.verdict]}
@@ -602,20 +620,26 @@ function UtilityTable({ frame }: { frame: Frame }) {
     return (
       <div className="gls-utility">
         <div className="gls-utility-title">Post-run utilities (p retained)</div>
-        <div className="gls-utility-grid">
-          <span>edge</span>
-          <span>c</span>
-          <span>c / (1 + p)</span>
-          {onTour.map((u) => (
-            <Fragment key={`u-${edgeKey(u.edge[0], u.edge[1])}`}>
-              <span className="gls-mono">{edgeLabel(u.edge)}</span>
-              <span className="gls-mono">{fmt1(u.length)}</span>
-              <span className="gls-mono">
-                {fmt1(u.length / (1 + u.penalty))}
-              </span>
-            </Fragment>
-          ))}
-        </div>
+        <table className="gls-utility-table">
+          <thead>
+            <tr>
+              <th scope="col">Edge</th>
+              <th scope="col">Cost</th>
+              <th scope="col">p</th>
+              <th scope="col">Utility</th>
+            </tr>
+          </thead>
+          <tbody>
+            {onTour.map((u) => (
+              <tr key={`u-${edgeKey(u.edge[0], u.edge[1])}`}>
+                <td className="gls-mono">{edgeLabel(u.edge)}</td>
+                <td className="gls-mono">{fmt1(u.length)}</td>
+                <td className="gls-mono">{u.penalty}</td>
+                <td className="gls-mono">{fmt1(u.length / (1 + u.penalty))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <div className="gls-utility-off">
           Off-tour penalties:{' '}
           {offTour.length > 0
@@ -632,39 +656,54 @@ function UtilityTable({ frame }: { frame: Frame }) {
   return (
     <div className="gls-utility">
       <div className="gls-utility-title">Edge utilities u = c / (1 + p)</div>
-      <div className="gls-utility-grid">
-        <span>edge</span>
-        <span>length</span>
-        <span>p</span>
-        <span>utility</span>
-        {sorted.map((u) => (
-          <Fragment key={`u-${edgeKey(u.edge[0], u.edge[1])}`}>
-            <span
-              className={`gls-mono${u.utility === max ? ' gls-utility-max' : ''}`}
-            >
-              {edgeLabel(u.edge)}
-            </span>
-            <span className="gls-mono">{fmt2(u.length)}</span>
-            <span className="gls-mono">{u.penalty}</span>
-            <span
-              className={`gls-mono${u.utility === max ? ' gls-utility-max' : ''}`}
-            >
-              {fmt2(u.utility)}
-            </span>
-          </Fragment>
-        ))}
-      </div>
+      <table className="gls-utility-table">
+        <thead>
+          <tr>
+            <th scope="col">Edge</th>
+            <th scope="col">Length</th>
+            <th scope="col">p</th>
+            <th scope="col">Utility</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((u) => (
+            <tr key={`u-${edgeKey(u.edge[0], u.edge[1])}`}>
+              <td
+                className={`gls-mono${u.utility === max ? ' gls-utility-max' : ''}`}
+              >
+                {edgeLabel(u.edge)}
+              </td>
+              <td className="gls-mono">{fmt2(u.length)}</td>
+              <td className="gls-mono">{u.penalty}</td>
+              <td
+                className={`gls-mono${u.utility === max ? ' gls-utility-max' : ''}`}
+              >
+                {fmt2(u.utility)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
 
 // ── Statistics ────────────────────────────────────────────────────────────────
 
-function StatsPanel({ frame }: { frame: Frame }) {
+function StatsPanel({
+  frame,
+  payoff,
+}: {
+  frame: Frame
+  payoff: { polishedG: number; deltaG: number; pct: number }
+}) {
+  const isSummary = frame.kind === 'summary'
+  const g = isSummary ? payoff.polishedG : frame.g
+  const best = isSummary ? payoff.polishedG : frame.bestG
   const cells: Array<{ label: string; value: string }> = [
-    { label: 'g', value: fmt1(frame.g) },
+    { label: 'g', value: fmt1(g) },
     { label: 'h', value: fmt1(frame.h) },
-    { label: 'best', value: fmt1(frame.bestG) },
+    { label: 'best', value: fmt1(best) },
     { label: 'lambda', value: fmt2(frame.lambda) },
     { label: 'on-tour p sum', value: String(frame.onTourSum) },
     { label: 'on-tour p count', value: String(frame.onTourCount) },
@@ -675,6 +714,12 @@ function StatsPanel({ frame }: { frame: Frame }) {
     },
     { label: 'stage', value: `${frame.stage} of 6` },
   ]
+  if (isSummary) {
+    cells.push({
+      label: 'change',
+      value: `${fmtDelta1(payoff.deltaG)}, ${fmtPercent(payoff.pct)}`,
+    })
+  }
   return (
     <div className="gls-statgrid">
       {cells.map((c) => (
@@ -689,28 +734,31 @@ function StatsPanel({ frame }: { frame: Frame }) {
 
 // ── Final comparison ──────────────────────────────────────────────────────────
 
+function finalNote(payoff: {
+  polishedG: number
+  deltaG: number
+  pct: number
+}): string {
+  const improved = Math.abs(payoff.deltaG) > 0.05
+  if (!improved) return 'No improvement on s0 was found within 6 epochs.'
+  if (Math.abs(payoff.polishedG - OPTIMUM) < 1e-6) {
+    return `${fmt1(payoff.polishedG)} is the exact optimum of these ${N} cities.`
+  }
+  return `${fmt1(payoff.polishedG)} is below the starting local optimum but not verified as the exact optimum.`
+}
+
 function FinalComparison({
   payoff,
 }: {
   payoff: { polishedG: number; s0G: number; deltaG: number; pct: number }
 }) {
-  const improved = Math.abs(payoff.deltaG) > 0.05
   return (
     <div className="gls-compare">
       <span className="gls-mono">
-        {fmt1(payoff.polishedG)} vs s0 {fmt1(payoff.s0G)}
+        {fmt1(payoff.polishedG)} vs s0 {fmt1(payoff.s0G)},{' '}
+        {fmtDelta1(payoff.deltaG)}, {fmtPercent(payoff.pct)}
       </span>
-      <span className={`gls-mono${payoff.deltaG < 0 ? ' gls-neg' : ''}`}>
-        {fmtDelta1(payoff.deltaG)}
-      </span>
-      <span className={`gls-mono${payoff.pct < 0 ? ' gls-neg' : ''}`}>
-        {fmtPercent(payoff.pct)}
-      </span>
-      <span className="gls-compare-note">
-        {improved
-          ? `${fmt1(payoff.polishedG)} is the exact optimum of these ${N} cities.`
-          : 'No improvement on s0 was found within 6 epochs.'}
-      </span>
+      <span className="gls-compare-note">{finalNote(payoff)}</span>
     </div>
   )
 }
@@ -730,15 +778,28 @@ function frameCallout(
       const wu = frame.utilities?.find(
         (u) => u.edge[0] === winner?.[0] && u.edge[1] === winner?.[1],
       )
-      return `Every tour edge is scored by its utility u = c / (1 + p). ${winner ? edgeLabel(winner) : ''} is the unique maximum at ${wu ? fmt2(wu.utility) : ''}. When several edges tie for the maximum, every one is penalized in the same epoch (the tie-all rule).`
+      return `Every tour edge is scored by its utility u = c / (1 + p). ${winner ? edgeLabel(winner) : ''} is the unique maximum at ${wu ? fmt2(wu.utility) : ''}. Initially every penalty is zero, so the longest edge wins; later penalties let shorter edges win. When several edges tie for the maximum, every one is penalized in the same epoch (the tie-all rule).`
     }
     case 'penalize': {
-      const winner = frame.winner?.[0]
-      const wu = frame.utilities?.find(
-        (u) => u.edge[0] === winner?.[0] && u.edge[1] === winner?.[1],
-      )
-      const after = wu ? wu.length / 2 : 0
-      return `Penalize the winner: p${winner ? edgeLabel(winner) : ''} goes 0 -> 1. Its future utility is ${wu ? fmt2(wu.length) : ''} / (1 + 1) = ${fmt2(after)}. lambda is still 0, so h = g.`
+      const winners = frame.winner ?? []
+      const labels = winners.map(edgeLabel).join(', ')
+      const rows = winners
+        .map((w) =>
+          frame.utilities?.find(
+            (u) => u.edge[0] === w[0] && u.edge[1] === w[1],
+          ),
+        )
+        .filter((u): u is UtilityRow => u !== undefined)
+      if (frame.stage === 2) {
+        const wu = rows[0]
+        const after = wu ? wu.length / 2 : 0
+        return `Penalize the winner${winners.length > 1 ? 's' : ''}: p${labels} goes 0 -> 1. Future utility ${wu ? fmt2(wu.length) : ''} / (1 + 1) = ${fmt2(after)}. lambda is still 0, so h = g.`
+      }
+      // Stage 5: the winner's previous penalty, the new lambda, and h.
+      const wu = rows[0]
+      const prev = wu ? wu.penalty : 0
+      const after = wu ? wu.length / (2 + prev) : 0
+      return `Penalize the highest-utility edge${winners.length > 1 ? 's' : ''} ${labels}: p goes ${prev} -> ${prev + 1}, future utility ${wu ? fmt2(wu.length) : ''} / (2 + ${prev}) = ${fmt2(after)}. lambda = alpha * g / n = ${fmtAlpha(alpha)} * ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}. h = g + lambda * sum(p) = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} * ${frame.onTourSum} = ${fmt1(frame.h)}.`
     }
     case 'lambda':
       return `lambda = alpha * g / n = ${fmtAlpha(alpha)} * ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}. h = g + lambda * sum(p) = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} * ${frame.onTourSum} = ${fmt1(frame.h)}.`
@@ -746,10 +807,13 @@ function frameCallout(
       const m = frame.move!
       const prevG = frame.g - m.deltaG
       const prevH = frame.h - m.deltaH
-      const base = `${moveArithmetic(m.deltaG, frame.lambda, m.deltaP, m.deltaH)}. h ${fmt1(prevH)} -> ${fmt1(frame.h)}, g ${fmt1(prevG)} -> ${fmt1(frame.g)}, best ${fmt1(frame.bestG)}.`
-      if (frame.stage === 4)
-        return `${base} Removing a penalized edge refunds lambda.`
-      return base
+      const eq = `Delta h = Delta g + lambda * Delta p = ${moveArithmetic(m.deltaG, frame.lambda, m.deltaP, m.deltaH)}`
+      const trans = `h ${fmt1(prevH)} -> ${fmt1(frame.h)}, g ${fmt1(prevG)} -> ${fmt1(frame.g)}, best ${fmt1(frame.bestG)}.`
+      if (frame.stage === 4) {
+        return `${eq}. Removing a penalized edge refunds lambda. The move with the smallest negative Delta h is chosen by the deterministic best-improvement rule, not by chance. ${trans}`
+      }
+      const note = frame.note ? ` ${frame.note}` : ''
+      return `${eq}. ${trans}${note}`
     }
     case 'no-move':
       return `No move this epoch: the smallest Delta h is ${fmtDelta1(frame.minDeltaH ?? 0)}, so nothing is accepted under h. This epoch makes no move.`
@@ -771,12 +835,16 @@ function frameCallout(
 
 // ── Live summary ──────────────────────────────────────────────────────────────
 
-function frameSummary(frame: Frame, inspectedRow: StripRow | null): string {
+function frameSummary(
+  frame: Frame,
+  inspectedRow: StripRow | null,
+  payoff: { polishedG: number; deltaG: number; pct: number },
+): string {
   const stage = `Stage ${frame.stage} of 6, ${STAGE_NAMES[frame.stage]}.`
   const epoch = frame.epoch === 0 ? 'Start.' : `Epoch ${frame.epoch}.`
   let detail = ''
   if (frame.kind === 'move' && frame.move) {
-    detail = `Move ${pairLabel(frame.move.removed[0])},${pairLabel(frame.move.removed[1])} to ${pairLabel(frame.move.added[0])},${pairLabel(frame.move.added[1])}: Delta g ${fmtDelta1(frame.move.deltaG)}, Delta p ${frame.move.deltaP}, Delta h ${fmtDelta1(frame.move.deltaH)}.`
+    detail = `Move ${edgeLabel(frame.move.removed[0])},${edgeLabel(frame.move.removed[1])} to ${edgeLabel(frame.move.added[0])},${edgeLabel(frame.move.added[1])}: Delta g ${fmtDelta1(frame.move.deltaG)}, Delta p ${frame.move.deltaP}, Delta h ${fmtDeltaH(frame.move.deltaH)}.`
   } else if (
     frame.kind === 'penalize' &&
     frame.winner &&
@@ -788,18 +856,13 @@ function frameSummary(frame: Frame, inspectedRow: StripRow | null): string {
   } else if (frame.kind === 'polish') {
     detail = `${frame.polishMoves ?? 0} polish moves.`
   } else if (frame.kind === 'summary') {
-    detail = 'Final result.'
+    detail = `Final result ${fmt1(payoff.polishedG)}, change ${fmtDelta1(payoff.deltaG)} (${fmtPercent(payoff.pct)}).`
   } else if (frame.kind === 'close' && frame.verdict) {
-    detail =
-      frame.verdict === 'improved'
-        ? 'New best.'
-        : frame.verdict === 'equal'
-          ? 'Equals best.'
-          : 'Best unchanged.'
+    detail = VERDICT_SUMMARY[frame.verdict] ?? ''
   }
   const values = `g ${fmt1(frame.g)}, h ${fmt1(frame.h)}, best ${fmt1(frame.bestG)}, lambda ${fmt2(frame.lambda)}.`
   const inspected = inspectedRow
-    ? ` Inspecting swap ${pairLabel(inspectedRow.removed[0])},${pairLabel(inspectedRow.removed[1])} to ${pairLabel(inspectedRow.added[0])},${pairLabel(inspectedRow.added[1])}: Delta g ${fmtDelta1(inspectedRow.deltaG)}, Delta p ${inspectedRow.deltaP}, Delta h ${fmtDelta1(inspectedRow.deltaH)}, ${STRIP_VERDICT_LABEL[inspectedRow.verdict]}.`
+    ? ` Inspecting swap ${edgeLabel(inspectedRow.removed[0])},${edgeLabel(inspectedRow.removed[1])} to ${edgeLabel(inspectedRow.added[0])},${edgeLabel(inspectedRow.added[1])}: Delta g ${fmtDelta1(inspectedRow.deltaG)}, Delta p ${inspectedRow.deltaP}, Delta h ${fmtDeltaH(inspectedRow.deltaH)}, ${STRIP_VERDICT_LABEL[inspectedRow.verdict]}.`
     : ''
   return `${stage} ${epoch} ${detail} ${values}${inspected}`
 }
@@ -875,7 +938,8 @@ export default function GlsExplainer() {
         setAlpha(next)
         return
       }
-      setFrameIndex(3)
+      const firstPenalty = frames.findIndex((f) => f.stage === 3)
+      setFrameIndex(firstPenalty >= 0 ? firstPenalty : 0)
       setAlpha(next)
     },
     [alpha, frame.stage],
@@ -921,7 +985,7 @@ export default function GlsExplainer() {
 
   const stageName = STAGE_NAMES[frame.stage] ?? ''
   const callout = frameCallout(frame, alpha, payoff)
-  const summary = frameSummary(frame, displayedRow)
+  const summary = frameSummary(frame, displayedRow, payoff)
 
   const showStrip = frame.stage === 1 || frame.stage === 3 || frame.stage === 4
   const showArithmetic =
@@ -942,9 +1006,9 @@ export default function GlsExplainer() {
         </h2>
         <p className="gls-sub">
           GLS escapes a 2-opt local optimum without any random choice. It
-          penalizes the longest edge in the tour, then accepts a
-          true-cost-worsening move because removing that edge refunds a slice of
-          the augmented cost.
+          penalizes the maximum-utility edge in the tour (initially the longest,
+          when all penalties are zero), then accepts a true-cost-worsening move
+          because removing that edge refunds a slice of the augmented cost.
         </p>
       </header>
 
@@ -996,7 +1060,7 @@ export default function GlsExplainer() {
           {fmtAlpha(alpha)}
         </output>
         <span className="gls-mono gls-slider-lambda">
-          lambda = {fmt2(epoch1Lambda)}
+          Epoch 1 lambda = {fmt2(epoch1Lambda)}
         </span>
       </div>
 
@@ -1029,9 +1093,9 @@ export default function GlsExplainer() {
         </div>
       </div>
 
-      <Chart frame={frame} full={fullChartFrame} />
+      <Chart frame={frame} full={fullChartFrame} payoff={payoff} />
 
-      <StatsPanel frame={frame} />
+      <StatsPanel frame={frame} payoff={payoff} />
 
       {showCompare && <FinalComparison payoff={payoff} />}
 
@@ -1178,6 +1242,7 @@ const CSS = `
 .gls-strip-row:hover, .gls-strip-row:focus-visible { border-color: var(--gls-accent); }
 .gls-strip-row-active, .gls-strip-row[aria-pressed="true"] { border-color: var(--gls-accent); font-weight: 600; }
 .gls-strip-swap { font-size: 0.72rem; }
+.gls-strip-cell-label { display: none; }
 
 .gls-verdict { font-weight: 600; }
 .gls-verdict-selected { color: var(--gls-positive); }
@@ -1189,8 +1254,9 @@ const CSS = `
 
 .gls-utility { border: 1px solid var(--gls-rule); border-radius: 6px; padding: 8px; }
 .gls-utility-title { font-size: 0.78rem; font-weight: 600; margin-bottom: 6px; }
-.gls-utility-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.4fr; gap: 4px 8px; font-size: 0.72rem; color: var(--gls-muted); }
-.gls-utility-grid > span { padding: 1px 0; }
+.gls-utility-table { border-collapse: collapse; width: 100%; font-size: 0.72rem; color: var(--gls-muted); }
+.gls-utility-table th { text-align: left; font-weight: 600; padding: 2px 8px 2px 0; border-bottom: 1px solid var(--gls-rule); }
+.gls-utility-table td { padding: 2px 8px 2px 0; }
 .gls-utility-max { color: var(--gls-accent); font-weight: 600; }
 .gls-utility-off { margin-top: 6px; font-size: 0.72rem; color: var(--gls-muted); }
 
@@ -1239,5 +1305,6 @@ const CSS = `
   .gls-strip-head { display: none; }
   .gls-strip-row { grid-template-columns: 1fr 1fr; row-gap: 4px; }
   .gls-strip-swap { grid-column: 1 / -1; }
+  .gls-strip-cell-label { display: inline; margin-right: 4px; color: var(--gls-muted); font-size: 0.68rem; }
 }
 `

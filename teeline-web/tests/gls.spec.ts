@@ -3,6 +3,10 @@ import { test, expect, type Page } from '@playwright/test'
 // E2E tests for the Guided Local Search explainer (/algorithms/gls/explainer/).
 // The component hydrates with `client:visible`, so the helper scrolls it into view
 // and probes the stage controls until Preact attaches, then returns to Stage 1.
+//
+// Unreachable branches: tie-all maximum utilities, a polish that makes a move, and
+// penalties above 1 never occur on the pinned fixture at any slider value. They are
+// covered by Vitest in src/explainers/gls-algo.test.ts (tasks 1.4 and 1.6).
 
 async function waitHydrated(page: Page) {
   const root = page.locator('.gls-root')
@@ -31,6 +35,15 @@ async function gotoStage(page: Page, name: string) {
   await page.getByRole('button', { name: new RegExp(`\\. ${name}$`) }).click()
   await expect(page.locator('.gls-stage-label')).toContainText(name)
 }
+
+const STAGE_NAMES = [
+  'Local Optimum',
+  'Edge Utilities',
+  'Penalty Field',
+  'Escape Move',
+  'Cascade and Best Tracking',
+  'Final Unpenalized Polish',
+]
 
 test.describe('GLS explainer', () => {
   test.beforeEach(async ({ page }) => {
@@ -63,18 +76,16 @@ test.describe('GLS explainer', () => {
       'aria-live',
       'polite',
     )
+    // The slider names its derived value as the Epoch 1 lambda.
+    await expect(page.locator('.gls-slider-lambda')).toContainText(
+      'Epoch 1 lambda',
+    )
+    // The intro states the maximum-utility rule.
+    await expect(page.locator('.gls-sub')).toContainText('maximum-utility edge')
   })
 
   test('the six stage pills jump through the storyboard', async ({ page }) => {
-    const names = [
-      'Local Optimum',
-      'Edge Utilities',
-      'Penalty Field',
-      'Escape Move',
-      'Cascade and Best Tracking',
-      'Final Unpenalized Polish',
-    ]
-    for (const name of names.slice(1)) {
+    for (const name of STAGE_NAMES.slice(1)) {
       await gotoStage(page, name)
     }
   })
@@ -91,7 +102,7 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-utility')).toContainText('(0,9)')
     await expect(page.locator('.gls-utility')).toContainText('116.73')
     await expect(page.locator('.gls-callout')).toContainText('116.73')
-    // Step to the penalize frame.
+    await expect(page.locator('.gls-callout')).toContainText('tie-all rule')
     await page.locator('.gls-step').click()
     await expect(page.locator('.gls-callout')).toContainText('58.36')
     await expect(page.locator('.gls-callout')).toContainText(
@@ -121,37 +132,77 @@ test.describe('GLS explainer', () => {
     page,
   }) => {
     await gotoStage(page, 'Cascade and Best Tracking')
-    // Epoch 2: penalty + 3 moves + close = 5 frames.
     for (let i = 0; i < 4; i++) await page.locator('.gls-step').click()
     await expect(page.locator('.gls-statgrid')).toContainText('738.2')
     await expect(page.locator('.gls-callout')).toContainText('New best')
-    // Epoch 3 (2 frames) + Epoch 4 (penalty + move + close) = 5 more steps to Epoch 4 close.
     for (let i = 0; i < 5; i++) await page.locator('.gls-step').click()
     await expect(page.locator('.gls-statgrid')).toContainText('748.2')
     await expect(page.locator('.gls-statgrid')).toContainText('738.2')
   })
 
-  test('storyboard at 0.30: Stage 6 lists post-run utilities and off-tour penalties', async ({
+  test('best is not revealed before the epoch that finds it', async ({
+    page,
+  }) => {
+    await gotoStage(page, 'Cascade and Best Tracking')
+    // Epoch 2 penalty frame (frame 7): best is still 814.4.
+    await expect(page.locator('.gls-statgrid')).toContainText('814.4')
+    await expect(page.locator('.gls-statgrid')).not.toContainText('738.2')
+    await expect(page.locator('.gls-best-cost')).toHaveText('814.4')
+    await expect(page.locator('.gls-summary')).toContainText('best 814.4')
+    // Step through Epoch 2 (penalty + 3 moves) to its close frame.
+    for (let i = 0; i < 4; i++) await page.locator('.gls-step').click()
+    await expect(page.locator('.gls-statgrid')).toContainText('738.2')
+    await expect(page.locator('.gls-best-cost')).toHaveText('738.2')
+    await expect(page.locator('.gls-summary')).toContainText('best 738.2')
+  })
+
+  test('Stage 5 penalty frames derive lambda and h from the frame', async ({
+    page,
+  }) => {
+    await gotoStage(page, 'Cascade and Best Tracking')
+    const callout = page.locator('.gls-callout')
+    // Stage 5 must not reuse the Stage 2 "lambda is still 0" wording.
+    await expect(callout).not.toContainText('lambda is still 0')
+    await expect(callout).toContainText('lambda = alpha * g / n')
+    await expect(callout).toContainText('h = g + lambda * sum(p)')
+    await expect(callout).toContainText('25.06')
+    await expect(callout).toContainText('860.3')
+    // Statistics and live summary agree with the callout.
+    await expect(page.locator('.gls-statgrid')).toContainText('835.2')
+    await expect(page.locator('.gls-statgrid')).toContainText('860.3')
+    await expect(page.locator('.gls-summary')).toContainText('g 835.2')
+    await expect(page.locator('.gls-summary')).toContainText('h 860.3')
+    await expect(page.locator('.gls-summary')).toContainText('lambda 25.06')
+  })
+
+  test('storyboard at 0.30: Stage 6 lists complete post-run utility rows', async ({
     page,
   }) => {
     await gotoStage(page, 'Final Unpenalized Polish')
     await page.locator('.gls-step').click() // summary frame
-    const utility = page.locator('.gls-utility')
-    await expect(utility).toContainText('(0,1)')
-    await expect(utility).toContainText('57.0')
-    await expect(utility).toContainText('(5,7)')
-    await expect(utility).toContainText('49.1')
-    await expect(utility).toContainText('(3,5)')
-    await expect(utility).toContainText('47.0')
-    await expect(utility).toContainText('Off-tour penalties')
-    await expect(utility).toContainText('(0,9)')
-    await expect(utility).toContainText('(0,2)')
-    await expect(utility).toContainText('(1,7)')
+    const rows = page.locator('.gls-utility-table tbody tr')
+    await expect(rows).toHaveCount(3)
+    const expected = [
+      ['(0,1)', '114.0', '1', '57.0'],
+      ['(5,7)', '98.2', '1', '49.1'],
+      ['(3,5)', '93.9', '1', '47.0'],
+    ]
+    for (let i = 0; i < expected.length; i++) {
+      const cells = rows.nth(i).locator('td')
+      await expect(cells.nth(0)).toHaveText(expected[i][0])
+      await expect(cells.nth(1)).toHaveText(expected[i][1])
+      await expect(cells.nth(2)).toHaveText(expected[i][2])
+      await expect(cells.nth(3)).toHaveText(expected[i][3])
+    }
+    const off = page.locator('.gls-utility-off')
+    await expect(off).toContainText('Off-tour penalties')
+    await expect(off).toContainText('(0,9)')
+    await expect(off).toContainText('(0,2)')
+    await expect(off).toContainText('(1,7)')
   })
 
   test('rendered teaching detail on frame 4a at 0.30', async ({ page }) => {
     await gotoStage(page, 'Escape Move')
-    // Removed (0,9) from (260,195) to (175,115), dashed.
     const removed = await page.evaluate(() => {
       const lines = [...document.querySelectorAll('line.gls-edge-removed')]
       const l = lines.find(
@@ -169,7 +220,6 @@ test.describe('GLS explainer', () => {
     expect(removed!.x2).toBe('175')
     expect(removed!.y2).toBe('115')
     expect(removed!.dash).not.toBe('none')
-    // Added (6,9) from (250,130) to (175,115).
     const added = await page.evaluate(() => {
       const lines = [...document.querySelectorAll('line.gls-edge-added')]
       return lines.some(
@@ -181,74 +231,33 @@ test.describe('GLS explainer', () => {
       )
     })
     expect(added).toBe(true)
-    // p=1 badge on the removed penalized edge.
     await expect(page.locator('.gls-badge-removed')).toContainText('p=1')
-    // The callout names the arithmetic and the refund rule.
+    // The callout labels the identity and names the deterministic rule.
     await expect(page.locator('.gls-callout')).toContainText(
-      '+20.8 + 24.43 * (-1) = -3.6',
+      'Delta h = Delta g + lambda * Delta p = +20.8 + 24.43 * (-1) = -3.6',
     )
     await expect(page.locator('.gls-callout')).toContainText(
       'Removing a penalized edge refunds lambda',
     )
+    await expect(page.locator('.gls-callout')).toContainText(
+      'smallest negative Delta h',
+    )
+    await expect(page.locator('.gls-callout')).toContainText(
+      'deterministic best-improvement rule',
+    )
   })
 
-  test('final-frame payoff at 0.30 agrees across all four surfaces', async ({
+  test('Epoch 2 first move explains why undoing Epoch 1 loses', async ({
     page,
   }) => {
-    await gotoStage(page, 'Final Unpenalized Polish')
-    await page.locator('.gls-step').click() // summary frame
-    await expect(page.locator('.gls-statgrid')).toContainText('738.2')
-    await expect(page.locator('.gls-compare')).toContainText(
-      '738.2 vs s0 814.4',
-    )
-    await expect(page.locator('.gls-compare')).toContainText('-76.2')
-    await expect(page.locator('.gls-compare')).toContainText('-9.4%')
-    await expect(page.locator('.gls-chart-best-label')).toContainText('738.2')
-    await expect(page.locator('.gls-summary')).toContainText('best 738.2')
-    // The polish frame states zero polish moves.
-    await page.locator('.gls-back').click()
-    await expect(page.locator('.gls-callout')).toContainText('0 moves')
+    await gotoStage(page, 'Cascade and Best Tracking')
+    await page.locator('.gls-step').click() // Epoch 2 move 1
+    await expect(page.locator('.gls-callout')).toContainText('Undoing Epoch 1')
+    await expect(page.locator('.gls-callout')).toContainText('refunds lambda')
+    await expect(page.locator('.gls-callout')).toContainText('charges it back')
   })
 
-  test('final-frame payoff at 0.80 agrees and equals the 0.30 optimum', async ({
-    page,
-  }) => {
-    await setAlpha(page, 0.8)
-    await expect(page.locator('.gls-hint')).toHaveText('frame 1/25')
-    await gotoStage(page, 'Final Unpenalized Polish')
-    await page.locator('.gls-step').click()
-    await expect(page.locator('.gls-statgrid')).toContainText('738.2')
-    await expect(page.locator('.gls-compare')).toContainText(
-      '738.2 vs s0 814.4',
-    )
-    await expect(page.locator('.gls-compare')).toContainText('-76.2')
-    await expect(page.locator('.gls-compare')).toContainText('-9.4%')
-    await expect(page.locator('.gls-chart-best-label')).toContainText('738.2')
-    await expect(page.locator('.gls-summary')).toContainText('best 738.2')
-  })
-
-  test('final-frame payoff at 0.10 shows no improvement without a negative zero', async ({
-    page,
-  }) => {
-    await setAlpha(page, 0.1)
-    await expect(page.locator('.gls-hint')).toHaveText('frame 1/19')
-    await gotoStage(page, 'Final Unpenalized Polish')
-    await page.locator('.gls-step').click()
-    await expect(page.locator('.gls-statgrid')).toContainText('814.4')
-    await expect(page.locator('.gls-compare')).toContainText(
-      '814.4 vs s0 814.4',
-    )
-    await expect(page.locator('.gls-compare')).toContainText('0.0')
-    await expect(page.locator('.gls-compare')).toContainText('0.0%')
-    await expect(page.locator('.gls-compare')).not.toContainText('-0.0')
-    await expect(page.locator('.gls-compare')).toContainText(
-      'No improvement on s0 was found within 6 epochs',
-    )
-    await expect(page.locator('.gls-chart-best-label')).toContainText('814.4')
-    await expect(page.locator('.gls-summary')).toContainText('best 814.4')
-  })
-
-  test('empty and alternate branches: no-move at 0.10 and the Epoch 6 escape', async ({
+  test('empty and alternate branches: no-move at 0.10 draws no replacement edges', async ({
     page,
   }) => {
     await setAlpha(page, 0.1)
@@ -258,10 +267,13 @@ test.describe('GLS explainer', () => {
       'No move this epoch',
     )
     await expect(page.locator('.gls-callout')).toContainText('+12.7')
+    // No replacement (added) edges are drawn on the no-move frame.
+    await expect(page.locator('line.gls-edge-added')).toHaveCount(0)
+    await expect(page.locator('line.gls-edge-removed')).toHaveCount(0)
     // Epoch 6 takes +14.4 with Delta p = -2 and Delta h = -1.9.
     await gotoStage(page, 'Cascade and Best Tracking')
     for (let i = 0; i < 9; i++) await page.locator('.gls-step').click()
-    await expect(page.locator('.gls-callout')).toContainText('-2)')
+    await expect(page.locator('.gls-callout')).toContainText('(-2)')
     await expect(page.locator('.gls-callout')).toContainText('-1.9')
   })
 
@@ -273,9 +285,21 @@ test.describe('GLS explainer', () => {
     await expect(row248).toContainText('improves h, not best')
   })
 
+  test('at 0.25 the accepted Epoch 3 escape shows a nonzero Delta h sign', async ({
+    page,
+  }) => {
+    await setAlpha(page, 0.25)
+    await expect(page.locator('.gls-hint')).toHaveText('frame 1/24')
+    await gotoStage(page, 'Cascade and Best Tracking')
+    // Epoch 2 (penalty + 2 moves + close = 4) then Epoch 3 (penalty + move 1 + move 2).
+    for (let i = 0; i < 6; i++) await page.locator('.gls-step').click()
+    // The accepted move's arithmetic shows a negative Delta h, not 0.0.
+    await expect(page.locator('.gls-callout')).toContainText('= -0.023')
+    await expect(page.locator('.gls-callout')).not.toContainText('= 0.0')
+  })
+
   test('the Epoch 5 close at 0.30 reads equal to best', async ({ page }) => {
     await gotoStage(page, 'Cascade and Best Tracking')
-    // Epoch 2 (5) + Epoch 3 (2) + Epoch 4 (3) + Epoch 5 (penalty + move + close).
     for (let i = 0; i < 12; i++) await page.locator('.gls-step').click()
     await expect(page.locator('.gls-hint')).toHaveText(/frame 19\/23/)
     await expect(page.locator('.gls-callout')).toContainText('equals best')
@@ -284,17 +308,14 @@ test.describe('GLS explainer', () => {
   test('changing alpha pauses and rebuilds on later stages but keeps early frames', async ({
     page,
   }) => {
-    // On Stage 1, changing alpha keeps the position.
     await expect(page.locator('.gls-hint')).toHaveText('frame 1/23')
     await setAlpha(page, 0.8)
     await expect(page.locator('.gls-stage-label')).toContainText(
       'Local Optimum',
     )
     await expect(page.locator('.gls-hint')).toHaveText('frame 1/25')
-    // Returning to 0.30 restores the default trace.
     await setAlpha(page, 0.3)
     await expect(page.locator('.gls-hint')).toHaveText('frame 1/23')
-    // On Stage 5, changing alpha returns to the first Penalty Field frame.
     await gotoStage(page, 'Cascade and Best Tracking')
     await setAlpha(page, 0.8)
     await expect(page.locator('.gls-stage-label')).toContainText(
@@ -307,9 +328,7 @@ test.describe('GLS explainer', () => {
   }) => {
     await gotoStage(page, 'Penalty Field')
     await page.getByRole('button', { name: /Delta g \+14\.4/ }).click()
-    // The preview overlay is present.
     await expect(page.locator('.gls-preview')).toHaveCount(1)
-    // Frame index, g, h, best unchanged.
     await expect(page.locator('.gls-hint')).toHaveText('frame 4/23')
     await expect(page.locator('.gls-statgrid')).toContainText('814.4')
     await expect(page.locator('.gls-summary')).toContainText('Inspecting swap')
@@ -318,32 +337,39 @@ test.describe('GLS explainer', () => {
   })
 
   test('every control is keyboard operable', async ({ page }) => {
-    await page.locator('.gls-step').focus()
-    await page.keyboard.press('Enter')
-    await expect(page.locator('.gls-stage-label')).toContainText(
-      'Edge Utilities',
-    )
-
-    await page.getByRole('button', { name: /3\. Penalty Field/ }).focus()
-    await page.keyboard.press('Enter')
-    await expect(page.locator('.gls-stage-label')).toContainText(
-      'Penalty Field',
-    )
-
-    await page.getByRole('button', { name: /Delta g \+14\.4/ }).focus()
-    await page.keyboard.press('Enter')
-    await expect(page.locator('.gls-summary')).toContainText('Inspecting swap')
-
+    // Every stage pill.
+    for (const name of STAGE_NAMES) {
+      await page
+        .getByRole('button', { name: new RegExp(`\\. ${name}$`) })
+        .focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.gls-stage-label')).toContainText(name)
+    }
+    // Every swap row on the Penalty Field stage.
+    await gotoStage(page, 'Penalty Field')
+    for (const dg of ['\\+14\\.4', '\\+20\\.8', '\\+24\\.6', '\\+24\\.8']) {
+      await page
+        .getByRole('button', { name: new RegExp(`Delta g ${dg}`) })
+        .focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.gls-summary')).toContainText(
+        'Inspecting swap',
+      )
+    }
+    // Playback controls.
     await page.locator('.gls-back').focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('.gls-stage-label')).toContainText(
       'Edge Utilities',
     )
-
+    await page.locator('.gls-step').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.gls-stage-label')).toContainText(
+      'Penalty Field',
+    )
     await page.locator('.gls-run').focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('.gls-run')).toHaveText('Pause')
-
     await page.locator('.gls-reset').focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('.gls-stage-label')).toContainText(
@@ -382,13 +408,100 @@ test.describe('GLS explainer', () => {
         () => document.documentElement.scrollWidth > window.innerWidth + 1,
       )
       expect(overflow, `${width}px overflows`).toBe(false)
-      // Swap rows keep a 44px tap target at the Penalty Field stage.
       await gotoStage(page, 'Penalty Field')
-      const box = await page
-        .getByRole('button', { name: /Delta g \+14\.4/ })
-        .boundingBox()
-      expect(box!.height).toBeGreaterThanOrEqual(44)
+      // Every swap row and control keeps at least a 44px tap target in both axes.
+      const targets = [
+        ...(await page.getByRole('button', { name: /Delta g/ }).all()),
+        ...(await page.locator('.gls-btn').all()),
+        ...(await page.locator('.gls-stage-btn').all()),
+      ]
+      expect(targets.length).toBeGreaterThan(0)
+      for (const t of targets) {
+        const box = await t.boundingBox()
+        expect(box!.width).toBeGreaterThanOrEqual(44)
+        expect(box!.height).toBeGreaterThanOrEqual(44)
+      }
     }
+  })
+})
+
+test.describe('final-frame payoff surfaces', () => {
+  const modes = [
+    { alpha: 0.3, cost: '738.2', delta: '-76.2', pct: '-9.4%' },
+    { alpha: 0.8, cost: '738.2', delta: '-76.2', pct: '-9.4%' },
+    { alpha: 0.1, cost: '814.4', delta: '0.0', pct: '0.0%' },
+  ]
+  const surfaces = ['stats', 'comparison', 'chart', 'summary'] as const
+
+  async function openSummary(page: Page, alpha: number) {
+    await page.goto('/algorithms/gls/explainer/')
+    await waitHydrated(page)
+    if (alpha !== 0.3) await setAlpha(page, alpha)
+    await gotoStage(page, 'Final Unpenalized Polish')
+    await page.locator('.gls-step').click() // summary frame
+  }
+
+  for (const mode of modes) {
+    for (const surface of surfaces) {
+      test(`final ${surface} @${mode.alpha.toFixed(2)}`, async ({ page }) => {
+        await openSummary(page, mode.alpha)
+        if (surface === 'stats') {
+          await expect(page.locator('.gls-statgrid')).toContainText(mode.cost)
+          await expect(page.locator('.gls-statgrid')).toContainText(mode.delta)
+          await expect(page.locator('.gls-statgrid')).toContainText(mode.pct)
+        } else if (surface === 'comparison') {
+          await expect(page.locator('.gls-compare')).toContainText(
+            `${mode.cost} vs s0 814.4, ${mode.delta}, ${mode.pct}`,
+          )
+        } else if (surface === 'chart') {
+          await expect(page.locator('.gls-chart-best-label')).toContainText(
+            mode.cost,
+          )
+          await expect(page.locator('.gls-chart-best-label')).toContainText(
+            mode.delta,
+          )
+          await expect(page.locator('.gls-chart-best-label')).toContainText(
+            mode.pct,
+          )
+        } else {
+          await expect(page.locator('.gls-summary')).toContainText(
+            `best ${mode.cost}`,
+          )
+          await expect(page.locator('.gls-summary')).toContainText(mode.delta)
+          await expect(page.locator('.gls-summary')).toContainText(mode.pct)
+        }
+      })
+    }
+  }
+
+  test('the weak-alpha comparison line has explicit separators and no -0.0', async ({
+    page,
+  }) => {
+    await openSummary(page, 0.1)
+    const text = await page.locator('.gls-compare').textContent()
+    expect(text).toContain('814.4 vs s0 814.4, 0.0, 0.0%')
+    expect(text).not.toContain('-0.0')
+  })
+
+  test('the final chart best label stays inside the SVG bounds', async ({
+    page,
+  }) => {
+    await openSummary(page, 0.3)
+    const labelBox = await page.locator('.gls-chart-best-label').boundingBox()
+    const svgBox = await page.locator('.gls-chart').boundingBox()
+    expect(labelBox).not.toBeNull()
+    expect(svgBox).not.toBeNull()
+    expect(labelBox!.x + labelBox!.width).toBeLessThanOrEqual(
+      svgBox!.x + svgBox!.width + 0.5,
+    )
+    expect(labelBox!.x).toBeGreaterThanOrEqual(svgBox!.x - 0.5)
+  })
+
+  test('polish frame states zero moves', async ({ page }) => {
+    await page.goto('/algorithms/gls/explainer/')
+    await waitHydrated(page)
+    await gotoStage(page, 'Final Unpenalized Polish')
+    await expect(page.locator('.gls-callout')).toContainText('0 moves')
   })
 })
 
