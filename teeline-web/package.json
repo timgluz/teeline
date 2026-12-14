@@ -25,7 +25,7 @@
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
-    "@sentry/browser": "^11.23.0",
+    "@sentry/browser": "^11.26.0",
     "@sentry/vite-plugin": "^11.26.0",
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.0",
