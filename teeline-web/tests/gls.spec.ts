@@ -346,6 +346,17 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-summary')).toContainText('Delta g +14.4')
   })
 
+  test('inspection on a move frame reports the row without drawing a preview', async ({
+    page,
+  }) => {
+    await gotoStage(page, 'Escape Move')
+    await page.getByRole('button', { name: /Delta g \+14\.4/ }).click()
+    // No S0 swap preview is drawn on top of the post-move tour.
+    await expect(page.locator('.gls-preview')).toHaveCount(0)
+    // Inspection still reaches the live summary.
+    await expect(page.locator('.gls-summary')).toContainText('Inspecting swap')
+  })
+
   test('every control is keyboard operable', async ({ page }) => {
     // Every stage pill.
     for (const name of STAGE_NAMES) {

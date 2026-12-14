@@ -153,9 +153,12 @@ function isBetterMove(
   j: number,
   best: MoveInfo | null,
 ): boolean {
+  // Exact comparison, matching `guided_local_search.rs` (`total_cmp` then `(i,j)`).
+  // The pinned fixture's decision margins are all >= 0.01, so floating-point
+  // noise never reaches this comparison.
   if (best === null) return true
-  if (deltaH < best.deltaH - 1e-12) return true
-  if (deltaH > best.deltaH + 1e-12) return false
+  if (deltaH < best.deltaH) return true
+  if (deltaH > best.deltaH) return false
   if (i < best.i) return true
   if (i > best.i) return false
   return j < best.j
@@ -501,7 +504,7 @@ export const S0_STRIP_MOVES: RawMove[] = enumerateMoves(S0, {})
 export function stripRows(penalty: PenaltyMap, lambda: number): StripRow[] {
   const best = bestImprovingMove(S0, penalty, lambda)
   const bestKey = best ? `${best.i}-${best.j}` : null
-  return S0_STRIP_MOVES.map((m) => {
+  const rows: StripRow[] = S0_STRIP_MOVES.map((m) => {
     const deltaP = moveDeltaP(m, penalty)
     const deltaH = m.deltaG + lambda * deltaP
     let verdict: StripVerdict = 'rejected'
@@ -516,6 +519,19 @@ export function stripRows(penalty: PenaltyMap, lambda: number): StripRow[] {
       verdict,
     }
   })
+  // The best-improvement move is not always one of the four cheapest true-cost
+  // swaps; when it is not, add it so the strip always shows the selected move.
+  if (best && !rows.some((r) => r.verdict === 'selected')) {
+    rows.push({
+      removed: best.removed,
+      added: best.added,
+      deltaG: best.deltaG,
+      deltaP: best.deltaP,
+      deltaH: best.deltaH,
+      verdict: 'selected',
+    })
+  }
+  return rows
 }
 
 // ── Display arithmetic helpers ────────────────────────────────────────────────
@@ -661,12 +677,21 @@ function pairText(p: CityPair): string {
 /**
  * The Epoch 2 undo comparison, built entirely from computed values: reversing
  * Epoch 1's escape under Epoch 2's penalty map. The note only applies when the
- * undo genuinely loses to Epoch 2's chosen move; otherwise it returns ''.
+ * undo genuinely loses to Epoch 2's chosen move; otherwise it returns ''. Exported
+ * for the guard tests.
  */
-function epoch2UndoNote(e1: EpochRecord, e2: EpochRecord): string {
+export function epoch2UndoNote(e1: EpochRecord, e2: EpochRecord): string {
   const escape = e1.moves[0]
   const winner = e2.moves[0]
   if (!escape || !winner) return ''
+  // The reverse swap is only a real alternative when Epoch 1 made exactly one
+  // move, so every edge Epoch 1 added is still on the Epoch 2 start tour.
+  if (e1.moves.length !== 1) return ''
+  const e2StartKeys = new Set(
+    tourEdges(e2.startTour).map((e) => edgeKey(e[0], e[1])),
+  )
+  if (!escape.added.every((e) => e2StartKeys.has(edgeKey(e[0], e[1]))))
+    return ''
   const undo = { removed: escape.added, added: escape.removed }
   const undoDeltaP = moveDeltaP(undo, e2.penalty)
   const undoDeltaH = -escape.deltaG + e2.lambda * undoDeltaP

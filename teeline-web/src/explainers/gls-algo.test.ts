@@ -26,10 +26,13 @@ import {
   fmtLambda,
   fmtPercent,
   moveArithmetic,
+  epoch2UndoNote,
   OPTIMAL_TOUR,
   OPTIMUM,
   STRIP_VERDICT_LABEL,
   type DistFn,
+  type EpochRecord,
+  type MoveInfo,
   type PenaltyMap,
 } from './gls-algo'
 
@@ -758,4 +761,70 @@ describe('undo note and Stage 4 strip', () => {
       }
     }
   })
+
+  it('the selected move is always present in the strip', () => {
+    for (const alpha of ALPHAS) {
+      const trace = simulate(alpha)
+      const e1 = trace.epochs[0]
+      if (e1.moves.length === 0) continue
+      const rows = stripRows(e1.penalty, e1.lambda)
+      const selected = rows.filter((r) => r.verdict === 'selected')
+      expect(selected).toHaveLength(1)
+      const move = e1.moves[0]
+      const key = (e: readonly [number, number]) => edgeKey(e[0], e[1])
+      expect(new Set(selected[0].removed.map(key))).toEqual(
+        new Set(move.removed.map(key)),
+      )
+      expect(new Set(selected[0].added.map(key))).toEqual(
+        new Set(move.added.map(key)),
+      )
+    }
+  })
+
+  it('the undo note is absent when Epoch 1 made more than one move', () => {
+    const escape = e1Move(20.845, -1, -3.587)
+    const winner = e1Move(2.902, -1, -22.155)
+    const e1 = {
+      moves: [escape, escape],
+      penalty: {},
+      lambda: 0,
+      startTour: S0,
+      afterMoves: [],
+      g: 0,
+      h: 0,
+      bestG: 0,
+      bestTour: [],
+      onTourSum: 0,
+      onTourCount: 0,
+      totalCount: 0,
+      utilities: [],
+      penalizedEdges: [],
+      epoch: 1,
+    } as unknown as EpochRecord
+    const e2 = {
+      moves: [winner],
+      penalty: { '0-9': 1, '0-2': 1 },
+      lambda: 25.0572,
+      startTour: [0, 2, 8, 3, 5, 7, 1, 4, 9, 6],
+    } as unknown as EpochRecord
+    expect(epoch2UndoNote(e1, e2)).toBe('')
+  })
 })
+
+function e1Move(deltaG: number, deltaP: number, deltaH: number): MoveInfo {
+  return {
+    i: 0,
+    j: 8,
+    removed: [
+      [0, 9],
+      [2, 6],
+    ],
+    added: [
+      [0, 2],
+      [6, 9],
+    ],
+    deltaG,
+    deltaP,
+    deltaH,
+  }
+}

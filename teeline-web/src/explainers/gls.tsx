@@ -412,12 +412,21 @@ function Chart({
   const padT = 10
   const padB = 18
 
+  const last = frame.chart[frame.chart.length - 1]
+  if (!last) return null
+  const isSummary = frame.kind === 'summary'
+  const bestValue = isSummary ? payoff.polishedG : last.best
+
   let min = Infinity
   let max = -Infinity
   for (const p of full.chart) {
     min = Math.min(min, p.g, p.h, p.best)
     max = Math.max(max, p.g, p.h, p.best)
   }
+  // The best label reports the polished cost on the summary frame, which can sit
+  // outside the pre-polish best series; include it so the label matches its y.
+  min = Math.min(min, bestValue)
+  max = Math.max(max, bestValue)
   const span = max - min || 1
 
   const x = (epoch: number) => padL + (epoch / EPOCHS) * (W - padL - padR)
@@ -426,9 +435,6 @@ function Chart({
   const line = (key: 'g' | 'h' | 'best') =>
     frame.chart.map((p) => `${x(p.epoch)},${y(p[key])}`).join(' ')
 
-  const last = frame.chart[frame.chart.length - 1]
-  const isSummary = frame.kind === 'summary'
-  const bestValue = isSummary ? payoff.polishedG : last.best
   const bestLabel = isSummary
     ? `best ${fmt1(bestValue)} (${fmtDelta1(payoff.deltaG)}, ${fmtPercent(payoff.pct)})`
     : `best ${fmt1(bestValue)}`
@@ -481,31 +487,29 @@ function Chart({
         </g>
       ))}
       {/* Direct end labels with values, anchored to the reserved right margin. */}
-      {last && (
-        <g className="gls-chart-labels">
-          <text
-            x={labelX}
-            y={y(last.g) - 4}
-            className="gls-chart-label gls-chart-g-label"
-          >
-            g {fmt1(last.g)}
-          </text>
-          <text
-            x={labelX}
-            y={y(last.h) + 10}
-            className="gls-chart-label gls-chart-h-label"
-          >
-            h {fmt1(last.h)}
-          </text>
-          <text
-            x={labelX}
-            y={y(last.best) + 12}
-            className="gls-chart-label gls-chart-best-label"
-          >
-            {bestLabel}
-          </text>
-        </g>
-      )}
+      <g className="gls-chart-labels">
+        <text
+          x={labelX}
+          y={y(last.g) - 4}
+          className="gls-chart-label gls-chart-g-label"
+        >
+          g {fmt1(last.g)}
+        </text>
+        <text
+          x={labelX}
+          y={y(last.h) + 10}
+          className="gls-chart-label gls-chart-h-label"
+        >
+          h {fmt1(last.h)}
+        </text>
+        <text
+          x={labelX}
+          y={y(bestValue) + 12}
+          className="gls-chart-label gls-chart-best-label"
+        >
+          {bestLabel}
+        </text>
+      </g>
       {/* Vertical rule on the current epoch. */}
       <line
         x1={x(Math.min(frame.epoch, EPOCHS))}
@@ -1079,7 +1083,10 @@ export default function GlsExplainer() {
 
       <div className="gls-viz-row">
         <div className="gls-map-col">
-          <TourMap frame={frame} preview={displayedRow} />
+          <TourMap
+            frame={frame}
+            preview={frame.kind === 'move' ? null : displayedRow}
+          />
           <BestInset frame={frame} />
         </div>
         <div className="gls-side-col">
