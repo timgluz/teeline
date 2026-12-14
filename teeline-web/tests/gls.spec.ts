@@ -346,15 +346,34 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-summary')).toContainText('Delta g +14.4')
   })
 
-  test('inspection on a move frame reports the row without drawing a preview', async ({
+  test('Stage 4 inspection previews the swap on s0 without corrupting the executed move', async ({
     page,
   }) => {
     await gotoStage(page, 'Escape Move')
+    // The executed move is drawn on the main map: two removed and two added edges.
+    await expect(page.locator('.gls-map line.gls-edge-removed')).toHaveCount(2)
+    await expect(page.locator('.gls-map line.gls-edge-added')).toHaveCount(2)
+    // Activate the +14.4 candidate row.
     await page.getByRole('button', { name: /Delta g \+14\.4/ }).click()
-    // No S0 swap preview is drawn on top of the post-move tour.
-    await expect(page.locator('.gls-preview')).toHaveCount(0)
-    // Inspection still reaches the live summary.
+    // A labelled candidate preview appears, drawing the swap on s0.
+    await expect(page.locator('.gls-s0-preview')).toBeVisible()
+    await expect(page.locator('.gls-s0-preview-title')).toContainText(
+      'candidate preview on s0',
+    )
+    await expect(
+      page.locator('.gls-s0-preview-map line.gls-edge-removed'),
+    ).toHaveCount(2)
+    await expect(
+      page.locator('.gls-s0-preview-map line.gls-edge-added'),
+    ).toHaveCount(2)
+    // The executed move map is intact (still two removed and two added edges),
+    // and no inline preview overlay is drawn over it.
+    await expect(page.locator('.gls-map line.gls-edge-removed')).toHaveCount(2)
+    await expect(page.locator('.gls-map line.gls-edge-added')).toHaveCount(2)
+    await expect(page.locator('.gls-map .gls-preview')).toHaveCount(0)
+    // Inspection reaches the live summary without moving the frame.
     await expect(page.locator('.gls-summary')).toContainText('Inspecting swap')
+    await expect(page.locator('.gls-hint')).toHaveText('frame 5/23')
   })
 
   test('every control is keyboard operable', async ({ page }) => {

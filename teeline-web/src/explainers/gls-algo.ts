@@ -53,6 +53,16 @@ export function penaltyOf(penalty: PenaltyMap, a: number, b: number): number {
   return penalty[edgeKey(a, b)] ?? 0
 }
 
+/** Every penalized edge (p > 0) as a sorted city pair, in insertion order. */
+export function penalizedPairs(penalty: PenaltyMap): CityPair[] {
+  return Object.entries(penalty)
+    .filter(([, v]) => v > 0)
+    .map(([key]) => {
+      const [a, b] = key.split('-').map(Number)
+      return makePair(a, b)
+    })
+}
+
 export function dist(a: number, b: number): number {
   const [ax, ay] = CITIES[a]
   const [bx, by] = CITIES[b]
@@ -314,8 +324,8 @@ export function polish(
   tour: number[],
   distFn: DistFn = dist,
 ): { tour: number[]; moves: number; minDeltaG: number } {
-  const { moves, endTour } = localSearch(tour, {}, 0, distFn)
   const empty: PenaltyMap = {}
+  const { moves, endTour } = localSearch(tour, empty, 0, distFn)
   let minDeltaG = Infinity
   for (const m of enumerateMoves(endTour, empty, distFn)) {
     if (m.deltaG < minDeltaG) minDeltaG = m.deltaG

@@ -9,11 +9,10 @@ import {
   ALPHA_MIN,
   ALPHA_MAX,
   ALPHA_STEP,
-  tourCost,
   tourEdges,
   edgeKey,
-  makePair,
   penaltyOf,
+  penalizedPairs,
   computeUtilities,
   buildFrames,
   fmtSigned,
@@ -59,10 +58,6 @@ function fmt2(x: number): string {
   return x.toFixed(2)
 }
 
-function fmtAlpha(x: number): string {
-  return x.toFixed(2)
-}
-
 /** The refund column value: 0 when a swap touches no penalized edge. */
 function fmtRefund(lambda: number, deltaP: number): string {
   if (deltaP === 0) return '0'
@@ -97,12 +92,7 @@ function TourMap({ frame, preview }: TourMapProps) {
   const moveAdded = frame.move ? frame.move.added : []
   const moveRemovedKeys = new Set(moveRemoved.map((e) => edgeKey(e[0], e[1])))
 
-  const penalizedEntries = Object.entries(frame.penalty)
-    .filter(([, v]) => v > 0)
-    .map(([key]) => {
-      const [a, b] = key.split('-').map(Number)
-      return makePair(a, b)
-    })
+  const penalizedEntries = penalizedPairs(frame.penalty)
 
   const penalizedOnTour = penalizedEntries.filter((e) =>
     tourKeys.has(edgeKey(e[0], e[1])),
@@ -370,6 +360,100 @@ function BestInset({ frame }: { frame: Frame }) {
   )
 }
 
+// ── S0 candidate preview (Stage 4) ────────────────────────────────────────────
+
+function S0PreviewMap({
+  row,
+  penalty,
+}: {
+  row: StripRow
+  penalty: Record<string, number>
+}) {
+  const removedKeys = new Set(row.removed.map((e) => edgeKey(e[0], e[1])))
+  const tourDraw = tourEdges(S0).filter(
+    (e) => !removedKeys.has(edgeKey(e[0], e[1])),
+  )
+  return (
+    <figure className="gls-s0-preview">
+      <figcaption className="gls-s0-preview-title">
+        candidate preview on s0
+      </figcaption>
+      <svg
+        viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+        className="gls-s0-preview-map"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <rect
+          x={0}
+          y={0}
+          width={VIEW_W}
+          height={VIEW_H}
+          className="gls-map-bg"
+        />
+        {tourDraw.map((e) => {
+          const p = CITIES[e[0]]
+          const q = CITIES[e[1]]
+          const penalized = (penalty[edgeKey(e[0], e[1])] ?? 0) > 0
+          return (
+            <line
+              key={`t-${edgeKey(e[0], e[1])}`}
+              x1={p[0]}
+              y1={p[1]}
+              x2={q[0]}
+              y2={q[1]}
+              className={
+                penalized
+                  ? 'gls-edge gls-edge-penalized'
+                  : 'gls-edge gls-edge-tour'
+              }
+            />
+          )
+        })}
+        {row.removed.map((e) => {
+          const p = CITIES[e[0]]
+          const q = CITIES[e[1]]
+          return (
+            <line
+              key={`rm-${edgeKey(e[0], e[1])}`}
+              x1={p[0]}
+              y1={p[1]}
+              x2={q[0]}
+              y2={q[1]}
+              className="gls-edge gls-edge-removed"
+            />
+          )
+        })}
+        {row.added.map((e) => {
+          const p = CITIES[e[0]]
+          const q = CITIES[e[1]]
+          const m = mid(e, CITIES)
+          return (
+            <g key={`ad-${edgeKey(e[0], e[1])}`}>
+              <line
+                x1={p[0]}
+                y1={p[1]}
+                x2={q[0]}
+                y2={q[1]}
+                className="gls-edge gls-edge-added"
+              />
+              <PlusMark x={m.x} y={m.y} cls="gls-plus" />
+            </g>
+          )
+        })}
+        {CITIES.map(([cx, cy], i) => (
+          <g key={`c${i}`}>
+            <circle cx={cx} cy={cy} r={5} className="gls-city" />
+            <text x={cx + 7} y={cy - 7} className="gls-city-label">
+              {i}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </figure>
+  )
+}
+
 // ── h gauge ───────────────────────────────────────────────────────────────────
 
 function HGauge({ frame }: { frame: Frame }) {
@@ -414,8 +498,8 @@ function Chart({
 
   const last = frame.chart[frame.chart.length - 1]
   if (!last) return null
-  const isSummary = frame.kind === 'summary'
-  const bestValue = isSummary ? payoff.polishedG : last.best
+  const usePolished = frame.kind === 'summary' || frame.kind === 'polish'
+  const bestValue = usePolished ? payoff.polishedG : last.best
 
   let min = Infinity
   let max = -Infinity
@@ -423,8 +507,8 @@ function Chart({
     min = Math.min(min, p.g, p.h, p.best)
     max = Math.max(max, p.g, p.h, p.best)
   }
-  // The best label reports the polished cost on the summary frame, which can sit
-  // outside the pre-polish best series; include it so the label matches its y.
+  // The best label reports the polished cost on the polish/summary frames, which
+  // can sit outside the pre-polish best series; include it so the label matches.
   min = Math.min(min, bestValue)
   max = Math.max(max, bestValue)
   const span = max - min || 1
@@ -435,7 +519,7 @@ function Chart({
   const line = (key: 'g' | 'h' | 'best') =>
     frame.chart.map((p) => `${x(p.epoch)},${y(p[key])}`).join(' ')
 
-  const bestLabel = isSummary
+  const bestLabel = usePolished
     ? `best ${fmt1(bestValue)} (${fmtDelta1(payoff.deltaG)}, ${fmtPercent(payoff.pct)})`
     : `best ${fmt1(bestValue)}`
 
@@ -614,13 +698,9 @@ function UtilityTable({ frame }: { frame: Frame }) {
     const onTour = computeUtilities(frame.tour, frame.penalty).filter(
       (u) => u.penalty > 0,
     )
-    const offTour = Object.entries(frame.penalty)
-      .filter(([, v]) => v > 0)
-      .map(([key]) => {
-        const [a, b] = key.split('-').map(Number)
-        return makePair(a, b)
-      })
-      .filter((e) => !tourKeys.has(edgeKey(e[0], e[1])))
+    const offTour = penalizedPairs(frame.penalty).filter(
+      (e) => !tourKeys.has(edgeKey(e[0], e[1])),
+    )
     return (
       <div className="gls-utility">
         <div className="gls-utility-title">Post-run utilities (p retained)</div>
@@ -790,7 +870,6 @@ function frameCallout(
     }
     case 'penalize': {
       const winners = frame.winner ?? []
-      const labels = winners.map(edgeLabel).join(', ')
       const rows = winners
         .map((w) =>
           frame.utilities?.find(
@@ -799,18 +878,21 @@ function frameCallout(
         )
         .filter((u): u is UtilityRow => u !== undefined)
       if (frame.stage === 2) {
-        const wu = rows[0]
-        const after = wu ? wu.length / 2 : 0
-        return `Penalize the winner${winners.length > 1 ? 's' : ''}: p${labels} goes 0 -> 1. Future utility ${wu ? fmt2(wu.length) : ''} / (1 + 1) = ${fmt2(after)}. lambda is still 0, so h = g.`
+        const clauses = rows.map(
+          (wu) =>
+            `p${edgeLabel(wu.edge)} goes 0 -> 1, future utility ${fmt2(wu.length)} / (1 + 1) = ${fmt2(wu.length / 2)}`,
+        )
+        return `Penalize the winner${winners.length > 1 ? 's' : ''}: ${clauses.join('; ')}. lambda is still 0, so h = g.`
       }
-      // Stage 5: the winner's previous penalty, the new lambda, and h.
-      const wu = rows[0]
-      const prev = wu ? wu.penalty : 0
-      const after = wu ? wu.length / (2 + prev) : 0
-      return `Penalize the highest-utility edge${winners.length > 1 ? 's' : ''} ${labels}: p goes ${prev} -> ${prev + 1}, future utility ${wu ? fmt2(wu.length) : ''} / (2 + ${prev}) = ${fmt2(after)}. lambda = alpha * g / n = ${fmtAlpha(alpha)} * ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}. h = g + lambda * sum(p) = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} * ${frame.onTourSum} = ${fmt1(frame.h)}.`
+      // Stage 5: each winner's previous penalty, the new lambda, and h.
+      const clauses = rows.map((wu) => {
+        const prev = wu.penalty
+        return `p${edgeLabel(wu.edge)} goes ${prev} -> ${prev + 1}, future utility ${fmt2(wu.length)} / (2 + ${prev}) = ${fmt2(wu.length / (2 + prev))}`
+      })
+      return `Penalize the highest-utility edge${winners.length > 1 ? 's' : ''}: ${clauses.join('; ')}. lambda = alpha * g / n = ${fmt2(alpha)} * ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}. h = g + lambda * sum(p) = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} * ${frame.onTourSum} = ${fmt1(frame.h)}.`
     }
     case 'lambda':
-      return `lambda = alpha * g / n = ${fmtAlpha(alpha)} * ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}. h = g + lambda * sum(p) = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} * ${frame.onTourSum} = ${fmt1(frame.h)}.`
+      return `lambda = alpha * g / n = ${fmt2(alpha)} * ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}. h = g + lambda * sum(p) = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} * ${frame.onTourSum} = ${fmt1(frame.h)}.`
     case 'move': {
       const m = frame.move!
       const prevG = frame.g - m.deltaG
@@ -1011,7 +1093,9 @@ export default function GlsExplainer() {
   const showGauge = frame.stage === 3
   const showCompare = frame.stage === 6 && frame.kind === 'summary'
 
-  const epoch1Lambda = (alpha * tourCost(S0)) / N
+  // Read the Epoch 1 lambda from the simulated trace rather than recomputing it,
+  // so the slider readout can never drift from the frames.
+  const epoch1Lambda = frames.find((f) => f.stage === 3)?.lambda ?? 0
 
   return (
     <div className="gls-root">
@@ -1074,7 +1158,7 @@ export default function GlsExplainer() {
           }
         />
         <output className="gls-mono gls-slider-value" htmlFor="gls-alpha">
-          {fmtAlpha(alpha)}
+          {fmt2(alpha)}
         </output>
         <span className="gls-mono gls-slider-lambda">
           Epoch 1 lambda = {fmt2(epoch1Lambda)}
@@ -1087,6 +1171,9 @@ export default function GlsExplainer() {
             frame={frame}
             preview={frame.kind === 'move' ? null : displayedRow}
           />
+          {frame.kind === 'move' && displayedRow && (
+            <S0PreviewMap row={displayedRow} penalty={frame.penalty} />
+          )}
           <BestInset frame={frame} />
         </div>
         <div className="gls-side-col">
@@ -1244,6 +1331,10 @@ const CSS = `
 .gls-best-edge { stroke: var(--gls-positive); stroke-width: 1.2; opacity: 0.9; fill: none; }
 .gls-best-city { fill: var(--gls-positive); }
 .gls-best-cost { margin-top: 4px; }
+
+.gls-s0-preview { margin: 0; border: 1px solid var(--gls-rule); border-radius: 6px; padding: 6px; }
+.gls-s0-preview-title { font-size: 0.72rem; color: var(--gls-muted); margin: 0 0 4px; }
+.gls-s0-preview-map { width: 100%; max-width: 220px; display: block; border-radius: 6px; }
 
 .gls-gauge { border: 1px solid var(--gls-rule); border-radius: 6px; padding: 8px; }
 .gls-gauge-bar { display: flex; height: 18px; border-radius: 4px; overflow: hidden; }

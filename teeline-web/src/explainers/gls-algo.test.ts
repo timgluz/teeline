@@ -781,6 +781,19 @@ describe('undo note and Stage 4 strip', () => {
     }
   })
 
+  it('stripRows appends the best move when it is not one of the four cheapest', () => {
+    const rows = stripRows({ '1-4': 1 }, 200)
+    expect(rows).toHaveLength(5)
+    const appended = rows[4]
+    const key = (e: readonly [number, number]) => edgeKey(e[0], e[1])
+    expect(new Set(appended.removed.map(key))).toEqual(new Set(['1-4', '5-7']))
+    expect(new Set(appended.added.map(key))).toEqual(new Set(['4-7', '1-5']))
+    expect(appended.deltaG).toBeCloseTo(57.535, 3)
+    expect(appended.deltaP).toBe(-1)
+    expect(appended.deltaH).toBeCloseTo(-142.465, 3)
+    expect(appended.verdict).toBe('selected')
+  })
+
   it('the undo note is absent when Epoch 1 made more than one move', () => {
     const escape = e1Move(20.845, -1, -3.587)
     const winner = e1Move(2.902, -1, -22.155)
