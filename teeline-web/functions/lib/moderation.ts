@@ -21,6 +21,10 @@ export const DEFAULT_MODERATION_POLICIES: ModerationPolicies = {
     instructions:
       'Is this visitor description spam: unsolicited advertising, link farming, scams, repetitive or irrelevant promotional text, or content unrelated to describing a TSP solver or its TSP tour? Solver names, algorithms, settings, results, and relevant project links are not spam.',
   },
+  display_name: {
+    instructions:
+      'Is this public display name spam or abusive: unsolicited advertising, link farming, URLs or contact details used for promotion, scams, profanity, harassment, or unrelated promotional text? Normal personal names, nicknames, and harmless humorous names are not spam.',
+  },
 }
 
 export interface ModerationInput {

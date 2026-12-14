@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Database from 'better-sqlite3'
 
 import { makeD1, SCHEMA, type D1Like } from '../../lib/test/sqlite-d1'
@@ -7,14 +7,35 @@ import { createSessionToken } from '../../lib/session'
 import { onRequestPatch as updateProfile } from './profile'
 
 let shim: D1Like
+let ai: { AI: { run: ReturnType<typeof vi.fn> } }
 const env = {
   SESSION_SECRET: 'test-session-secret',
   ALLOWED_ORIGINS: 'http://localhost:8788',
 } as never
 const NOW = 1_752_000_000_000
 
-function ctx(request: Request): never {
-  return { request, env: { ...env, DB: shim }, params: {} } as never
+function makeAi(probability = 0.05) {
+  const run = vi.fn(async () => ({
+    model: 'clef',
+    answers: { spam: { type: 'noul', noul: probability } },
+  }))
+  return { AI: { run } }
+}
+
+function ctx(
+  request: Request,
+  envOverrides: Record<string, unknown> = {},
+): never {
+  return {
+    request,
+    env: {
+      ...(env as unknown as Record<string, unknown>),
+      DB: shim,
+      ...ai,
+      ...envOverrides,
+    },
+    params: {},
+  } as never
 }
 
 function req(init: RequestInit = {}): Request {
@@ -39,6 +60,7 @@ async function cookieFor(userId: string): Promise<string> {
 beforeEach(() => {
   shim = makeD1(new Database(':memory:'))
   shim.exec(SCHEMA)
+  ai = makeAi()
 })
 
 describe('PATCH /api/auth/profile', () => {
@@ -148,5 +170,92 @@ describe('PATCH /api/auth/profile', () => {
     )
     expect(response.status).toBe(200)
     expect((await getUser(shim as never, 'u1'))?.display_name).toBe(name)
+  })
+
+  it('rejects HTML or script markup before moderation', async () => {
+    await createUser(shim as never, { id: 'u1', createdAt: NOW })
+    const cookie = await cookieFor('u1')
+    for (const displayName of [
+      '<script>alert(1)</script>',
+      '<img src=x onerror=alert(1)>',
+      '</script>',
+    ]) {
+      const response = await updateProfile(
+        ctx(
+          req({
+            headers: { Cookie: cookie },
+            body: JSON.stringify({ displayName }),
+          }),
+        ),
+      )
+      expect(response.status, displayName).toBe(400)
+      expect((await response.json()) as { error: string }).toMatchObject({
+        error: expect.stringContaining('HTML or script markup'),
+      })
+    }
+    expect(ai.AI.run).not.toHaveBeenCalled()
+    expect((await getUser(shim as never, 'u1'))?.display_name).toBeNull()
+  })
+
+  it('screens display names with Clef and rejects spam', async () => {
+    await createUser(shim as never, { id: 'u1', createdAt: NOW })
+    const spam = makeAi(0.9)
+    const response = await updateProfile(
+      ctx(
+        req({
+          headers: { Cookie: await cookieFor('u1') },
+          body: JSON.stringify({
+            displayName: 'Buy cheap tours at example.com',
+          }),
+        }),
+        spam,
+      ),
+    )
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({
+      error: 'Display name looks like spam. Choose a different name.',
+    })
+    expect(spam.AI.run).toHaveBeenCalledWith('@cf/cloudflare/clef', {
+      model: 'clef',
+      state: {
+        kind: 'display_name',
+        text: 'Buy cheap tours at example.com',
+      },
+      questions: {
+        spam: {
+          type: 'noul',
+          instructions: expect.stringContaining('display name'),
+        },
+      },
+    })
+    expect((await getUser(shim as never, 'u1'))?.display_name).toBeNull()
+  })
+
+  it('fails closed when display name moderation is unavailable', async () => {
+    await createUser(shim as never, { id: 'u1', createdAt: NOW })
+    const cookie = await cookieFor('u1')
+    const cases = [
+      { AI: undefined },
+      {
+        AI: {
+          run: vi.fn(async () => {
+            throw new Error('AI down')
+          }),
+        },
+      },
+    ]
+    for (const envOverrides of cases) {
+      const response = await updateProfile(
+        ctx(
+          req({
+            headers: { Cookie: cookie },
+            body: JSON.stringify({ displayName: 'Ada Lovelace' }),
+          }),
+          envOverrides,
+        ),
+      )
+      expect(response.status).toBe(503)
+    }
+    expect((await getUser(shim as never, 'u1'))?.display_name).toBeNull()
   })
 })
