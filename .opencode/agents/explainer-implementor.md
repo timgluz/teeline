@@ -138,7 +138,14 @@ tests; you do not change the solver.
    `id === ...` branch in `pages/algorithms/[id]/explainer/index.astro`, `EXPLAINER_SOLVERS`
    in `nav-data.ts`, `hasExplainer: true` on the algorithm page, and the algorithms index.
 5. Add Vitest for the pure module and Playwright for the route, controls, keyboard, narrow
-   viewport, and seeded selections.
+   viewport, and seeded selections. Write regression tests so they fail against the pre-fix
+   behavior or a deliberate mutation, and assert effective rendered geometry after transforms
+   and scaling, event-time and first-render state, geometry captured before touch or tap,
+   base state after removals, and exact labeled cells or rows. Separate hover, focus, and
+   pinned state with latest-intentional-input-wins precedence, clear frame-scoped selections
+   and deferred focus flags synchronously on navigation, keep merged entities' original
+   identities, give non-colour state an accessible name and contrast, and reconcile plan
+   numeric examples and layout thresholds with the shipped formatter and measured DOM.
 6. Run `npx tsc --noEmit`, `task web:test`, `task web:build`, the new Playwright spec, and
    `markdownlint` on the docs page.
 

@@ -91,11 +91,21 @@ The design must include, beyond the generic sections:
    frames. When a preview conflicts with the current frame's tour, render it in a separately
    labelled context for the tour it describes instead of disabling the interaction. Reserve
    layout space so dynamic previews never move their controls, and gate hover on hover
-   capability while keeping focus, click, and tap.
+   capability while keeping focus, click, and tap. Separate hover, focus, and pinned selection
+   state, and let the most recent intentional input win: keyboard focus or activation
+   supersedes a stationary hover, a later pointer entry may temporarily override focus,
+   pointer exit restores focus, and pinned state persists. Clear frame-scoped selections and
+   deferred focus flags synchronously on every navigation path so the first render of a new
+   frame never shows stale state.
 5. **Visual language.** Edges, colours, dashes, badges, legends, and the statistics panel.
    Explainers use their own scoped palette; follow `docs/web-design.md`. Tables use semantic
    headers and complete rows; charts label completed epochs as history, distinct from current
-   metrics, and keep endpoint labels from overlapping.
+   metrics, and keep endpoint labels from overlapping. Keep an entity's original identity in
+   labels, styles, and previews when a later stage merges or reindexes it. Convey selection
+   and balance state with an accessible name or text alternative, not colour or outline alone,
+   with contrast on every fill band; when that text is added, choose a form that fits the
+   layout budget and assert the measured width on the widest frame. Layout thresholds in the
+   plan are measured values, not guesses.
 6. **Honesty rule.** Every length, delta, and count is computed from the fixture; the
    explainer never fabricates an improvement. If a branch is unreachable in the UI, cover it
    in a unit test and say so. The final frame's payoff is the lesson's proof: compute it once,
@@ -110,6 +120,10 @@ The design must include, beyond the generic sections:
    assume. Read displayed values from the frame or payoff instead of recomputing them in
    the view, and use one shared formatter. Displayed deltas preserve a nonzero value's sign;
    tests assert exact display rounding, not only that operands re-add within a tolerance.
+   Numeric examples, formatting round-trips, exact thresholds, and quoted copy in the design
+   and spec are test contracts: derive them with the same formatter and rounding rule the
+   explainer ships, and update the approved change together with the tests when implementation
+   necessarily differs.
 7. **Registration checklist.** `EXPLAINER_META` / `EXPLAINER_IDS`, the static import and
    `id === ...` branch in `pages/algorithms/[id]/explainer/index.astro`, `EXPLAINER_SOLVERS`
    in `nav-data.ts`, `hasExplainer: true` on the algorithm page, the docs CTA, and the
@@ -130,8 +144,14 @@ Use the same shape as the SFC and EAX explainers:
    that names its rule, point-in-time frame state and pre/post labels, structural and geometry
    assertions such as semantic table headers and row counts, SVG label bounds and
    non-overlapping labels, `toBeInViewport({ ratio: 1 })` for narrow controls rather than
-   only `toBeVisible()`, and hover/touch stability so a dynamic preview never moves its
-   trigger);
+   only `toBeVisible()`, hover/touch stability so a dynamic preview never moves its trigger,
+   mutation-checkable regression assertions that fail against the pre-fix behavior or a
+   deliberate mutation, effective rendered geometry after marker transforms and scaling,
+   event-time and first-render state, geometry captured before touch or tap, base state after
+   removals as well as overlays, exact labeled rows and cells instead of whole-container
+   substrings, mixed keyboard and pointer input precedence sequences, stable entity identities
+   after merges, accessible names and contrast for non-colour state, and width regression on
+   the widest wording);
 5. integration gate (`npx tsc --noEmit`, `task web:test`, `task web:build`, the new
    Playwright spec, `markdownlint` on the docs page).
 
@@ -173,7 +193,14 @@ behavior (a preview, a control, a reported surface) is itself a finding. A local
 not closed until affected frame kinds, narrow hover/touch layout, accessibility, and runtime
 cost are re-tested, not only the line that changed. Check rendered structure and geometry
 (semantic table headers and rows, non-overlapping SVG labels, narrow controls fully in the
-viewport), not only text presence.
+viewport), not only text presence. Mutation-check each regression test by reverting or
+corrupting the fixed value and confirming the test fails; confirm assertions read effective
+rendered geometry, event-time and first-render state, pre-interaction geometry, and base state
+after removals, not raw attributes, eventual DOM, or whole-container substrings. Exercise
+mixed keyboard and pointer sequences and confirm the most recent intentional input wins and
+frame-scoped state clears synchronously; check that merged or reindexed entities keep their
+original identities and that non-colour state has accessible text and contrast. Confirm plan
+numeric examples and layout thresholds match the shipped formatter and measured layout.
 
 ## Phase 6: cold learner review
 
@@ -222,8 +249,17 @@ next brainstormer or planner should do differently.
 - [ ] Rendered structure and geometry are asserted: semantic table headers and rows, every
       payoff surface, SVG label bounds and non-overlapping labels, and narrow controls fully in
       the viewport, not only visible or matched by substring.
+- [ ] Regression assertions fail against the pre-fix behavior or a deliberate mutation, and
+      read effective rendered geometry, event-time state, pre-interaction geometry, and base
+      state after removals.
 - [ ] Required interactions survive in their correct frame context; dynamic previews do not
       move their trigger, and touch, hover, keyboard, and narrow layouts are covered.
+- [ ] The most recent intentional input wins, and frame-scoped selections and deferred focus
+      flags clear synchronously on every navigation path.
+- [ ] Merged or reindexed entities keep their original identities, and state shown by colour
+      or outline has an accessible name and contrast.
+- [ ] Numeric examples and layout thresholds in the plan match the shipped formatter and
+      measured layout.
 - [ ] Fixes are re-checked against the original contract and adjacent contracts; a fix that
       disables required behavior is blocked.
 - [ ] The explainer is a visualization, not a second solver.
