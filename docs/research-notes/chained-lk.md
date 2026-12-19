@@ -49,7 +49,7 @@ than `lk` options?
 | id | parent | hypothesis | approach | cheapest falsifier | status | evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | `B1` (`clk-zero-temp`) | `R0` | Zero-temperature Chained-LK fills a missing canonical slot. | Uniform `double_bridge` plus `lk_pass` plus strict-better acceptance. | Diff against `src/tsp/lin_kernighan.rs` and `ils-double-bridge.md`. | `analytical-prune` | Already shipped as `lk`, already declined as `ils-double-bridge` (lesson 15). |
-| `B2` (`lsmc-metropolis`) | `R0` | Separate chain state `s` with Metropolis acceptance and a bounded kick escapes basins where `T = 0` `lk` stalls. | Shipped `lk_pass`, chain state `s`, Metropolis acceptance, bounded kick with `added_weight <= 10 * avg_edge`. | 5-seed equal-wall comparison against `T = 0` bounded and uniform controls. | `prototype-prune` | Bounded kick lost to uniform double-bridge 6/6 at `T = 0`; full B2 cleared the uniform null on only 1 of 4 unsaturated instances and lost `dsj1000` to `vns` and `gls`. |
+| `B2` (`lsmc-metropolis`) | `R0` | Separate chain state `s` with Metropolis acceptance and a bounded kick escapes basins where `T = 0` `lk` stalls. | Shipped `lk_pass`, chain state `s`, Metropolis acceptance, bounded kick with `added_weight <= 10 * avg_edge`. | 5-seed equal-epoch comparison against `T = 0` bounded and uniform controls (wall differed by arm; no enforced wall cap). | `prototype-prune` | Bounded kick lost to uniform double-bridge 6/6 at `T = 0`; full B2 cleared the uniform null on only 1 of 4 unsaturated instances and lost `dsj1000` to `vns` and `gls`. |
 | `B3` (`clk-acr-localized-dlb`) | `R0` | Applegate, Cook and Rohe's localized random-walk kicks plus DLBs and a fixed `lk_pass` orientation drive Chained-LK quality. | Fix the Regime A orientation bug, add neighborhood-scoped DLBs, use a candidate-graph random-walk kick. | Check whether B3 can justify a new solver once B2 removed Markov acceptance as the differentiator. | `analytical-prune` | The orientation fix and DLBs belong to `improve-lk`; a `T = 0` kick-sampling change belongs inside `lk` (lessons 15, 16, 18, 23). B2's bounded kick lost 6/6 at Teeline's instance scale. |
 | `B4` (`lsmc-3opt`) | `R0` | First-improvement 3-opt LSMC clears the bar without LK chains. | 3-opt plus bounded kick plus Metropolis acceptance. | Literature hierarchy and `three_opt` timeout on `dsj1000`. | `analytical-prune` | Martin, Otto and Felten replaced 3-opt with LK as faster and stronger; `vns` dominates this ground. |
 
@@ -79,10 +79,19 @@ revisit condition, not a `hold` (lesson 32).
 - Every run used an explicit `timeout`; the 108-row matrix completed with exit 0 under the
   hard timeouts. The primary temperature was fixed at `T = 1.0 * avg_edge`, not selected from
   the sweep.
+- **Budget limitation.** The written bar specified enforced equal per-seed wall caps. The
+  prototype used fixed epoch budgets instead (500/500/2000/2000/2000/600 on
+  `berlin52`/`kroA100`/`a280`/`gr120`/`ch150`/`dsj1000`) inside the hard timeouts, and the
+  arms did different work per epoch. Recorded wall times differ by arm, especially on
+  `dsj1000`: `null-all` mean 34.7 s (range 27.5 to 40.5 s) versus `b2` 18.5 s (16.9 to
+  20.1 s) and `null-accept` 17.0 s (15.8 to 18.8 s); on `a280`, `null-all` averaged 2.27 s
+  versus about 1.36 s for `b2` and `null-accept`. The comparison below is therefore an equal
+  epoch-budget comparison, not an enforced equal-wall comparison. Conclusions that depend on
+  equal wall are weakened accordingly, and the equal-wall revisit gate remains unmeasured.
 
 ### Results
 
-Primary arms, 5-seed medians (seeds 1 to 5):
+Primary arms, 5-seed medians (seeds 1 to 5; equal epoch budget, not equal wall):
 
 | instance | opt | b2 (`T=1.0`) | null-accept (`T=0`, bounded) | null-all (`T=0`, uniform) |
 | --- | ---: | ---: | ---: | ---: |
@@ -107,6 +116,9 @@ Recorded same-machine peers from `docs/research-notes/vns.md`: `lk --n_nearest 1
 18,792,288 in 36.8 s; `gls` gets `dsj1000` 19,582,412; `eax` reaches 18,660,188 in 30.2 s.
 
 ### Falsifier checks
+
+All comparisons below use the fixed per-instance epoch budgets rather than enforced equal
+wall caps (see the budget limitation in Method).
 
 1. **Metropolis acceptance versus `T = 0` on the same bounded kick.** At primary `T = avg_edge`
    over 5 seeds, `b2` beats `null-accept` on `berlin52`, `kroA100`, `a280`, and `gr120`, and
@@ -133,7 +145,8 @@ bit-identical tours and costs.
 
 The evidence verifier returned `reproduced`. All manifest hashes matched, all 108 raw log rows
 agreed one-to-one with the TSV, and the decisive rows reran exactly: `a280` `null-all` 2,631
-versus `b2` 2,606, and `dsj1000` `null-all` 19,439,894 versus `b2` `T=0.3` 19,728,392.
+versus `b2` `T=0.6` 2,606 (3-seed sweep), and `dsj1000` `null-all` 19,439,894 versus `b2`
+`T=0.3` 19,728,392 (3-seed sweep).
 Determinism checks were bit-identical. An initial summary discrepancy labeled the 3-seed sweep
 as 5-seed; the bundle was corrected and rechecked. The bundle is locally replayable but relies
 on unhashed local instances and abbreviated appended commands.
@@ -143,9 +156,12 @@ on unhashed local instances and abbreviated appended commands.
 **Declined** (3 of 3: scout, prototyper, reviewer). No adjudication was needed. Candidate row
 state is `declined`.
 
-1. B2 failed its bar. The bounded kick lost to uniform `double_bridge` 6 of 6 at `T = 0`, and
-   full B2 beat the uniform null on only 1 of 4 unsaturated instances while losing `dsj1000`
-   to both `vns` and `gls` (lessons 1, 7, 23, 25).
+1. B2 failed the measured equal-epoch comparison (not an enforced equal-wall test; see
+   Method). The bounded kick lost to uniform `double_bridge` 6 of 6 at `T = 0`, and full B2
+   beat the uniform null on only 1 of 4 unsaturated instances while losing `dsj1000` to both
+   `vns` and `gls` at the tested budgets (lessons 1, 7, 23, 25). Because the arms' wall times
+   differ, these numbers do not prove an equal-wall loss; the equal-wall comparison remains an
+   open measurement in the revisit gate.
 2. B1 and B4 are analytically pruned. Zero-temperature Chained-LK already ships as `lk`, and
    3-opt LSMC is dominated by LK-LSMC and `vns`.
 3. B3 cannot justify a new `Solvers` variant. Without Markov acceptance as the differentiator,
@@ -209,8 +225,9 @@ the work under `improve-lk` and `lk` options.
 
 1. On an `improve-lk`-repaired `lk_pass` (orientation fix, both orientations, or-opt, DLBs),
    `(T > 0, uniform double_bridge)` with a stated temperature scaling and fixed parameters
-   (no best-of-sweep selection) beats both `T = 0` improved `lk` and `vns` on `dsj1000` at
-   equal per-seed wall on at least 3 of 4 core instances `{berlin52, kroA100, a280, dsj1000}`.
+   (no best-of-sweep selection) beats both `T = 0` improved `lk` and `vns` on `dsj1000` under
+   enforced equal per-seed wall caps with recorded runtimes on at least 3 of 4 core instances
+   `{berlin52, kroA100, a280, dsj1000}`.
 2. The gain requires Markov-chain state or a schedule that cannot be expressed cleanly as an
    `lk` option.
 
