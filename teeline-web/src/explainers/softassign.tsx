@@ -52,16 +52,18 @@ function edgeKey(e: Edge): string {
   return `${e.from}->${e.to}`
 }
 
-const MATH_FUNCTIONS = new Set(['exp', 'logsumexp', 'argmin', 'argmax'])
+const MATH_FUNCTIONS = new Set(['exp', 'logsumexp'])
 
 /**
- * Render the explainer's inline math notation (`tau_0`, `u_i`, `C_ij`,
- * `logsumexp_{j != i}`, `*`, `->`, `!=`) as styled HTML variables, functions,
- * and subscripts. Callout strings stay plain text for summaries and tests.
+ * Render the explainer's math-only callout and caption strings (`tau_0`,
+ * `u_i`, `C_ij`, `logsumexp_{j != i}`, `*`, `->`, `!=`) as styled HTML
+ * variables, functions, subscripts, and superscripts. The renderer assumes
+ * these strings contain no code-like prose tokens; summaries use the original
+ * plain strings.
  */
 function renderMath(text: string): ComponentChildren {
   const token =
-    /([A-Za-z]+)_(?:\{([^{}]+)\}|([A-Za-z0-9]+))|([A-Za-z]+)\^\{([^{}]+)\}|([A-Za-z]+)\^([A-Za-z0-9]+)|\b(?:exp|logsumexp)\b|\btau\b|!=|->|\*/g
+    /\b([A-Za-z]+)_(?:\{([^{}]+)\}|([A-Za-z0-9]+))|\b([A-Za-z]+)\^(?:\{([^{}]+)\}|([A-Za-z0-9]+))|\b(?:exp|logsumexp)\b|\btau\b|!=|->|\*/g
   const nodes: ComponentChildren[] = []
   let last = 0
   let match: RegExpExecArray | null
@@ -94,26 +96,19 @@ function renderMath(text: string): ComponentChildren {
     } else if (raw === '*') {
       pushText('·')
     } else if (match[1]) {
-      const base = match[1]
       const sub = match[2] ?? match[3] ?? ''
       nodes.push(
         <span key={key++} className="sa-math-expr">
-          {mathBase(base)}
+          {mathBase(match[1])}
           <sub>{renderMath(sub)}</sub>
         </span>,
       )
     } else if (match[4]) {
+      const sup = match[5] ?? match[6] ?? ''
       nodes.push(
         <span key={key++} className="sa-math-expr">
           {mathBase(match[4])}
-          <sup>{renderMath(match[5] ?? '')}</sup>
-        </span>,
-      )
-    } else if (match[6]) {
-      nodes.push(
-        <span key={key++} className="sa-math-expr">
-          {mathBase(match[6])}
-          <sup>{renderMath(match[7] ?? '')}</sup>
+          <sup>{renderMath(sup)}</sup>
         </span>,
       )
     } else if (raw === 'tau') {
