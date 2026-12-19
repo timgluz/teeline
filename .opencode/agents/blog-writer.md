@@ -3,7 +3,7 @@
 name: "blog-writer"
 description: "Drafts or rewrites a blog post in the project voice and verifies its claims."
 mode: subagent
-model: "anthropic/claude-opus-5-5"
+model: "openrouter/anthropic/claude-opus-5.5"
 permissions:
   - action: "*"
     resource: "*"

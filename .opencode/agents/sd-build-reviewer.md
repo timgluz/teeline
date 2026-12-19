@@ -3,7 +3,7 @@
 name: "sd-build-reviewer"
 description: "Judges the implementation and benchmark evidence and returns the merge or publish verdict."
 mode: subagent
-model: "openrouter/openai/gpt-6.3-astra"
+model: "openrouter/openai/gpt-6.2-sol"
 permissions:
   - action: "*"
     resource: "*"

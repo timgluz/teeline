@@ -20,7 +20,7 @@ description: |
   A substantial voice/structure rewrite of an existing draft is a blog-writer task, not an editorial review.
   </commentary>
   </example>
-model: anthropic/claude-opus-5-5
+model: openrouter/anthropic/claude-opus-5.5
 color: green
 summary: "Drafts or rewrites a blog post in the project voice and verifies its claims."
 permissions:

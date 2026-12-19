@@ -3,7 +3,7 @@
 name: "algorithm-plan-writer"
 description: "Turns accepted research evidence into the implementation plan for the SD workshop."
 mode: subagent
-model: "anthropic/claude-opus-5-5"
+model: "openrouter/anthropic/claude-opus-5.5"
 permissions:
   - action: "*"
     resource: "*"

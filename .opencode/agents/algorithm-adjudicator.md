@@ -3,7 +3,7 @@
 name: "algorithm-adjudicator"
 description: "Breaks a research deadlock with a final accept, hold, or decline decision."
 mode: subagent
-model: "anthropic/claude-fable-5-2"
+model: "openrouter/anthropic/claude-fable-5.2"
 permissions:
   - action: "*"
     resource: "*"

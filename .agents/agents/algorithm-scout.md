@@ -11,7 +11,7 @@ description: |
   Framing the question and the bar before any code is the scout's job.
   </commentary>
   </example>
-model: google/gemini-4-hydrogen
+model: openrouter/google/gemini-4-hydrogen
 color: blue
 summary: "Frames an algorithm candidate and writes the acceptance bar before any prototype."
 permissions:

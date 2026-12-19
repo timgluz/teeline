@@ -18,7 +18,7 @@ class ParseTests(unittest.TestCase):
             agent = model.parse_agent(root / ".agents/agents/a.md")
             self.assertEqual(agent.name, "a")
             self.assertEqual(agent.summary, "Test agent.")
-            self.assertEqual(agent.model, "google/gemini-4-hydrogen")
+            self.assertEqual(agent.model, "openrouter/google/gemini-4-hydrogen")
             self.assertIn("permissions", {key for key in dir(agent)})
             self.assertTrue(agent.body.startswith("# A"))
 
@@ -64,7 +64,7 @@ class RuntimeDocumentTests(unittest.TestCase):
             self.assertIn("mode:", document)
             self.assertIn("mode: subagent", document)
             self.assertIn('description: "Test agent."', document)
-            self.assertIn('model: "google/gemini-4-hydrogen"', document)
+            self.assertIn('model: "openrouter/google/gemini-4-hydrogen"', document)
             self.assertNotIn("color:", document)
             self.assertNotIn("tools:", document)
             self.assertTrue(document.endswith(agent.body))
@@ -86,21 +86,21 @@ class SkillReferenceTests(unittest.TestCase):
 class DocsTests(unittest.TestCase):
     def test_model_policy_scope(self) -> None:
         identifiers = model.parse_model_policy(docs_text())
-        self.assertEqual(identifiers, {"google/gemini-4-hydrogen"})
+        self.assertEqual(identifiers, {"openrouter/google/gemini-4-hydrogen"})
 
     def test_workshop_tables_ignore_runtime(self) -> None:
         rows = model.parse_workshop_tables(docs_text())
         self.assertEqual(rows, [("## Algorithm research", "a", "Gemini Hydrogen")])
 
-    def test_display_alias_and_migration(self) -> None:
-        self.assertTrue(
-            model.display_model_is_allowed(
-                "anthropic/claude-opus-5-5", "Opus 5.5"
-            )
-        )
+    def test_display_alias(self) -> None:
         self.assertTrue(
             model.display_model_is_allowed(
                 "openrouter/anthropic/claude-opus-5.5", "Opus 5.5"
+            )
+        )
+        self.assertFalse(
+            model.display_model_is_allowed(
+                "anthropic/claude-opus-5-5", "Opus 5.5"
             )
         )
         self.assertFalse(

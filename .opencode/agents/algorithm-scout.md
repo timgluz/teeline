@@ -3,7 +3,7 @@
 name: "algorithm-scout"
 description: "Frames an algorithm candidate and writes the acceptance bar before any prototype."
 mode: subagent
-model: "google/gemini-4-hydrogen"
+model: "openrouter/google/gemini-4-hydrogen"
 permissions:
   - action: "*"
     resource: "*"

@@ -16,7 +16,7 @@ description: |
   External grounding is a separate evidence-producing role before drafting.
   </commentary>
   </example>
-model: openrouter/openai/gpt-6.3-astra
+model: openrouter/openai/gpt-6.2-sol
 color: cyan
 summary: "Grounds a chosen blog angle in cited sources and returns a claim ledger before drafting."
 permissions:

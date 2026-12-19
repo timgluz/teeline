@@ -13,29 +13,27 @@ user-facing or cross-surface, `sd-adversarial-reviewer`.
 The workshops use different model families for planning, implementation, and review, and keep
 evidence production separate from judgement. IDs below are the exact OpenCode model references.
 
-Claude models use the Anthropic provider first so its remaining credits are consumed before the
-full OpenRouter migration. When that migration happens, change `anthropic/claude-opus-5-5` to
-`openrouter/anthropic/claude-opus-5.5` and `anthropic/claude-fable-5-2` to
-`openrouter/anthropic/claude-fable-5.2`. Other `openrouter/` IDs already route through
-OpenRouter; the rest use their configured provider.
+DeepSeek models use the direct DeepSeek provider. All other workshop models route through
+OpenRouter so billing and cost tracking stay in one place.
 
 | Role family | Model | Used for |
 | --- | --- | --- |
-| Explore | `google/gemini-4-hydrogen` | Scouting and brainstorming |
-| Review | `google/gemini-4-hydrogen` | Explainer plan review, SD spec and task review, educational/novelty review, and blog editorial review |
+| Explore | `openrouter/google/gemini-4-hydrogen` | Scouting and brainstorming |
+| Review | `openrouter/google/gemini-4-hydrogen` | Explainer plan review, SD spec and task review, educational/novelty review, and blog editorial review |
 | SD design review and plan lead | `openrouter/moonshotai/kimi-k3.1-pro` | Software-development design review and final plan verdict |
 | SD API review | `openrouter/openai/gpt-6.2-sol` | Conditional API and security review of software-development plans |
 | Build | `deepseek/deepseek-v4-pro` | Prototypes and implementation |
 | Mechanical and close | `deepseek/deepseek-flash` | Benchmark measurement, retrospectives, publication, readability metrics |
-| Plan, research review, and blog | `anthropic/claude-opus-5-5` | Plan authoring, research correctness review, and blog drafting |
-| Independent build and learner review | `openrouter/openai/gpt-6.3-astra` | Build review, cold learner review, and blog source research |
+| Plan, research review, and blog | `openrouter/anthropic/claude-opus-5.5` | Plan authoring, research correctness review, and blog drafting |
+| Independent build, learner, and source research | `openrouter/openai/gpt-6.2-sol` | Build review, cold learner review, and blog source research |
 | Research evidence reproduction | `openrouter/openai/gpt-6.2-sol` | Independent reproduction of the decisive research rows, provenance, and determinism claims |
 | Adversarial review | `openrouter/qwen/qwen4-max` | Outside-in failure discovery on cross-surface changes |
-| Adjudicate | `anthropic/claude-fable-5-2` | Research deadlocks only |
+| Adjudicate | `openrouter/anthropic/claude-fable-5.2` | Research deadlocks only |
 
-Evidence reproduction uses GPT-6.2 Sol rather than Astra because it is a mechanical
-command-replay role, and Astra's higher output price is reserved for build, learner, and blog
-review.
+GPT-6.2 Sol handles build, learner, and source research with a 1.05M context at a lower token
+price and task cost than the retired flagship. It is also the evidence-reproduction and
+API-review model, so verification work stays in one OpenAI family distinct from the Claude
+planner and DeepSeek implementor.
 
 Software-development plan review is split by artifact. Gemini Hydrogen reviews the proposal
 and spec delta and the task order; Kimi K3.1 Pro reviews the design and leads the final
@@ -112,7 +110,7 @@ control.
 | Agent | Model | Role |
 | --- | --- | --- |
 | `blog-brainstormer` | Gemini Hydrogen | Generate 5–7 post angles with outlines, readers, evidence, and external-claims needs |
-| `blog-researcher` | GPT-6.3 Astra | Ground a chosen angle in cited sources; return a claim ledger, not prose |
+| `blog-researcher` | GPT-6.2 Sol | Ground a chosen angle in cited sources; return a claim ledger, not prose |
 | `blog-writer` | Opus 5.5 | Draft or rewrite a post, use a research brief, stay repository-first, validate the build |
 | `blog-editor` | Gemini Hydrogen | Independent editorial review; fact-checks repository and external claims; no edits |
 | `readability-checker` | DeepSeek Flash | Quantitative readability metrics only |
@@ -129,8 +127,8 @@ are in [`docs/writing-style.md`](writing-style.md).
 | `explainer-planner` | Opus 5.5 | Plan | Reads prior lessons; produces the OpenSpec change and the explainer checklist |
 | `explainer-plan-reviewer` | Gemini Hydrogen | Check | Validates the plan, checks it against the explainer checklist, and posts findings on the plan PR |
 | `explainer-implementor` | DeepSeek V4 Pro | Do | `openspec-apply-change` plus the built explainer |
-| `explainer-build-reviewer` | GPT-6.3 Astra | Check | Delivery review: tests, a11y, reduced motion, responsive, registration, honest stats |
-| `explainer-learner-reviewer` | GPT-6.3 Astra | Check | Fresh-session cold learner walkthrough after build review passes; targeted or fresh re-check |
+| `explainer-build-reviewer` | GPT-6.2 Sol | Check | Delivery review: tests, a11y, reduced motion, responsive, registration, honest stats |
+| `explainer-learner-reviewer` | GPT-6.2 Sol | Check | Fresh-session cold learner walkthrough after build review passes; targeted or fresh re-check |
 | `explainer-retrospective` | DeepSeek Flash | Act | Records lessons, updates the checklist when warranted, and opens the record PR |
 
 Flow: `explainer-brainstormer` → `explainer-planner` (OpenSpec propose) → plan PR + Gemini
@@ -191,7 +189,7 @@ and an accepted candidate also leaves an implementation plan in
 | `sd-plan-reviewer` | Kimi K3.1 Pro | Check | Lead: aggregates the specialist comments, validates the change, and posts the final plan verdict |
 | `sd-implementor` | DeepSeek V4 Pro | Do | `openspec-apply-change`, code, tests, docs, benchmark metadata, and the implementation PR |
 | `sd-benchmarker` | DeepSeek Flash | Check | Pre-merge preview and post-merge publish candidate; comparability, Tier A rows, provenance, determinism |
-| `sd-build-reviewer` | GPT-6.3 Astra | Check | Pre-merge delivery verdict and post-merge publish gate |
+| `sd-build-reviewer` | GPT-6.2 Sol | Check | Pre-merge delivery verdict and post-merge publish gate |
 | `sd-adversarial-reviewer` | Qwen4 Max | Check | Conditional outside-in attack after build review approves |
 | `sd-publisher` | DeepSeek Flash | Act | Confirmed upload of reviewed rows, live verification, archive and outcome PR |
 

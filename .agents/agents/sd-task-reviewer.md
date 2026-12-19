@@ -14,7 +14,7 @@ description: |
   Task review is mechanical and repo-specific: it reads the actual tests and key lists rather than only the task prose.
   </commentary>
   </example>
-model: google/gemini-4-hydrogen
+model: openrouter/google/gemini-4-hydrogen
 color: blue
 summary: "Reviews task order, verification commands, coverage, and benchmark gates on the plan PR."
 permissions:

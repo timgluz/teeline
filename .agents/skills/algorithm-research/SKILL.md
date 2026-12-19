@@ -23,7 +23,7 @@ algorithm-scout        Gemini Hydrogen   question, options, expected quality/com
         ↓
 algorithm-prototyper   DeepSeek V4 Pro   cheapest end-to-end prototype + measured comparison
         ↓
-algorithm-evidence-verifier GPT-6.3 Astra independent reproduction of decisive rows
+algorithm-evidence-verifier GPT-6.2 Sol independent reproduction of decisive rows
         ↓
 algorithm-reviewer     Opus 5.5          independent correctness/fairness/repo-fit review
         ↓

@@ -3,7 +3,7 @@
 name: "algorithm-reviewer"
 description: "Reviews the evidence, comparison fairness, repo fit, and cost, then returns accept, hold, or decline."
 mode: subagent
-model: "anthropic/claude-opus-5-5"
+model: "openrouter/anthropic/claude-opus-5.5"
 permissions:
   - action: "*"
     resource: "*"

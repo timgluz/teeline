@@ -3,7 +3,7 @@
 name: "sd-spec-reviewer"
 description: "Reviews the plan's proposal and spec delta and posts spec findings on the plan PR."
 mode: subagent
-model: "google/gemini-4-hydrogen"
+model: "openrouter/google/gemini-4-hydrogen"
 permissions:
   - action: "*"
     resource: "*"

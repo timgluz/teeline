@@ -25,9 +25,9 @@ plan PR + Gemini review   Gemini Carbon   plan review; no separate reviewer
         ↓ human approves
 explainer-implementor     DeepSeek V4 Pro openspec-apply-change + code
         ↓
-explainer-build-reviewer  GPT-6.3 Astra   delivery review
+explainer-build-reviewer  GPT-6.2 Sol   delivery review
         ↓ build review passes
-explainer-learner-reviewer GPT-6.3 Astra   cold learner walkthrough
+explainer-learner-reviewer GPT-6.2 Sol   cold learner walkthrough
         ↓ findings closed
 merge
         ↓
@@ -38,7 +38,7 @@ explainer-retrospective   DeepSeek Flash  lessons PR, checklist, follow-up
 - **Author the plan** uses Opus 5.5.
 - **Plan review** is Gemini Carbon on the plan PR; do not duplicate it in another model.
 - **Implement** uses DeepSeek V4 Pro.
-- **Build review** and **cold learner review** use GPT-6.3 Astra in separate sessions, a
+- **Build review** and **cold learner review** use GPT-6.2 Sol in separate sessions, a
   different family from the brainstormer, planner, and implementor.
 - **Retrospective** uses DeepSeek Flash after merge and opens the record PR.
 
@@ -163,7 +163,7 @@ Do not change the Rust solver, WASM, API, CLI, or benchmarks.
 
 ## Phase 5: build review
 
-The build reviewer runs on GPT-6.3 Astra. It checks the implementation against the approved
+The build reviewer runs on GPT-6.2 Sol. It checks the implementation against the approved
 spec and this checklist, and runs the tests. Report a verdict and prioritized findings; do not
 edit files. On the final frame, check that every surface that reports the payoff agrees with
 the computed result, and that one drawn endpoint and its callout copy match the trace. Green
@@ -177,7 +177,7 @@ viewport), not only text presence.
 
 ## Phase 6: cold learner review
 
-After the build review passes, `explainer-learner-reviewer` runs on GPT-6.3 Astra in a fresh
+After the build review passes, `explainer-learner-reviewer` runs on GPT-6.2 Sol in a fresh
 session. It walks the explainer before reading the design intent, narrates each stage, tries
 the interactions, states the takeaway and the misconception corrected, and only then compares
 its cold read with the approved learning objective. It returns `objective-legible` or

@@ -11,7 +11,7 @@ description: |
   A cold comprehension check is different from reviewing the implementation against its spec.
   </commentary>
   </example>
-model: openrouter/openai/gpt-6.3-astra
+model: openrouter/openai/gpt-6.2-sol
 color: green
 summary: "Performs a cold learner walkthrough and reports whether the objective is legible."
 permissions:

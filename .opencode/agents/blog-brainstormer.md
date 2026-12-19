@@ -3,7 +3,7 @@
 name: "blog-brainstormer"
 description: "Generates and ranks distinct blog post angles from the repository's work."
 mode: subagent
-model: "google/gemini-4-hydrogen"
+model: "openrouter/google/gemini-4-hydrogen"
 permissions:
   - action: "*"
     resource: "*"

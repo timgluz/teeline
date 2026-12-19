@@ -11,7 +11,7 @@ description: |
   A deadlock with no majority is the only reason to invoke the adjudicator.
   </commentary>
   </example>
-model: anthropic/claude-fable-5-2
+model: openrouter/anthropic/claude-fable-5.2
 color: purple
 summary: "Breaks a research deadlock with a final accept, hold, or decline decision."
 permissions:
