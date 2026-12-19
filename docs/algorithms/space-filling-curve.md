@@ -2,7 +2,7 @@
 id: "space_filling_curve"
 name: "Space-Filling Curve"
 typeBadge: "Heuristic / constructive"
-description: "Projects city coordinates onto a 2^p × 2^p grid, maps each cell to a Hilbert or Morton curve index, and sorts cities by that index. O(n log n), deterministic, and a fast geometric warm start for local search."
+description: "Projects city coordinates onto a 2ᵖ × 2ᵖ grid, maps each cell to a Hilbert or Morton curve index, and sorts cities by that index. O(n log n), deterministic, and a fast geometric warm start for local search."
 hasExplainer: true
 ---
 # Space-Filling Curve
@@ -86,7 +86,7 @@ geometric warm start, not a surveyed map.
 | Flag | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `--curve-type` | `hilbert`, `morton` | `hilbert` | Hilbert keeps adjacent indices adjacent on the grid. |
-| `--sfc-order` | `1..=16` | `16` | Grid order `p`; the grid is `2^p × 2^p`. Indices use `u64`. |
+| `--sfc-order` | `1..=16` | `16` | Grid order `p`; the grid is `2ᵖ × 2ᵖ`. Indices use `u64`. |
 | `--aspect-scaling` | `uniform`, `stretch_to_square` | `uniform` | `uniform` preserves aspect; `stretch_to_square` fills elongated maps. |
 | `--sfc-rotation` | `0`, `90`, `180`, `270` | `0` | Moves the curve's entry/exit corners and the seam. |
 | `--sfc-mirror` | flag | off | Mirrors the grid before rotating. |

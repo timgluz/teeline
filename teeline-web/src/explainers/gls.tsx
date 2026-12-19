@@ -1,5 +1,6 @@
 // teeline-web/src/explainers/gls.tsx
 import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks'
+import { MathText, Tex } from './math-text'
 import {
   CITIES,
   S0,
@@ -486,7 +487,9 @@ function HGauge({ frame }: { frame: Frame }) {
       </div>
       <div className="gls-gauge-legend gls-mono">
         <span>g {fmt1(g)}</span>
-        <span>lambda * sum(p) {fmt1(slice)}</span>
+        <span>
+          <Tex tex="\lambda \sum p" /> {fmt1(slice)}
+        </span>
         <span>h {fmt1(h)}</span>
       </div>
     </div>
@@ -647,9 +650,15 @@ function SwapStrip({
     <div className="gls-strip" role="group" aria-label="Candidate swaps">
       <div className="gls-strip-head">
         <span>Swap</span>
-        <span>Delta g</span>
-        <span>lambda * Delta p</span>
-        <span>Delta h</span>
+        <span>
+          <Tex tex="\Delta g" />
+        </span>
+        <span>
+          <Tex tex="\lambda \cdot \Delta p" />
+        </span>
+        <span>
+          <Tex tex="\Delta h" />
+        </span>
         <span>verdict</span>
       </div>
       {frame.strip.map((row, i) => {
@@ -674,17 +683,23 @@ function SwapStrip({
               {edgeLabel(row.added[0])},{edgeLabel(row.added[1])}
             </span>
             <span className="gls-mono gls-strip-metric">
-              <span className="gls-strip-cell-label">Delta g</span>
+              <span className="gls-strip-cell-label">
+                <Tex tex="\Delta g" />
+              </span>
               {fmtDelta1(row.deltaG)}
             </span>
             <span className="gls-mono gls-strip-metric">
-              <span className="gls-strip-cell-label">lambda * Delta p</span>
+              <span className="gls-strip-cell-label">
+                <Tex tex="\lambda \cdot \Delta p" />
+              </span>
               {fmtRefund(frame.lambda, row.deltaP)}
             </span>
             <span
               className={`gls-mono gls-strip-metric${row.deltaH < 0 ? ' gls-neg' : ''}`}
             >
-              <span className="gls-strip-cell-label">Delta h</span>
+              <span className="gls-strip-cell-label">
+                <Tex tex="\Delta h" />
+              </span>
               {fmtDeltaH(row.deltaH)}
             </span>
             <span className={`gls-verdict gls-verdict-${row.verdict}`}>
@@ -749,11 +764,13 @@ function UtilityTable({ frame }: { frame: Frame }) {
   const sorted = [...frame.utilities].sort((a, b) => b.utility - a.utility)
   const title =
     frame.kind === 'penalize'
-      ? 'Ranking before this penalty (u = c / (1 + p))'
-      : 'Edge utilities u = c / (1 + p)'
+      ? 'Ranking before this penalty ($u = c / (1 + p)$)'
+      : 'Edge utilities $u = c / (1 + p)$'
   return (
     <div className="gls-utility">
-      <div className="gls-utility-title">{title}</div>
+      <div className="gls-utility-title">
+        <MathText text={title} />
+      </div>
       <table className="gls-utility-table">
         <thead>
           <tr>
@@ -868,15 +885,16 @@ function frameCallout(
   alpha: number,
   payoff: { s0G: number; polishedG: number },
 ): string {
+  const arithTex = (line: string) => line.replaceAll(' * ', ' \\cdot ')
   switch (frame.kind) {
     case 'baseline':
-      return `s0 is a 2-opt local optimum: every one of its 35 2-opt moves raises g. With no penalties, lambda = 0 and h = g = ${fmt1(frame.g)}. Plain 2-opt is stuck here.`
+      return `s0 is a 2-opt local optimum: every one of its 35 2-opt moves raises g. With no penalties, $\\lambda = 0$ and $h = g = ${fmt1(frame.g)}$. Plain 2-opt is stuck here.`
     case 'rank': {
       const winner = frame.winner?.[0]
       const wu = frame.utilities?.find(
         (u) => u.edge[0] === winner?.[0] && u.edge[1] === winner?.[1],
       )
-      return `Every tour edge is scored by its utility u = c / (1 + p). ${winner ? edgeLabel(winner) : ''} is the unique maximum at ${wu ? fmt2(wu.utility) : ''}. Initially every penalty is zero, so the longest edge wins; later penalties let shorter edges win. When several edges tie for the maximum, every one is penalized in the same epoch (the tie-all rule).`
+      return `Every tour edge is scored by its utility $u = c / (1 + p)$. ${winner ? edgeLabel(winner) : ''} is the unique maximum at ${wu ? fmt2(wu.utility) : ''}. Initially every penalty is zero, so the longest edge wins; later penalties let shorter edges win. When several edges tie for the maximum, every one is penalized in the same epoch (the tie-all rule).`
     }
     case 'penalize': {
       const winners = frame.winner ?? []
@@ -890,35 +908,35 @@ function frameCallout(
       if (frame.stage === 2) {
         const clauses = rows.map(
           (wu) =>
-            `p${edgeLabel(wu.edge)} goes 0 -> 1, future utility ${fmt2(wu.length)} / (1 + 1) = ${fmt2(wu.length / 2)}`,
+            `$p${edgeLabel(wu.edge)}$ goes $0 \\to 1$, future utility $${fmt2(wu.length)} / (1 + 1) = ${fmt2(wu.length / 2)}$`,
         )
-        return `Penalize the winner${winners.length > 1 ? 's' : ''}: ${clauses.join('; ')}. lambda is still 0, so h = g.`
+        return `Penalize the winner${winners.length > 1 ? 's' : ''}: ${clauses.join('; ')}. $\\lambda$ is still 0, so $h = g$.`
       }
       // Stage 5: each winner's previous penalty, the new lambda, and h.
       const clauses = rows.map((wu) => {
         const prev = wu.penalty
-        return `p${edgeLabel(wu.edge)} goes ${prev} -> ${prev + 1}, future utility ${fmt2(wu.length)} / (2 + ${prev}) = ${fmt2(wu.length / (2 + prev))}`
+        return `$p${edgeLabel(wu.edge)}$ goes $${prev} \\to ${prev + 1}$, future utility $${fmt2(wu.length)} / (2 + ${prev}) = ${fmt2(wu.length / (2 + prev))}$`
       })
-      return `Penalize the highest-utility edge${winners.length > 1 ? 's' : ''}: ${clauses.join('; ')}. lambda = alpha * g / n = ${fmt2(alpha)} * ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}. h = g + lambda * sum(p) = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} * ${frame.onTourSum} = ${fmt1(frame.h)}.`
+      return `Penalize the highest-utility edge${winners.length > 1 ? 's' : ''}: ${clauses.join('; ')}. $\\lambda = \\alpha \\cdot g / n = ${fmt2(alpha)} \\cdot ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}$. $h = g + \\lambda \\sum p = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} \\cdot ${frame.onTourSum} = ${fmt1(frame.h)}$.`
     }
     case 'lambda':
-      return `lambda = alpha * g / n = ${fmt2(alpha)} * ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}. h = g + lambda * sum(p) = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} * ${frame.onTourSum} = ${fmt1(frame.h)}.`
+      return `$\\lambda = \\alpha \\cdot g / n = ${fmt2(alpha)} \\cdot ${fmt1(frame.g)} / ${N} = ${fmt2(frame.lambda)}$. $h = g + \\lambda \\sum p = ${fmt1(frame.g)} + ${fmt2(frame.lambda)} \\cdot ${frame.onTourSum} = ${fmt1(frame.h)}$.`
     case 'move': {
       const m = frame.move!
       const prevG = frame.g - m.deltaG
       const prevH = frame.h - m.deltaH
-      const eq = `Delta h = Delta g + lambda * Delta p = ${moveArithmetic(m.deltaG, frame.lambda, m.deltaP, m.deltaH)}`
-      const trans = `h ${fmt1(prevH)} -> ${fmt1(frame.h)}, g ${fmt1(prevG)} -> ${fmt1(frame.g)}, best ${fmt1(frame.bestG)}.`
+      const eq = `$\\Delta h = \\Delta g + \\lambda \\cdot \\Delta p = ${arithTex(moveArithmetic(m.deltaG, frame.lambda, m.deltaP, m.deltaH))}$`
+      const trans = `$h: ${fmt1(prevH)} \\to ${fmt1(frame.h)}$, $g: ${fmt1(prevG)} \\to ${fmt1(frame.g)}$, best ${fmt1(frame.bestG)}.`
       if (frame.stage === 4) {
         const refund =
-          m.deltaP < 0 ? ' Removing a penalized edge refunds lambda.' : ''
-        return `${eq}.${refund} The move with the smallest negative Delta h is chosen by the deterministic best-improvement rule, not by chance. ${trans}`
+          m.deltaP < 0 ? ' Removing a penalized edge refunds $\\lambda$.' : ''
+        return `${eq}.${refund} The move with the smallest negative $\\Delta h$ is chosen by the deterministic best-improvement rule, not by chance. ${trans}`
       }
       const note = frame.note ? ` ${frame.note}` : ''
       return `${eq}. ${trans}${note}`
     }
     case 'no-move':
-      return `No move this epoch: the smallest Delta h is ${fmtDelta1(frame.minDeltaH ?? 0)}, so nothing is accepted under h. This epoch makes no move.`
+      return `No move this epoch: the smallest $\\Delta h$ is ${fmtDelta1(frame.minDeltaH ?? 0)}, so nothing is accepted under $h$. This epoch makes no move.`
     case 'close': {
       if (frame.verdict === 'improved')
         return `New best: ${fmt1(frame.g)} (strictly lower than the previous best).`
@@ -927,9 +945,9 @@ function frameCallout(
       return `${fmt1(frame.g)} is not below ${fmt1(frame.bestG)}; best unchanged.`
     }
     case 'polish':
-      return `Polish runs 2-opt on best with p = 0: ${frame.polishMoves ?? 0} moves, smallest Delta g = ${fmtDelta1(frame.polishMinDeltaG ?? 0)}. A penalty can block a true-cost improvement during the search, so the polish judges the tour by g alone.`
+      return `Polish runs 2-opt on best with $p = 0$: ${frame.polishMoves ?? 0} moves, smallest $\\Delta g = ${fmtDelta1(frame.polishMinDeltaG ?? 0)}$. A penalty can block a true-cost improvement during the search, so the polish judges the tour by g alone.`
     case 'summary':
-      return `The returned tour is ${fmt1(payoff.polishedG)}: GLS tracked the best tour under g (${fmt1(payoff.s0G)} to start) and polished it with p = 0.`
+      return `The returned tour is ${fmt1(payoff.polishedG)}: GLS tracked the best tour under g (${fmt1(payoff.s0G)} to start) and polished it with $p = 0$.`
     default:
       return ''
   }
@@ -1201,7 +1219,9 @@ export default function GlsExplainer() {
         </span>
       </div>
 
-      <div className="gls-callout">{callout}</div>
+      <div className="gls-callout">
+        <MathText text={callout} />
+      </div>
 
       <div className="gls-controls gls-controls-top">
         <PlaybackControls
@@ -1217,7 +1237,7 @@ export default function GlsExplainer() {
 
       <div className="gls-slider-row">
         <label className="gls-slider-label" htmlFor="gls-alpha">
-          alpha
+          <Tex tex="\alpha" />
         </label>
         <input
           id="gls-alpha"
@@ -1234,7 +1254,7 @@ export default function GlsExplainer() {
           {fmt2(alpha)}
         </output>
         <span className="gls-mono gls-slider-lambda">
-          Epoch 1 lambda = {fmt2(epoch1Lambda)}
+          Epoch 1 <Tex tex={`\\lambda = ${fmt2(epoch1Lambda)}`} />
         </span>
       </div>
 
@@ -1261,12 +1281,14 @@ export default function GlsExplainer() {
           )}
           {showArithmetic && frame.move && (
             <div className="gls-arith gls-mono">
-              {moveArithmetic(
-                frame.move.deltaG,
-                frame.lambda,
-                frame.move.deltaP,
-                frame.move.deltaH,
-              )}
+              <Tex
+                tex={`\\Delta h = \\Delta g + \\lambda \\cdot \\Delta p = ${moveArithmetic(
+                  frame.move.deltaG,
+                  frame.lambda,
+                  frame.move.deltaP,
+                  frame.move.deltaH,
+                ).replaceAll(' * ', ' \\cdot ')}`}
+              />
             </div>
           )}
           {showUtility && <UtilityTable frame={frame} />}

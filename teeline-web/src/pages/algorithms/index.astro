@@ -8,6 +8,7 @@ import BenchmarkMarker from '../../components/BenchmarkMarker.astro'
 import BenchmarkMarkers from '../../components/BenchmarkMarkers.astro'
 import { ALGORITHM_COUNT, SOLVER_GROUPS, SOLVER_META } from '../../nav-data'
 import { EXPLAINER_META } from '../../explainers/registry'
+import { MathText } from '../../explainers/math-text'
 
 const title = 'Algorithms | Teeline'
 const description = `Browse the ${ALGORITHM_COUNT} TSP solvers implemented in teeline: exact algorithms, constructive heuristics, local search, relaxation and metaheuristics. Each has a guide and, where available, an interactive explainer.`
@@ -81,7 +82,7 @@ const anchors: Record<string, string> = {
                         </a>
                         <BenchmarkMarker id={id} kind="solver" />
                       </td>
-                      <td class="font-mono text-xs text-text-dim">{meta.complexity}</td>
+                      <td class="font-mono text-xs text-text-dim"><MathText text={meta.complexity} /></td>
                       <td>
                         {id in EXPLAINER_META ? (
                           <a

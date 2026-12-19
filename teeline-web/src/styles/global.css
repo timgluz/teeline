@@ -580,6 +580,15 @@
     color: var(--plate-ink);
     border-color: var(--plate-rule);
   }
+  .math-temml {
+    display: inline-block;
+    vertical-align: baseline;
+  }
+  .math-temml-display {
+    display: block;
+    overflow-x: auto;
+    margin: 0.75rem 0;
+  }
   .plate--paper a {
     color: var(--plate-accent);
   }

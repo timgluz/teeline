@@ -545,7 +545,9 @@ function seedCopy(): string {
 }
 
 function pinCopy(layout: WindowLayout): string {
-  return `Cut one window of R = ${R} out of the cyclic tour. Its endpoints ${layout.u} and ${layout.v} stay pinned; only the interior ${layout.interior.join(', ')} may be reordered, so any interior order keeps a valid cycle. The teaching window has ${R - 2} interior cities (${R - 2} · 2^${R - 2} = ${(R - 2) * 2 ** (R - 2)} DP states), while production R = ${PRODUCTION_R} has ${PRODUCTION_R - 2} interior cities (${PRODUCTION_R - 2} · 2^${PRODUCTION_R - 2} = ${(PRODUCTION_R - 2) * 2 ** (PRODUCTION_R - 2)} states).`
+  const teaching = `${R - 2} \\cdot 2^{${R - 2}} = ${(R - 2) * 2 ** (R - 2)}`
+  const production = `${PRODUCTION_R - 2} \\cdot 2^{${PRODUCTION_R - 2}} = ${(PRODUCTION_R - 2) * 2 ** (PRODUCTION_R - 2)}`
+  return `Cut one window of $R = ${R}$ out of the cyclic tour. Its endpoints ${layout.u} and ${layout.v} stay pinned; only the interior ${layout.interior.join(', ')} may be reordered, so any interior order keeps a valid cycle. The teaching window has ${R - 2} interior cities ($${teaching}$ DP states), while production $R = ${PRODUCTION_R}$ has ${PRODUCTION_R - 2} interior cities ($${production}$ states).`
 }
 
 function windowCopy(result: WindowEval): string {

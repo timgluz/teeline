@@ -22,7 +22,7 @@ hasExplainer: true
 
 Nature-inspired metaheuristic (Ant System, Dorigo 1996) that models pheromone-trail foraging in ant colonies. A shared *pheromone matrix* persists across epochs — unlike Cuckoo Search's or Flower Pollination's mutated population arrays, ants themselves carry no memory between epochs. Each epoch:
 
-1. Every ant independently constructs a full tour from a random start city, choosing each next city probabilistically, weighted by `pheromone(i,j)^alpha * (1/distance(i,j))^beta` among unvisited cities.
+1. Every ant independently constructs a full tour from a random start city, choosing each next city probabilistically, weighted by $\text{pheromone}(i,j)^{\alpha} \cdot (1/\text{distance}(i,j))^{\beta}$ among unvisited cities.
 2. After all ants finish, pheromone **evaporates** uniformly (`*= 1 - evaporation_rate`), then **every** ant deposits `1/tour_cost` along the edges of its own tour (not just the iteration-best — that would be Elitist AS or Ant Colony System, different variants).
 
 Implements classic Ant System: fully probabilistic transition rule, single global pheromone update, no candidate-list restriction (transition probability considered over all unvisited cities each step, matching the textbook algorithm rather than a k-nearest-restricted variant).
@@ -34,7 +34,7 @@ Implements classic Ant System: fully probabilistic transition rule, single globa
 | τ0 bootstraps from a warm-start tour when available (`τ0 = num_ants / tour_length`), else a flat constant with a logged warning | Scales initial pheromone to the same order of magnitude as real deposits (`Δτ = 1/L`); a flat constant at TSPLIB-scale tour costs would be swamped by or swamp real deposits for many epochs |
 | Pheromone floor after evaporation (`tau_min = tau0 * 1e-4`) | Without a floor, an un-deposited edge decays to exact `f32` `0.0` within a few hundred epochs, making it permanently unreachable regardless of heuristic distance — an MMAS-influenced one-line fix |
 | Warm-start biases epoch-1 via one extra deposit pass along its edges | Since ants carry no memory between epochs, a passed-in `init_tour` would otherwise only affect the `epochs: 0` passthrough case, not actually shape search |
-| Graceful degradation to eta-only (then first-candidate) selection if pheromone^alpha * eta^beta underflows/overflows to a non-finite sum | Avoids panics or NaN costs on pathological inputs (e.g. very high `beta` with coincident cities) without discarding distance information entirely |
+| Graceful degradation to eta-only (then first-candidate) selection if $\text{pheromone}^{\alpha} \cdot \eta^{\beta}$ underflows/overflows to a non-finite sum | Avoids panics or NaN costs on pathological inputs (e.g. very high `beta` with coincident cities) without discarding distance information entirely |
 
 Auto-expands to `pipeline(shuffle, aco)`.
 

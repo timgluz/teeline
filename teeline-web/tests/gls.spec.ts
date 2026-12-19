@@ -71,7 +71,7 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-stage-label')).toContainText(
       'Local Optimum',
     )
-    await expect(page.locator('.gls-callout')).toContainText('lambda = 0')
+    await expect(page.locator('.gls-callout')).toContainText('λ')
     await expect(page.locator('.gls-callout')).toContainText('814.4')
     await expect(page.locator('.gls-statgrid')).toContainText('814.4')
     await expect(page.locator('.gls-verdict-rejected')).toHaveCount(4)
@@ -88,9 +88,8 @@ test.describe('GLS explainer', () => {
       'polite',
     )
     // The slider names its derived value as the Epoch 1 lambda.
-    await expect(page.locator('.gls-slider-lambda')).toContainText(
-      'Epoch 1 lambda',
-    )
+    await expect(page.locator('.gls-slider-lambda')).toContainText('Epoch 1')
+    await expect(page.locator('.gls-slider-lambda math')).not.toHaveCount(0)
     // The intro states the maximum-utility rule.
     await expect(page.locator('.gls-sub')).toContainText('maximum-utility edge')
   })
@@ -116,9 +115,7 @@ test.describe('GLS explainer', () => {
     await expect(page.locator('.gls-callout')).toContainText('tie-all rule')
     await stepBtn(page).click()
     await expect(page.locator('.gls-callout')).toContainText('58.36')
-    await expect(page.locator('.gls-callout')).toContainText(
-      'p(0,9) goes 0 -> 1',
-    )
+    await expect(page.locator('.gls-callout')).toContainText('p(0,9) goes 0→1')
     // The frame 2b table is identified as the pre-penalty ranking, and its
     // (0,9) row still shows the pre-penalty p=0 / utility 116.73.
     await expect(page.locator('.gls-utility-title')).toContainText(
@@ -183,9 +180,11 @@ test.describe('GLS explainer', () => {
     await gotoStage(page, 'Cascade and Best Tracking')
     const callout = page.locator('.gls-callout')
     // Stage 5 must not reuse the Stage 2 "lambda is still 0" wording.
-    await expect(callout).not.toContainText('lambda is still 0')
-    await expect(callout).toContainText('lambda = alpha * g / n')
-    await expect(callout).toContainText('h = g + lambda * sum(p)')
+    await expect(callout).not.toContainText('is still 0')
+    await expect(callout.locator('math')).not.toHaveCount(0)
+    const calloutText = await callout.innerText()
+    expect(calloutText).not.toContain('alpha *')
+    expect(calloutText).not.toContain('sum(p)')
     await expect(callout).toContainText('25.06')
     await expect(callout).toContainText('860.3')
     // Statistics and live summary agree with the callout.
@@ -254,14 +253,13 @@ test.describe('GLS explainer', () => {
     expect(added).toBe(true)
     await expect(page.locator('.gls-badge-removed')).toContainText('p=1')
     // The callout labels the identity and names the deterministic rule.
+    await expect(page.locator('.gls-callout')).toContainText('+20.8')
+    await expect(page.locator('.gls-callout')).toContainText('−3.6')
     await expect(page.locator('.gls-callout')).toContainText(
-      'Delta h = Delta g + lambda * Delta p = +20.8 + 24.43 * (-1) = -3.6',
+      'Removing a penalized edge refunds',
     )
     await expect(page.locator('.gls-callout')).toContainText(
-      'Removing a penalized edge refunds lambda',
-    )
-    await expect(page.locator('.gls-callout')).toContainText(
-      'smallest negative Delta h',
+      'smallest negative Δh',
     )
     await expect(page.locator('.gls-callout')).toContainText(
       'deterministic best-improvement rule',
@@ -274,7 +272,7 @@ test.describe('GLS explainer', () => {
     await gotoStage(page, 'Cascade and Best Tracking')
     await stepBtn(page).click() // Epoch 2 move 1
     await expect(page.locator('.gls-callout')).toContainText('Undoing Epoch 1')
-    await expect(page.locator('.gls-callout')).toContainText('refunds lambda')
+    await expect(page.locator('.gls-callout')).toContainText('refunds')
     await expect(page.locator('.gls-callout')).toContainText('charges it back')
   })
 
@@ -304,8 +302,8 @@ test.describe('GLS explainer', () => {
     // Epoch 6 takes +14.4 with Delta p = -2 and Delta h = -1.9.
     await gotoStage(page, 'Cascade and Best Tracking')
     for (let i = 0; i < 9; i++) await stepBtn(page).click()
-    await expect(page.locator('.gls-callout')).toContainText('(-2)')
-    await expect(page.locator('.gls-callout')).toContainText('-1.9')
+    await expect(page.locator('.gls-callout')).toContainText('−2')
+    await expect(page.locator('.gls-callout')).toContainText('−1.9')
   })
 
   test('at 0.35 the +24.8 row reads improves h, not best', async ({ page }) => {
@@ -325,7 +323,7 @@ test.describe('GLS explainer', () => {
     // Epoch 2 (penalty + 2 moves + close = 4) then Epoch 3 (penalty + move 1 + move 2).
     for (let i = 0; i < 6; i++) await stepBtn(page).click()
     // The accepted move's arithmetic shows a negative Delta h, not 0.0.
-    await expect(page.locator('.gls-callout')).toContainText('= -0.023')
+    await expect(page.locator('.gls-callout')).toContainText('−0.023')
     await expect(page.locator('.gls-callout')).not.toContainText('= 0.0')
   })
 

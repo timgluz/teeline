@@ -274,7 +274,9 @@ export default function PSOExplainer() {
           <div className="pso-mono">{avgDist}</div>
         </div>
         <div>
-          <div className="pso-statlabel">v_max</div>
+          <div className="pso-statlabel">
+            v<sub>max</sub>
+          </div>
           <div className="pso-mono">{V_MAX} swaps</div>
         </div>
       </div>
@@ -344,7 +346,9 @@ export default function PSOExplainer() {
           ω: {W_MIN}→{W_MAX}
         </span>
         <span className="pso-mono">C₁=C₂={C1}</span>
-        <span className="pso-mono">v_max: {V_MAX}</span>
+        <span className="pso-mono">
+          v<sub>max</sub>: {V_MAX}
+        </span>
       </footer>
     </div>
   )

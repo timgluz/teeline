@@ -18,6 +18,7 @@
     "og:brand": "node scripts/gen-brand-og.mjs"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/preact": "^6.1.7",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
@@ -31,8 +32,10 @@
     "@simplewebauthn/server": "14.2.0",
     "astro": "^7.5.0",
     "preact": "^10.29.8",
+    "remark-math": "^6.0.0",
     "tailwindcss": "^4.3.4",
-    "teeline-wasm": "file:../teeline-wasm/js-bindings"
+    "teeline-wasm": "file:../teeline-wasm/js-bindings",
+    "temml": "^0.14.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

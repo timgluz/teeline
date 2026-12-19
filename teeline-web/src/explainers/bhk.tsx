@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'preact/hooks'
 import { SCENARIOS, makeInitState, stepOnce, popcount } from './bhk-algo'
 import type { Phase, Scenario, SimState } from './bhk-algo'
+import { Tex } from './math-text'
 
 const DEFAULT_SCENARIO = SCENARIOS.grid_6
 const SPEEDS = [600, 420, 280, 180, 100, 50, 25]
@@ -461,7 +462,7 @@ export default function BhkExplainer() {
       <footer className="bhk-footer">
         <span className="bhk-mono">cities: {s.n}</span>
         <span className="bhk-mono">
-          {'dp[mask][i] = min_j dp[mask∖{i}][j] + d(j, i)'}
+          <Tex tex="\operatorname{dp}[\text{mask}][i] = \min_j \operatorname{dp}[\text{mask}\setminus\{i\}][j] + d(j, i)" />
         </span>
       </footer>
     </div>

@@ -64,7 +64,7 @@ Hamiltonian tour regardless of convergence quality.
 | `epochs` | `--epochs` | 100 000 | ≥ 1 | Number of training iterations |
 | `learning_rate` | `--learning_rate` | 0.8 | (0, 1] | Initial learning rate η₀ |
 | `radius_fraction` | `--radius_fraction` | 0.1 | (0, 1] | Initial neighbourhood radius as fraction of neuron count |
-| `neuron_multiplier` | `--neuron_multiplier` | 8 | ≥ 1 | Neuron count = n_cities × multiplier; higher reduces dead neurons |
+| `neuron_multiplier` | `--neuron_multiplier` | 8 | ≥ 1 | Neuron count = $n_{\text{cities}} \times \text{multiplier}$; higher reduces dead neurons |
 | `seed` | `--seed` | system entropy | any `u64` | Fixed RNG seed for reproducible runs |
 
 All five fields are also reachable via the REST API's `configs.som` or a

@@ -734,7 +734,7 @@ describe('undo note and Stage 4 strip', () => {
     expect(noteFrame.note).toBeTruthy()
     // The undo scores -20.8 and the note reports the computed Delta p = 0.
     expect(noteFrame.note).toContain('Undoing Epoch 1 scores -20.8')
-    expect(noteFrame.note).toContain('refunds lambda')
+    expect(noteFrame.note).toContain('refunds $\\lambda$')
     expect(noteFrame.note).toContain('charges it back')
     expect(noteFrame.note).toContain('Delta p = 0')
     expect(noteFrame.note).toContain('wins')
