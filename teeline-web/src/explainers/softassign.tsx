@@ -64,51 +64,51 @@ function ArrowDefs() {
       <defs>
         <marker
           id="sa-arw-ink"
-          viewBox="0 0 8 10"
+          viewBox="0 0 12 10"
           refX="0"
           refY="5"
-          markerWidth="6"
-          markerHeight="6"
+          markerWidth="12"
+          markerHeight="12"
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M 0 1 L 6 5 L 0 9 z" fill="var(--sa-ink)" />
+          <path d="M 6 1 L 11 5 L 6 9 z" fill="var(--sa-ink)" />
         </marker>
         <marker
           id="sa-arw-accent"
-          viewBox="0 0 8 10"
+          viewBox="0 0 12 10"
           refX="0"
           refY="5"
-          markerWidth="6"
-          markerHeight="6"
+          markerWidth="12"
+          markerHeight="12"
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M 0 1 L 6 5 L 0 9 z" fill="var(--sa-accent)" />
+          <path d="M 6 1 L 11 5 L 6 9 z" fill="var(--sa-accent)" />
         </marker>
         <marker
           id="sa-arw-positive"
-          viewBox="0 0 8 10"
+          viewBox="0 0 12 10"
           refX="0"
           refY="5"
-          markerWidth="6"
-          markerHeight="6"
+          markerWidth="12"
+          markerHeight="12"
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M 0 1 L 6 5 L 0 9 z" fill="var(--sa-positive)" />
+          <path d="M 6 1 L 11 5 L 6 9 z" fill="var(--sa-positive)" />
         </marker>
         <marker
           id="sa-arw-negative"
-          viewBox="0 0 8 10"
+          viewBox="0 0 12 10"
           refX="0"
           refY="5"
-          markerWidth="6"
-          markerHeight="6"
+          markerWidth="12"
+          markerHeight="12"
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M 0 1 L 6 5 L 0 9 z" fill="var(--sa-negative)" />
+          <path d="M 6 1 L 11 5 L 6 9 z" fill="var(--sa-negative)" />
         </marker>
       </defs>
     </svg>

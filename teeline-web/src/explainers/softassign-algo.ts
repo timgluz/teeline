@@ -752,7 +752,7 @@ function topCandidates(
 }
 
 function cycleDirectionNote(areas: { c1: number; c2: number }): string {
-  const same = areas.c1 > 0 && areas.c2 > 0
+  const same = areas.c1 > 0 === areas.c2 > 0
   if (same) {
     return `C1 and C2 already turn the same way (signed areas ${fmtSigned(areas.c1, 0)} and ${fmtSigned(areas.c2, 0)})`
   }
@@ -1027,7 +1027,19 @@ export function buildFrames(
     payoff: null,
   })
 
-  // Frames 10-13: two candidate/applied pairs.
+  // Frames 10-13: two candidate/applied pairs. The pinned fixture always
+  // rounds to a 3-cycle cover and always merges exactly twice; assert the
+  // invariant rather than silently producing a truncated storyboard.
+  if (coverCycles.length !== 3) {
+    throw new Error(
+      `Softassign explainer expects a 3-cycle cover, got ${coverCycles.length}`,
+    )
+  }
+  if (mergeSteps.length !== 2) {
+    throw new Error(
+      `Softassign explainer expects exactly 2 merges, got ${mergeSteps.length}`,
+    )
+  }
   const m1 = mergeSteps[0]
   const m2 = mergeSteps[1]
 
@@ -1064,16 +1076,25 @@ export function buildFrames(
 
   candidateDefs.forEach((def) => {
     const isApplied = def.kind === 'merge-applied'
+    const mergeNumber = def.step === m1 ? 1 : 2
     const succ = isApplied ? def.step.succAfter : def.step.succBefore
     const cost = isApplied ? def.step.costAfter : def.step.costBefore
     const cycles = isApplied ? def.step.cyclesAfter : def.step.cyclesBefore
-    const merges = isApplied ? 1 : 0
+    const merges = isApplied ? mergeNumber : mergeNumber - 1
+    const costLabel =
+      mergeNumber === 1
+        ? isApplied
+          ? 'merged'
+          : 'cover'
+        : isApplied
+          ? 'tour'
+          : 'merged'
     const candidates = topCandidates(
       def.step.candidates,
       def.step.applied,
       isApplied,
     )
-    const preview = isApplied ? def.step.applied : (candidates.rows[0] ?? null)
+    const preview = def.step.applied
     frames.push({
       index: def.index,
       stage: 5,
@@ -1085,7 +1106,7 @@ export function buildFrames(
       succ,
       cycles,
       cost,
-      costLabel: isApplied ? 'merged' : 'cover',
+      costLabel,
       merges,
       candidates,
       preview,
@@ -1095,7 +1116,7 @@ export function buildFrames(
       ...base,
       signedAreas: null,
       payoff: null,
-      mergeNumber: def.step === m1 ? 1 : 2,
+      mergeNumber,
       previewSucc: def.step.succBefore,
       previewCycles: def.step.cyclesBefore,
     })
@@ -1263,7 +1284,7 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
       return `Rounding picks one corner: the cycle cover ${succ} with 3 cycles (${lengths}) and cover cost ${fmtCost(frame.cost!)}. ${arithWithNote(coverArithmetic(ar.c1, ar.c2, ar.c3, ar.total), ar.note)}. ${fmtCost(frame.cost!)} is below the optimum ${fmtCost(payoff.optimum)} because three subtours are not one tour.`
     }
     case 'merge-candidates': {
-      const winner = frame.candidates!.rows[0]
+      const winner = frame.preview!
       const line = mergeArithmetic(
         winner.dA,
         winner.dB,
@@ -1287,7 +1308,11 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
       if (payoff.mode === 'other') {
         return `A successor swap keeps every cycle's direction. ${outcomeNote(areas)}. 3 -> 5 -> 4 cannot become 3 -> 4 -> 5, and Softassign ships no 2-opt polish that could reverse the segment.`
       }
-      return `A successor swap keeps every cycle's direction. The merges reached the optimum here without reversing a cycle, because ${outcomeNote(areas)}.`
+      const reachedOptimum = Math.abs(payoff.gapAbs) < 1e-9
+      if (reachedOptimum) {
+        return `A successor swap keeps every cycle's direction. The merges reached the optimum here without reversing a cycle, because ${outcomeNote(areas)}.`
+      }
+      return `A successor swap keeps every cycle's direction. ${outcomeNote(areas)}.`
     }
     default:
       return ''
@@ -1328,7 +1353,7 @@ export function frameSummary(frame: Frame, payoff: FinalPayoff): string {
       values = `cost ${fmtCost(frame.cost!)}, ${frame.cycles!.length} cycles.`
       break
     case 'merge-candidates': {
-      const winner = frame.candidates!.rows[0]
+      const winner = frame.preview!
       event = `Merge ${frame.mergeNumber} candidates.`
       values = `cheapest ${swapText(winner.a, winner.b)}, Delta ${fmtDelta2(winner.delta)}.`
       break

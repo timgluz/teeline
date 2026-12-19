@@ -556,6 +556,19 @@ describe('buildFrames (task 1.6)', () => {
     expect(frames[10].cost).toBeCloseTo(692.6965, 3)
     expect(frames[10].merges).toBe(1)
     expect(frames[10].applied).not.toBeNull()
+
+    // Frame 12 (before merge 2): already merged, 2 cycles, 1 merge.
+    expect(frames[11].kind).toBe('merge-candidates')
+    expect(frames[11].label).toBe('before merge 2')
+    expect(frames[11].merges).toBe(1)
+    expect(frames[11].costLabel).toBe('merged')
+
+    // Frame 13 (after merge 2): one tour, 2 merges.
+    expect(frames[12].kind).toBe('merge-applied')
+    expect(frames[12].label).toBe('after merge 2')
+    expect(frames[12].cycles).toHaveLength(1)
+    expect(frames[12].merges).toBe(2)
+    expect(frames[12].costLabel).toBe('tour')
   })
 
   it('only frame 14 carries the payoff and two builds are deep-equal', () => {
