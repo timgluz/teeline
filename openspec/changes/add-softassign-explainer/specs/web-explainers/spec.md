@@ -66,7 +66,7 @@ The Sinkhorn Relaxation stage SHALL show three frames at `tau_0`: after the swee
 #### Scenario: Relaxation starts from distance weights, not from P
 
 - **WHEN** the relaxation is computed with zero initial potentials
-- **THEN** the weights before the first update equal `exp(-C_ij / tau_0)` off the diagonal, with entries `0.135` to `0.584` and row sums `1.859` to `2.703`, which differ from `P`, and the row-pass frame equals those weights with each row rescaled to sum to `1`
+- **THEN** the weights before the first update equal `exp(-C_ij / tau_0)` off the diagonal, with entries `0.135` to `0.584` and row sums `1.859` to `2.702`, which differ from `P`, and the row-pass frame equals those weights with each row rescaled to sum to `1`
 
 #### Scenario: Input tour does not affect the relaxation
 
@@ -119,7 +119,7 @@ The Hungarian Rounding stage SHALL first show that the Cold matrix ties the two 
 #### Scenario: Tie is named with its entries
 
 - **WHEN** the visitor reaches the first Hungarian Rounding frame
-- **THEN** the explainer highlights `M[3][4]` and `M[3][5]` (both `0.500`), states that they differ by less than `1e-12`, and states that 4 cycle covers tie for the maximum assignment score
+- **THEN** the explainer highlights `M[3][4]` and `M[3][5]` (both `0.500`), states the computed difference between them (below the `1e-9` snap threshold, so the orientations are an exact tie), and states that 4 cycle covers tie for the maximum assignment score
 
 #### Scenario: Rounding returns a cycle cover in scan-order mode
 

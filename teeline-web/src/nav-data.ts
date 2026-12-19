@@ -222,6 +222,7 @@ export const EXPLAINER_SOLVERS = new Set([
   'eax',
   'popmusic',
   'gls',
+  'softassign',
 ])
 
 // ── Problem (dataset) navigation ───────────────────────────────────────

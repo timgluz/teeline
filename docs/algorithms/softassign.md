@@ -4,6 +4,7 @@ name: "Softassign"
 version: "1.0.0"
 typeBadge: "Heuristic - relaxation"
 description: "Anneals a Sinkhorn relaxation of the permutation matrix, rounds it to a cycle cover with an exact assignment, and patches the subtours into one tour."
+hasExplainer: true
 ---
 # Softassign
 

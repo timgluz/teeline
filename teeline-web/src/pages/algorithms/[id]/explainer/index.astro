@@ -32,6 +32,7 @@ import NNExplainer from '../../../../explainers/nearest-neighbor'
 import EaxExplainer from '../../../../explainers/eax'
 import PopmusicExplainer from '../../../../explainers/popmusic'
 import GlsExplainer from '../../../../explainers/gls'
+import SoftassignExplainer from '../../../../explainers/softassign'
 
 export function getStaticPaths() {
   return EXPLAINER_IDS.map((id) => ({ params: { id } }))
@@ -108,6 +109,7 @@ const jsonLd = {
         {id === 'eax' && <EaxExplainer client:visible />}
         {id === 'popmusic' && <PopmusicExplainer client:visible />}
         {id === 'gls' && <GlsExplainer client:visible />}
+        {id === 'softassign' && <SoftassignExplainer client:visible />}
       </ExplainerPlate>
     </main>
   </div>
