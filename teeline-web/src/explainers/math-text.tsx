@@ -1,12 +1,8 @@
 // Shared inline math rendering for explainer components.
 import type { ComponentChildren } from 'preact'
-import temml from 'temml'
+import { renderTemml } from '../lib/temml-render.mjs'
 
-function renderTex(tex: string, displayMode = false): string {
-  return temml.renderToString(tex, { displayMode, throwOnError: false })
-}
-
-/** Render one TeX formula as static MathML through Temml. */
+/** Render one TeX formula as static MathML through Temml (cached). */
 export function Tex({
   tex,
   display = false,
@@ -17,17 +13,28 @@ export function Tex({
   return (
     <span
       className={display ? 'math-temml math-temml-display' : 'math-temml'}
-      dangerouslySetInnerHTML={{ __html: renderTex(tex, display) }}
+      dangerouslySetInnerHTML={{ __html: renderTemml(tex, display) }}
     />
   )
 }
 
+/** Convert even simple inline MathText segments to readable plain text. */
+export function plainMath(text: string): string {
+  return text
+    .replace(/\$([^$\n]+)\$/g, (_match, body: string) => body)
+    .replaceAll('\\cdot', '·')
+    .replaceAll('\\times', '×')
+    .replace(/\^\{([^}]+)\}/g, '^$1')
+}
+
 /**
  * Render prose containing inline `$...$` or display `$$...$$` TeX segments.
- * Plain text passes through unchanged.
+ * Plain text passes through unchanged; escaped `\$` is preserved as a dollar.
  */
 export function MathText({ text }: { text: string }) {
-  const parts = text.split(/(\$\$[^$]+\$\$|\$[^$\n]+\$)/g)
+  const parts = text.split(
+    /((?<!\\)\$\$(?:(?!\$\$).)+\$\$|(?<!\\)\$(?!\s)[^$\n]*?[^\s$]\$)/g,
+  )
   return (
     <>
       {parts.map((part, i): ComponentChildren => {
@@ -37,7 +44,7 @@ export function MathText({ text }: { text: string }) {
         if (part.length > 2 && part.startsWith('$') && part.endsWith('$')) {
           return <Tex key={i} tex={part.slice(1, -1)} />
         }
-        return part
+        return part.replaceAll('\\$', '$')
       })}
     </>
   )

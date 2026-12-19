@@ -1,4 +1,4 @@
-import temml from 'temml'
+import { mathHtml } from './temml-render.mjs'
 
 function walk(parent) {
   if (!parent.children) return
@@ -7,10 +7,7 @@ function walk(parent) {
     if (child.type === 'inlineMath' || child.type === 'math') {
       parent.children[i] = {
         type: 'html',
-        value: temml.renderToString(child.value, {
-          displayMode: child.type === 'math',
-          throwOnError: false,
-        }),
+        value: mathHtml(child.value, child.type === 'math'),
       }
       continue
     }

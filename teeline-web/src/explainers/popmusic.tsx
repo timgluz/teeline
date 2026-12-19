@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks'
-import { MathText, Tex } from './math-text'
+import { MathText, Tex, plainMath } from './math-text'
 import {
   CITIES,
   N_CITIES,
@@ -665,7 +665,7 @@ export default function PopmusicExplainer() {
     const w = frame.window
     const base = w
       ? `Stage ${stage} of 5, ${stageName}. Window W${w.start}, offset ${w.offset}: ${VERDICT_LABEL[w.verdict]}. Current ${fmt(w.current)}, candidate ${fmt(w.candidate)}, delta ${fmtDelta(w.delta)}, total length ${fmt(frame.total)}.`
-      : `Stage ${stage} of 5, ${stageName}. ${frame.copy}`
+      : `Stage ${stage} of 5, ${stageName}. ${plainMath(frame.copy)}`
     if (!displayedSlot) return base
     // The inspected slot's details join the one live region, so keyboard users
     // hear them on focus and activation.

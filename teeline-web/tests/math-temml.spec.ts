@@ -30,6 +30,16 @@ test.describe('Temml math rendering', () => {
     await expect(page.locator('.pm-r-note math')).toHaveCount(4)
     const text = await page.locator('.pm-r-note').innerText()
     expect(text).not.toContain('2^')
+    await expect(async () => {
+      await page.getByRole('button', { name: /2\. Pin and Cut/ }).click()
+      await expect(page.locator('.pm-stage-label')).toHaveText('Pin and Cut', {
+        timeout: 1000,
+      })
+    }).toPass({ timeout: 15_000 })
+    const summary = await page.locator('.pm-summary').innerText()
+    expect(summary).not.toContain('$')
+    expect(summary).not.toContain('\\')
+    expect(summary).toContain('2^4')
   })
 
   test('BHK renders its DP recurrence as MathML', async ({ page }) => {
