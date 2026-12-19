@@ -14,7 +14,7 @@ hasExplainer: true
 | --- | --- |
 | **Aliases** | `popmusic`, `pop-music` |
 | **Type** | Heuristic / decomposition |
-| **Complexity** | O(passes · n · R · 2^R) |
+| **Complexity** | $O(\text{passes} \cdot n \cdot R \cdot 2^R)$ |
 | **Warm start** | Consumes the previous pipeline stage's tour; falls back to `nn` |
 | **Benchmarks** | [published results ↓](#benchmarks) |
 

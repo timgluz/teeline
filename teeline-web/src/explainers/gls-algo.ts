@@ -715,7 +715,7 @@ export function epoch2UndoNote(e1: EpochRecord, e2: EpochRecord): string {
   const parts: string[] = [`Undoing Epoch 1 scores ${fmtDelta1(undoDeltaH)}`]
   if (removedPen.length > 0) {
     parts.push(
-      `removing the penalized ${removedPen.map(pairText).join(' and ')} refunds lambda`,
+      `removing the penalized ${removedPen.map(pairText).join(' and ')} refunds $\\lambda$`,
     )
   }
   if (addedPen.length > 0) {
@@ -723,7 +723,7 @@ export function epoch2UndoNote(e1: EpochRecord, e2: EpochRecord): string {
       `re-adding the penalized ${addedPen.map(pairText).join(' and ')} charges it back`,
     )
   }
-  parts.push(`Delta p = ${undoDeltaP}`)
+  parts.push(`$\\Delta p = ${undoDeltaP}$`)
   return `${parts.join('; ')}. The chosen move scores ${fmtDelta1(winner.deltaH)} and wins.`
 }
 

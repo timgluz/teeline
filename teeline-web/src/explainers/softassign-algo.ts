@@ -1310,9 +1310,9 @@ function arithWithNote(line: string, note: boolean): string {
 
 function modeRule(mode: TieBreakMode): string {
   if (mode === 'scan') {
-    return "Solver scan order sends ties within 1e-9 to the lowest column, as the shipped solver's assignment scans. The shipped solver breaks exact ties by scan order, and its result on a near-tie can depend on last-digit floating-point noise."
+    return "Solver scan order sends ties within $10^{-9}$ to the lowest column, as the shipped solver's assignment scans. The shipped solver breaks exact ties by scan order, and its result on a near-tie can depend on last-digit floating-point noise."
   }
-  return 'Other orientation of C2 reverses the cycle through city 3.'
+  return 'Other orientation of $C_2$ reverses the cycle through city 3.'
 }
 
 export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
@@ -1320,27 +1320,27 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
   switch (frame.kind) {
     case 'permutation': {
       const tour = frame.cycles?.[0] ?? []
-      return `A tour is one permutation matrix: exactly one 1 in each row and column, none on the excluded diagonal. The input tour [${tour.join(',')}] is the binary matrix P at cost ${fmtCost(frame.cost ?? 0)}.`
+      return `A tour is one permutation matrix: exactly one 1 in each row and column, none on the excluded diagonal. The input tour [${tour.join(',')}] is the binary matrix $P$ at cost ${fmtCost(frame.cost ?? 0)}.`
     }
     case 'row-pass': {
       const [colMin, colMax] = minMax(m!.colSums)
-      return `At tau = ${fmtTau(frame.tau!)} the potentials start at u = v = 0, so the relaxation begins from the distance weights exp(-C_ij / tau_0), not from normalizing P (off the diagonal ${PRE_WEIGHT_STATS.min.toFixed(3)} to ${PRE_WEIGHT_STATS.max.toFixed(3)}, row sums ${PRE_WEIGHT_STATS.rowMin.toFixed(3)} to ${PRE_WEIGHT_STATS.rowMax.toFixed(3)}). The sweep 1 row pass applies u_i = -tau * logsumexp_{j != i} ((v_j - C_ij) / tau) and rescales each row to 1.000, so columns now range ${fmtCell(colMin)} to ${fmtCell(colMax)}. M is built from the distances, not from P.`
+      return `At $\\tau = ${fmtTau(frame.tau!)}$ the potentials start at $u = v = 0$, so the relaxation begins from the distance weights $\\exp(-C_{ij} / \\tau_0)$, not from normalizing $P$ (off the diagonal ${PRE_WEIGHT_STATS.min.toFixed(3)} to ${PRE_WEIGHT_STATS.max.toFixed(3)}, row sums ${PRE_WEIGHT_STATS.rowMin.toFixed(3)} to ${PRE_WEIGHT_STATS.rowMax.toFixed(3)}). The sweep 1 row pass applies $u_i = -\\tau \\cdot \\operatorname{logsumexp}_{j \\ne i}\\bigl((v_j - C_{ij}) / \\tau\\bigr)$ and rescales each row to 1.000, so columns now range ${fmtCell(colMin)} to ${fmtCell(colMax)}. $M$ is built from the distances, not from $P$.`
     }
     case 'col-pass': {
       const [rowMin, rowMax] = minMax(m!.rowSums)
-      return `The sweep 1 column pass applies v_j = -tau * logsumexp_{i != j} ((u_i - C_ij) / tau) and rescales each column to 1.000; rows now range ${fmtCell(rowMin)} to ${fmtCell(rowMax)}. Fixing the columns unbalances the rows.`
+      return `The sweep 1 column pass applies $v_j = -\\tau \\cdot \\operatorname{logsumexp}_{i \\ne j}\\bigl((u_i - C_{ij}) / \\tau\\bigr)$ and rescales each column to 1.000; rows now range ${fmtCell(rowMin)} to ${fmtCell(rowMax)}. Fixing the columns unbalances the rows.`
     }
     case 'sweep-end':
-      return `After ${SINKHORN_SWEEPS} sweeps (the row then column pair applied ${SINKHORN_SWEEPS} times) at tau = ${fmtTau(frame.tau!)}, M is doubly stochastic: every row and column sums to 1.000 and the largest entry is ${fmtCell(m!.max)}. M is now a point inside the Birkhoff polytope, still nearly uniform.`
+      return `After ${SINKHORN_SWEEPS} sweeps (the row then column pair applied ${SINKHORN_SWEEPS} times) at $\\tau = ${fmtTau(frame.tau!)}$, $M$ is doubly stochastic: every row and column sums to 1.000 and the largest entry is ${fmtCell(m!.max)}. $M$ is now a point inside the Birkhoff polytope, still nearly uniform.`
     case 'temp-step': {
       const stepNumber = (frame.step ?? 0) + 1
       if (frame.step === SNAPSHOT_STEPS.hot) {
-        return `This frame places the frame 4 matrix on the cooling curve at step ${stepNumber} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}); the matrix is unchanged.`
+        return `This frame places the frame 4 matrix on the cooling curve at step ${stepNumber} of ${TAU_STEPS} ($\\tau = ${fmtTau(frame.tau!)}$); the matrix is unchanged.`
       }
       if (frame.step === SNAPSHOT_STEPS.warm) {
-        return `Step ${stepNumber} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the three cluster blocks dominate. The largest entry is ${fmtCell(m!.max)} and the largest cross-cluster entry is ${fmtCell(crossClusterMax(m!.values))}.`
+        return `Step ${stepNumber} of ${TAU_STEPS} ($\\tau = ${fmtTau(frame.tau!)}$): the three cluster blocks dominate. The largest entry is ${fmtCell(m!.max)} and the largest cross-cluster entry is ${fmtCell(crossClusterMax(m!.values))}.`
       }
-      return `Step ${stepNumber} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the {0,1,2} and {3,4,5} entries read ${fmtCell(m!.values[0][1])} and {6,7} reads ${fmtCell(m!.values[6][7])}. The matrix is still not a permutation.`
+      return `Step ${stepNumber} of ${TAU_STEPS} ($\\tau = ${fmtTau(frame.tau!)}$): the $\\{0,1,2\\}$ and $\\{3,4,5\\}$ entries read ${fmtCell(m!.values[0][1])} and $\\{6,7\\}$ reads ${fmtCell(m!.values[6][7])}$. The matrix is still not a permutation.`
     }
     case 'tie': {
       const [a, b] = frame.tieCells
@@ -1350,9 +1350,9 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
       const hub = a[0]
       const optA = a[1]
       const optB = b[1]
-      const orientA = `${hub} -> ${optA} -> ${optB}`
-      const orientB = `${hub} -> ${optB} -> ${optA}`
-      return `M[${a[0]}][${a[1]}] and M[${b[0]}][${b[1]}] both read ${tie} and differ by ${diffText}, below the ${TIE_EPS} snap threshold, so the two orientations are an exact tie. Symmetric distances make the two orientations of the 3-city block tied: M_C2 = ${tie} * P(${orientA}) + ${tie} * P(${orientB}). ${frame.tiedCoverCount} cycle covers tie for the maximum assignment score ${fmtCell(frame.maxScore)}. ${modeRule(payoff.mode)} Neither orientation is more correct than the other; both have the same assignment score and cover cost.`
+      const orientA = `${hub} \\to ${optA} \\to ${optB}`
+      const orientB = `${hub} \\to ${optB} \\to ${optA}`
+      return `$M_{${a[0]},${a[1]}}$ and $M_{${b[0]},${b[1]}}$ both read $${tie}$ and differ by $${diffText}$, below the $10^{-9}$ snap threshold, so the two orientations are an exact tie. Symmetric distances make the two orientations of the 3-city block tied: $M_{C_2} = ${tie} \\cdot P(${orientA}) + ${tie} \\cdot P(${orientB})$. ${frame.tiedCoverCount} cycle covers tie for the maximum assignment score $${fmtCell(frame.maxScore)}$. ${modeRule(payoff.mode)} Neither orientation is more correct than the other; both have the same assignment score and cover cost.`
     }
     case 'cover': {
       const ar = frame.coverArith!
@@ -1383,11 +1383,11 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
     case 'final': {
       const areas = frame.signedAreas!
       const c2 = payoff.c2
-      const c2Text = c2.join(' -> ')
-      const c2ReverseText = [c2[0], ...c2.slice(1).reverse()].join(' -> ')
+      const c2Text = c2.join(' \\to ')
+      const c2ReverseText = [c2[0], ...c2.slice(1).reverse()].join(' \\to ')
       const reversed = areas.c2 < 0
       if (reversed) {
-        return `A successor swap keeps every cycle's direction. ${outcomeNote(areas)}. ${c2Text} cannot become ${c2ReverseText}, and Softassign ships no 2-opt polish that could reverse the segment.`
+        return `A successor swap keeps every cycle's direction. ${outcomeNote(areas)}. $${c2Text}$ cannot become $${c2ReverseText}$, and Softassign ships no 2-opt polish that could reverse the segment.`
       }
       const reachedOptimum = Math.abs(payoff.gapAbs) < 1e-9
       if (reachedOptimum) {

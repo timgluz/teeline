@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'preact/hooks'
 import type { ComponentChildren, CSSProperties } from 'preact'
+import { MathText, Tex } from './math-text'
 
 /**
  * FourierExplainer
@@ -311,11 +312,12 @@ function IdeaTab() {
       <CurveSVG curve={curve} tour={tour} />
       <div className="fx-prose">
         <p>
-          Every tour is drawn as a single closed curve in the plane,
-          <code> γ(s) = Σ c_k · e^{'{2πiks}'}</code>, sampled at <code>M</code>{' '}
-          points. A small set of complex coefficients <code>c_k</code> (here{' '}
-          <code>2K+1 = 9</code> of them) is the <em>entire</em> search space
-          &mdash; gradient descent only ever moves these 9 numbers.
+          Every tour is drawn as a single closed curve in the plane,{' '}
+          <Tex tex="\gamma(s) = \sum_k c_k \cdot e^{2\pi i k s}" />, sampled at{' '}
+          <Tex tex="M" /> points. A small set of complex coefficients{' '}
+          <Tex tex="c_k" /> (here <Tex tex="2K+1 = 9" /> of them) is the{' '}
+          <em>entire</em> search space &mdash; gradient descent only ever moves
+          these 9 numbers.
         </p>
         <p>
           To turn the curve into a tour, every city snaps to its nearest sample
@@ -345,11 +347,11 @@ function ModesTab() {
   const curve = useMemo(() => curvePoints(targetA, targetB, kActive), [kActive])
 
   const descriptions = [
-    "k = 0 only: a single point at the centroid c₀. The curve hasn't opened up yet.",
-    '± k = 1 added: the curve becomes a single loop (an ellipse-ish ring) enclosing the cities.',
-    '± k = 2 added: the loop can now bend into a rounder, asymmetric shape.',
-    '± k = 3 added: finer wiggles let the loop hug clusters of cities more closely.',
-    '± k = 4 added (k_max): the full default resolution: enough detail for berlin52-scale instances.',
+    "$k = 0$ only: a single point at the centroid $c_0$. The curve hasn't opened up yet.",
+    '$\\pm k = 1$ added: the curve becomes a single loop (an ellipse-ish ring) enclosing the cities.',
+    '$\\pm k = 2$ added: the loop can now bend into a rounder, asymmetric shape.',
+    '$\\pm k = 3$ added: finer wiggles let the loop hug clusters of cities more closely.',
+    '$\\pm k = 4$ added ($k_{\\max}$): the full default resolution: enough detail for berlin52-scale instances.',
   ]
 
   return (
@@ -375,9 +377,13 @@ function ModesTab() {
             className="fx-slider"
             aria-label="active modes"
           />
-          <span className="fx-mono">k_active = {kActive}</span>
+          <span className="fx-mono">
+            <Tex tex={`k_{\\text{active}} = ${kActive}`} />
+          </span>
         </div>
-        <p className="fx-caption">{descriptions[kActive]}</p>
+        <p className="fx-caption">
+          <MathText text={descriptions[kActive]} />
+        </p>
         <p className="fx-note">
           Why this order? Low modes set the overall loop shape; unlocking high
           modes too early creates competing gradients and saddle points.
@@ -516,7 +522,7 @@ function TrainTab() {
           <div>
             <div className="fx-statlabel">stage</div>
             <div className="fx-mono">
-              k_active = {kActive}
+              <Tex tex={`k_{\\text{active}} = ${kActive}`} />
               {done ? ' (done)' : ` / ${K_MAX}`}
             </div>
           </div>
@@ -576,8 +582,9 @@ export default function FourierExplainer() {
       <header className="fx-header">
         <h2 className="fx-title">Fourier-basis constructive solver</h2>
         <p className="fx-sub">
-          A tour is a closed curve γ(s) = Σ c_k·e^{'{2πiks}'}; gradient descent
-          shapes the curve, an argsort decodes it into a valid tour.
+          A tour is a closed curve{' '}
+          <Tex tex="\gamma(s) = \sum_k c_k \cdot e^{2\pi i k s}" />; gradient
+          descent shapes the curve, an argsort decodes it into a valid tour.
         </p>
       </header>
 
@@ -599,7 +606,9 @@ export default function FourierExplainer() {
 
       <footer className="fx-footer">
         <span className="fx-mono">cities: {CITIES.length}</span>
-        <span className="fx-mono">k_max: {K_MAX}</span>
+        <span className="fx-mono">
+          <Tex tex={`k_{\\max} = ${K_MAX}`} />
+        </span>
         <span className="fx-mono">M: {M}</span>
         <span className="fx-mono">lr: {LR}</span>
         <span className="fx-mono">λ₀: {LAMBDA0}</span>

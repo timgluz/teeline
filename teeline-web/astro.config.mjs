@@ -4,7 +4,10 @@ import sitemap from '@astrojs/sitemap'
 import tailwindcss from '@tailwindcss/vite'
 import { resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { unified } from '@astrojs/markdown-remark'
+import remarkMath from 'remark-math'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
+import remarkTemml from './src/lib/remark-temml.mjs'
 
 const configDir = fileURLToPath(new URL('.', import.meta.url))
 
@@ -22,6 +25,9 @@ export default defineConfig({
   // Site is dark-themed (Tailwind dark canvas) — match Shiki's theme to the
   // dark palette. (Was github-light when the docs used PicoCSS light.)
   markdown: {
+    processor: unified({
+      remarkPlugins: [remarkMath, remarkTemml],
+    }),
     shikiConfig: {
       theme: 'github-dark',
     },

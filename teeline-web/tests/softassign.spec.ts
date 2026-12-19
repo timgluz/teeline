@@ -192,10 +192,13 @@ test.describe('Softassign explainer', () => {
     await gotoFrame(page, 2)
     await expect(page.locator('.sa-frame-label')).toHaveText('sweep 1 row pass')
     const callout = page.locator('.sa-callout')
-    await expect(callout).toContainText('exp(-C_ij / tau_0)')
-    await expect(callout).toContainText('not from normalizing P')
-    await expect(callout).toContainText('u = v = 0')
-    await expect(callout).toContainText('u_i = -tau * logsumexp')
+    await expect(callout).toContainText('not from normalizing')
+    await expect(page.locator('.sa-callout math')).not.toHaveCount(0)
+    const calloutText = await callout.innerText()
+    expect(calloutText).not.toContain('_')
+    expect(calloutText).not.toContain('tau')
+    expect(calloutText).not.toContain('*')
+    expect(calloutText).not.toContain('!=')
     await expect(page.locator('.sa-statgrid')).toContainText('110.45')
     const colSums = await page
       .locator('.sa-matrix tfoot td.sa-sum')
@@ -210,9 +213,13 @@ test.describe('Softassign explainer', () => {
     page,
   }) => {
     await gotoFrame(page, 3)
-    await expect(page.locator('.sa-callout')).toContainText(
-      'v_j = -tau * logsumexp',
-    )
+    const callout = page.locator('.sa-callout')
+    await expect(callout.locator('math')).not.toHaveCount(0)
+    const calloutText = await callout.innerText()
+    expect(calloutText).not.toContain('v_j')
+    expect(calloutText).not.toContain('tau')
+    expect(calloutText).not.toContain('*')
+    expect(calloutText).not.toContain('!=')
     const rowSums = await page
       .locator('.sa-matrix tbody td.sa-sum')
       .allTextContents()
@@ -261,10 +268,13 @@ test.describe('Softassign explainer', () => {
   }) => {
     await gotoFrame(page, 8)
     const callout = page.locator('.sa-callout')
-    await expect(callout).toContainText('M[3][4]')
-    await expect(callout).toContainText('M[3][5]')
     await expect(callout).toContainText('4 cycle covers')
-    await expect(callout).toContainText('M_C2')
+    await expect(callout.locator('math')).not.toHaveCount(0)
+    const calloutText = await callout.innerText()
+    expect(calloutText).not.toContain('M_C2')
+    expect(calloutText).not.toContain('->')
+    expect(calloutText).not.toContain('_')
+    expect(calloutText).not.toContain('*')
     await expect(page.locator('.sa-matrix td.sa-tie')).toHaveCount(2)
     // No cover edges on the tie frame.
     await expect(page.locator('.sa-map line.sa-edge')).toHaveCount(0)
@@ -450,6 +460,17 @@ test.describe('rendered structure and geometry (task 4.6)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/algorithms/softassign/explainer/')
     await waitHydrated(page)
+  })
+
+  test('math notation renders as MathML through Temml', async ({ page }) => {
+    await gotoFrame(page, 2)
+    await expect(page.locator('.sa-matrix caption math')).not.toHaveCount(0)
+    await expect(page.locator('.sa-callout math')).not.toHaveCount(0)
+    await gotoFrame(page, 6)
+    const curve = page.locator('.sa-curve')
+    await expect(curve).toContainText('τ')
+    await expect(curve.locator('.sa-curve-sub')).toHaveText(['0', 'min'])
+    await expect(curve.locator('.sa-curve-current-label')).toContainText('τ =')
   })
 
   test('the matrix table has 8 body rows, a header, a row-sum column, and a col-sum row', async ({

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks'
+import { MathText, Tex, plainMath } from './math-text'
 import {
   CITIES,
   N_CITIES,
@@ -512,9 +513,14 @@ function StatsPanel({ frame }: { frame: Frame }) {
         </div>
       ))}
       <div className="pm-stat-wide pm-r-note">
-        teaching R = {R} ({R - 2} · 2^{R - 2} = {(R - 2) * 2 ** (R - 2)} DP
-        states) · production R = {PRODUCTION_R} ({PRODUCTION_R - 2} · 2^
-        {PRODUCTION_R - 2} = {(PRODUCTION_R - 2) * 2 ** (PRODUCTION_R - 2)}{' '}
+        teaching <Tex tex={`R = ${R}`} /> (
+        <Tex
+          tex={`${R - 2} \\cdot 2^{${R - 2}} = ${(R - 2) * 2 ** (R - 2)}`}
+        />{' '}
+        DP states) · production <Tex tex={`R = ${PRODUCTION_R}`} /> (
+        <Tex
+          tex={`${PRODUCTION_R - 2} \\cdot 2^{${PRODUCTION_R - 2}} = ${(PRODUCTION_R - 2) * 2 ** (PRODUCTION_R - 2)}`}
+        />{' '}
         states)
       </div>
     </div>
@@ -659,7 +665,7 @@ export default function PopmusicExplainer() {
     const w = frame.window
     const base = w
       ? `Stage ${stage} of 5, ${stageName}. Window W${w.start}, offset ${w.offset}: ${VERDICT_LABEL[w.verdict]}. Current ${fmt(w.current)}, candidate ${fmt(w.candidate)}, delta ${fmtDelta(w.delta)}, total length ${fmt(frame.total)}.`
-      : `Stage ${stage} of 5, ${stageName}. ${frame.copy}`
+      : `Stage ${stage} of 5, ${stageName}. ${plainMath(frame.copy)}`
     if (!displayedSlot) return base
     // The inspected slot's details join the one live region, so keyboard users
     // hear them on focus and activation.
@@ -710,7 +716,9 @@ export default function PopmusicExplainer() {
         </span>
       </div>
 
-      <div className="pm-callout">{frame.copy}</div>
+      <div className="pm-callout">
+        <MathText text={frame.copy} />
+      </div>
 
       <div className="pm-viz-row">
         <TourMap frame={frame} />

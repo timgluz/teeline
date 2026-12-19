@@ -617,8 +617,8 @@ export default function SAExplainer() {
       </div>
 
       <div className="sa-footer">
-        {N_CITIES} cities · T₀ = {initTemp} · α = {alpha.toFixed(3)} · T_min ={' '}
-        {T_MIN}
+        {N_CITIES} cities · T₀ = {initTemp} · α = {alpha.toFixed(3)} · T
+        <sub>min</sub> = {T_MIN}
       </div>
     </div>
   )

@@ -14,7 +14,7 @@ hasExplainer: true
 | --- | --- |
 | **Aliases** | `softassign`, `sinkhorn`, `soft-assign` |
 | **Type** | Heuristic - relaxation |
-| **Complexity** | O(tau_steps · sweeps · n²) + O(n³) |
+| **Complexity** | $O(\tau_{\text{steps}} \cdot \text{sweeps} \cdot n^2) + O(n^3)$ |
 | **Warm start** | Constructive: ignores a pipeline warm start |
 | **Benchmarks** | [published results ↓](#benchmarks) |
 

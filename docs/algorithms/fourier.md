@@ -13,7 +13,7 @@ hasExplainer: true
 | --- | --- |
 | **Alias** | `fourier` |
 | **Type** | Heuristic / constructive |
-| **Complexity** | O(K_max · epochs · (n + M) log M) per run |
+| **Complexity** | $O(K_{\max} \cdot \text{epochs} \cdot (n + M) \log M)$ per run |
 | **Benchmarks** | [published results ↓](#benchmarks) |
 
 ## Description
@@ -95,12 +95,12 @@ procedure FourierSolver(cities):
 | `lambda` | — | 0.05 | > 0 | Initial tension weight |
 | `lambda_decay` | — | 0.5 | (0, 1) | Tension multiplier applied at each stage |
 | `lr` | — | 0.05 | > 0 | Gradient descent learning rate |
-| `epochs` | `--epochs` | 400 | ≥ 1 | Gradient steps per k_active stage |
+| `epochs` | `--epochs` | 400 | ≥ 1 | Gradient steps per $k_{\text{active}}$ stage |
 
 `epochs` follows the same vocabulary as all other solvers in this codebase, with one
 exception: unlike `HeuristicOptions.epochs` elsewhere, `epochs=0` is **not** a
 "run forever" sentinel here — it's rejected by validation, since it counts gradient
-steps per k_active stage, not outer solver iterations.
+steps per $k_{\text{active}}$ stage, not outer solver iterations.
 
 Only `k_max`, `m`, and `epochs` have CLI flags; `lambda`, `lambda_decay`, and `lr` are
 reachable only via the REST API's `configs.fourier` or a `[fourier]`/`[stage.fourier]`
@@ -189,7 +189,7 @@ optimise via gradient descent. The key differences:
 | | Elastic Net | This implementation |
 | --- | --- | --- |
 | Curve representation | M explicit node positions | 2K+1 Fourier coefficients |
-| Tension term | Sum of squared edge lengths | `λ(2πk)²` \|c_k\|² (diagonal in coefficient space) |
+| Tension term | Sum of squared edge lengths | $\lambda(2\pi k)^2 \lvert c_k \rvert^2$ (diagonal in coefficient space) |
 | Mode schedule | Simultaneous + temperature annealing | Coarse-to-fine frequency unlocking |
 | Tour decode | Explicit node ordering | Argsort of nearest-sample parameter `s_i` |
 

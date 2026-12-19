@@ -35,7 +35,8 @@ export const SOLVER_META: Record<string, SolverMeta> = {
   fourier: {
     id: 'fourier',
     name: 'Fourier',
-    complexity: 'O(K_max · epochs · (n + M) log M) per run',
+    complexity:
+      '$O(K_{\\max} \\cdot \\text{epochs} \\cdot (n + M) \\log M)$ per run',
   },
   christofides: {
     id: 'christofides',
@@ -112,7 +113,7 @@ export const SOLVER_META: Record<string, SolverMeta> = {
   popmusic: {
     id: 'popmusic',
     name: 'POPMUSIC',
-    complexity: 'O(passes · n · R · 2^R)',
+    complexity: '$O(\\text{passes} \\cdot n \\cdot R \\cdot 2^R)$',
   },
   gls: {
     id: 'gls',
@@ -132,7 +133,8 @@ export const SOLVER_META: Record<string, SolverMeta> = {
   softassign: {
     id: 'softassign',
     name: 'Softassign',
-    complexity: 'O(tau_steps · sweeps · n²) + O(n³)',
+    complexity:
+      '$O(\\tau_{\\text{steps}} \\cdot \\text{sweeps} \\cdot n^2) + O(n^3)$',
   },
   savings: {
     id: 'savings',

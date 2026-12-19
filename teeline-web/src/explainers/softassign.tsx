@@ -1,5 +1,6 @@
 // teeline-web/src/explainers/softassign.tsx
 import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks'
+import { MathText } from './math-text'
 import {
   CITIES,
   N,
@@ -416,17 +417,17 @@ function matrixCaption(frame: Frame): string {
     case 'permutation':
       return 'Permutation matrix P'
     case 'row-pass':
-      return `M after the sweep 1 row pass, tau = ${fmtTau(frame.tau!)}`
+      return `$M$ after the sweep 1 row pass, $\\tau = ${fmtTau(frame.tau!)}$`
     case 'col-pass':
-      return `M after the sweep 1 column pass, tau = ${fmtTau(frame.tau!)}`
+      return `$M$ after the sweep 1 column pass, $\\tau = ${fmtTau(frame.tau!)}$`
     case 'sweep-end':
-      return `M after sweep ${SINKHORN_SWEEPS}, tau = ${fmtTau(frame.tau!)}`
+      return `$M$ after sweep ${SINKHORN_SWEEPS}, $\\tau = ${fmtTau(frame.tau!)}$`
     case 'temp-step':
-      return `M at step ${(frame.step ?? 0) + 1} of ${TAU_STEPS}, tau = ${fmtTau(frame.tau!)}`
+      return `$M$ at step ${(frame.step ?? 0) + 1} of ${TAU_STEPS}, $\\tau = ${fmtTau(frame.tau!)}$`
     case 'tie':
-      return `Cold M with the direction tie, tau = ${fmtTau(frame.tau!)}`
+      return `Cold $M$ with the direction tie, $\\tau = ${fmtTau(frame.tau!)}$`
     case 'cover':
-      return `Cold M with the chosen cells, tau = ${fmtTau(frame.tau!)}`
+      return `Cold $M$ with the chosen cells, $\\tau = ${fmtTau(frame.tau!)}$`
     default:
       return 'Matrix M'
   }
@@ -452,7 +453,9 @@ function MatrixTable({ frame }: { frame: Frame }) {
       }
     >
       <table className="sa-matrix">
-        <caption>{matrixCaption(frame)}</caption>
+        <caption>
+          <MathText text={matrixCaption(frame)} />
+        </caption>
         <thead>
           <tr>
             <th scope="col" className="sa-corner" aria-label="city" />
@@ -610,21 +613,29 @@ function CoolingCurve({ frame }: { frame: Frame }) {
         )
       })}
       <text x={padL} y={14} className="sa-curve-endpoint sa-curve-endpoint-a">
-        tau_0 {fmtTau(tau0)}
+        τ
+        <tspan className="sa-curve-sub" dy="2">
+          0
+        </tspan>
+        <tspan dy="-2"> {fmtTau(tau0)}</tspan>
       </text>
       <text
         x={W - padR}
         y={14}
         className="sa-curve-endpoint sa-curve-current-label"
       >
-        current: step {(current ?? 0) + 1}, tau {fmtTau(schedule[current ?? 0])}
+        current: step {(current ?? 0) + 1}, τ = {fmtTau(schedule[current ?? 0])}
       </text>
       <text
         x={W - padR}
         y={H - 4}
         className="sa-curve-endpoint sa-curve-endpoint-b"
       >
-        tau_min {fmtTau(tauMin)}
+        τ
+        <tspan className="sa-curve-sub" dy="2">
+          min
+        </tspan>
+        <tspan dy="-2"> {fmtTau(tauMin)}</tspan>
       </text>
       {notYet && (
         <text x={padL} y={H - 4} className="sa-curve-notyet">
@@ -1163,7 +1174,9 @@ export default function SoftassignExplainer() {
 
       <div className="sa-frame-label">{frame.label}</div>
 
-      <div className="sa-callout">{callout}</div>
+      <div className="sa-callout">
+        <MathText text={callout} />
+      </div>
 
       <div className="sa-controls">
         <PlaybackControls
@@ -1259,7 +1272,7 @@ export default function SoftassignExplainer() {
 
       <footer className="sa-footer">
         <span className="sa-mono">cities: {N}</span>
-        <span className="sa-mono">tau steps: {TAU_STEPS}</span>
+        <span className="sa-mono">τ steps: {TAU_STEPS}</span>
         <span>
           Simplified for teaching: f64 distances where the solver uses f32, ties
           snapped at 1e-9, and the second mode as a pinned alternative rounding,
@@ -1370,6 +1383,7 @@ const CSS = `
 .sa-curve-future { fill: none; stroke: var(--sa-muted); stroke-width: 1.2; }
 .sa-curve-rule { stroke: var(--sa-accent); stroke-width: 1.2; stroke-dasharray: 3 3; }
 .sa-curve-endpoint { font-family: var(--font-mono); font-size: 9px; fill: var(--sa-muted); }
+.sa-curve-sub { font-size: 7px; }
 .sa-curve-endpoint-a { fill: var(--sa-ink); text-anchor: start; }
 .sa-curve-endpoint-b { fill: var(--sa-ink); text-anchor: end; }
 .sa-curve-current-label { fill: var(--sa-accent); text-anchor: end; }

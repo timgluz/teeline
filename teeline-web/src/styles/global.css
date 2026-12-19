@@ -567,6 +567,17 @@
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-accent bg-accent px-5 py-2 text-sm font-medium text-accent-ink transition-colors hover:bg-accent/90 disabled:opacity-50;
   }
 
+  /* ---- Math (Temml) ---- */
+  .math-temml {
+    display: inline-block;
+    vertical-align: baseline;
+  }
+  .math-temml-display {
+    display: block;
+    overflow-x: auto;
+    margin: 0.75rem 0;
+  }
+
   /* ---- Paper field plate for explainers ---- */
   .plate--paper {
     --plate-bg: var(--color-paper);
