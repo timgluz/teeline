@@ -694,7 +694,6 @@ export interface Frame {
   curve: CurveState | null
   tieCells: [number, number][]
   tieValue: number
-  tieDiff: number
   tiedCoverCount: number
   maxScore: number
   signedAreas: { c1: number; c2: number } | null
@@ -801,6 +800,20 @@ export function buildFrames(
   const coverCost = costOfSucc(coverSucc)
   const coverCycles = cyclesOf(coverSucc)
   const mergeSteps = patchingTrace(coverSucc)
+
+  // The pinned fixture always rounds to a 3-cycle cover and always merges
+  // exactly twice; assert the invariant before anything reads those indices.
+  if (coverCycles.length !== 3) {
+    throw new Error(
+      `Softassign explainer expects a 3-cycle cover, got ${coverCycles.length}`,
+    )
+  }
+  if (mergeSteps.length !== 2) {
+    throw new Error(
+      `Softassign explainer expects exactly 2 merges, got ${mergeSteps.length}`,
+    )
+  }
+
   const finalSucc =
     mergeSteps.length > 0
       ? mergeSteps[mergeSteps.length - 1].succAfter
@@ -812,7 +825,6 @@ export function buildFrames(
   const c2 = coverCycles.find((c) => c.includes(3))!
 
   const tieValue = coldM[3][4]
-  const tieDiff = Math.abs(coldM[3][4] - coldM[3][5])
   // The maximum assignment score is the same for both tied orientations, so
   // compute it from a fixed (scan-order) cover to keep frames 1-7 identical.
   const scanCoverSucc = roundCover(coldM, 'scan')
@@ -837,7 +849,6 @@ export function buildFrames(
   const base = {
     tieCells: coldTieCells(),
     tieValue,
-    tieDiff,
     tiedCoverCount: TIED_COVER_COUNT,
     maxScore,
     mergeNumber: null,
@@ -1034,19 +1045,7 @@ export function buildFrames(
     payoff: null,
   })
 
-  // Frames 10-13: two candidate/applied pairs. The pinned fixture always
-  // rounds to a 3-cycle cover and always merges exactly twice; assert the
-  // invariant rather than silently producing a truncated storyboard.
-  if (coverCycles.length !== 3) {
-    throw new Error(
-      `Softassign explainer expects a 3-cycle cover, got ${coverCycles.length}`,
-    )
-  }
-  if (mergeSteps.length !== 2) {
-    throw new Error(
-      `Softassign explainer expects exactly 2 merges, got ${mergeSteps.length}`,
-    )
-  }
+  // Frames 10-13: two candidate/applied pairs.
   const m1 = mergeSteps[0]
   const m2 = mergeSteps[1]
 
@@ -1056,28 +1055,24 @@ export function buildFrames(
       kind: 'merge-candidates' as const,
       label: 'before merge 1',
       step: m1,
-      appliedFlag: false,
     },
     {
       index: 10,
       kind: 'merge-applied' as const,
       label: 'after merge 1',
       step: m1,
-      appliedFlag: true,
     },
     {
       index: 11,
       kind: 'merge-candidates' as const,
       label: 'before merge 2',
       step: m2,
-      appliedFlag: false,
     },
     {
       index: 12,
       kind: 'merge-applied' as const,
       label: 'after merge 2',
       step: m2,
-      appliedFlag: true,
     },
   ]
 
@@ -1088,14 +1083,12 @@ export function buildFrames(
     const cost = isApplied ? def.step.costAfter : def.step.costBefore
     const cycles = isApplied ? def.step.cyclesAfter : def.step.cyclesBefore
     const merges = isApplied ? mergeNumber : mergeNumber - 1
-    const costLabel =
-      mergeNumber === 1
-        ? isApplied
-          ? 'merged'
-          : 'cover'
-        : isApplied
-          ? 'tour'
-          : 'merged'
+    let costLabel: CostLabel
+    if (mergeNumber === 1) {
+      costLabel = isApplied ? 'merged' : 'cover'
+    } else {
+      costLabel = isApplied ? 'tour' : 'merged'
+    }
     const candidates = topCandidates(
       def.step.candidates,
       def.step.applied,
@@ -1275,9 +1268,9 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
         return `This frame places the frame 4 matrix on the cooling curve at step 1 of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}); the matrix is unchanged.`
       }
       if (frame.step === SNAPSHOT_STEPS.warm) {
-        return `Step 5 of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the three cluster blocks dominate. The largest entry is ${fmtCell(m!.max)} and the largest cross-cluster entry is ${fmtCell(crossClusterMax(m!.values))}.`
+        return `Step ${SNAPSHOT_STEPS.warm + 1} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the three cluster blocks dominate. The largest entry is ${fmtCell(m!.max)} and the largest cross-cluster entry is ${fmtCell(crossClusterMax(m!.values))}.`
       }
-      return `Step 20 of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the {0,1,2} and {3,4,5} entries read ${fmtCell(m!.values[0][1])} and {6,7} reads ${fmtCell(m!.values[6][7])}. The matrix is still not a permutation.`
+      return `Step ${SNAPSHOT_STEPS.cold + 1} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the {0,1,2} and {3,4,5} entries read ${fmtCell(m!.values[0][1])} and {6,7} reads ${fmtCell(m!.values[6][7])}. The matrix is still not a permutation.`
     }
     case 'tie': {
       const [a, b] = frame.tieCells
@@ -1344,7 +1337,7 @@ export function frameSummary(frame: Frame, payoff: FinalPayoff): string {
       values = `tau ${fmtTau(frame.tau!)}, max ${fmtCell(frame.matrix!.max)}.`
       break
     case 'sweep-end':
-      event = 'After sweep 16.'
+      event = `After sweep ${SINKHORN_SWEEPS}.`
       values = `tau ${fmtTau(frame.tau!)}, max ${fmtCell(frame.matrix!.max)}.`
       break
     case 'temp-step':

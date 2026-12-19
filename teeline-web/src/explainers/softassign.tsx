@@ -4,6 +4,7 @@ import {
   CITIES,
   N,
   TAU_STEPS,
+  SINKHORN_SWEEPS,
   buildFrames,
   frameCallout,
   frameSummary,
@@ -405,7 +406,7 @@ function matrixCaption(frame: Frame): string {
     case 'col-pass':
       return `M after the sweep 1 column pass, tau = ${fmtTau(frame.tau!)}`
     case 'sweep-end':
-      return `M after sweep 16, tau = ${fmtTau(frame.tau!)}`
+      return `M after sweep ${SINKHORN_SWEEPS}, tau = ${fmtTau(frame.tau!)}`
     case 'temp-step':
       return `M at step ${(frame.step ?? 0) + 1} of ${TAU_STEPS}, tau = ${fmtTau(frame.tau!)}`
     case 'tie':
@@ -950,12 +951,17 @@ export default function SoftassignExplainer() {
   const jumpToStage = useCallback(
     (stageId: number) => {
       const first = frames.findIndex((f) => f.stage === stageId)
-      if (first >= 0) {
-        pendingFocusRef.current = true
-        setFrameIndex(first)
+      if (first < 0) return
+      // If we are already on that stage's first frame, focus the heading now;
+      // otherwise defer focus to the effect that runs after the commit.
+      if (first === safeIndex) {
+        stageRef.current?.focus()
+        return
       }
+      pendingFocusRef.current = true
+      setFrameIndex(first)
     },
-    [frames],
+    [frames, safeIndex],
   )
 
   const stepForward = useCallback(() => {
