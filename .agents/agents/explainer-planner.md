@@ -11,7 +11,7 @@ description: |
   Turning a chosen explainer concept into a reviewable OpenSpec plan is the planner's job.
   </commentary>
   </example>
-model: anthropic/claude-opus-5-5
+model: openrouter/anthropic/claude-opus-5.5
 color: purple
 summary: "Turns an explainer concept into an OpenSpec plan with the explainer checklist."
 permissions:

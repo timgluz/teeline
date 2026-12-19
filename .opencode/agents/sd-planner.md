@@ -3,7 +3,7 @@
 name: "sd-planner"
 description: "Authors an OpenSpec software-development plan with acceptance, benchmark, and test gates."
 mode: subagent
-model: "anthropic/claude-opus-5-5"
+model: "openrouter/anthropic/claude-opus-5.5"
 permissions:
   - action: "*"
     resource: "*"

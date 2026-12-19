@@ -3,7 +3,7 @@
 name: "explainer-brainstormer"
 description: "Generates interactive explainer concepts with a learning objective and storyboard."
 mode: subagent
-model: "google/gemini-4-hydrogen"
+model: "openrouter/google/gemini-4-hydrogen"
 permissions:
   - action: "*"
     resource: "*"

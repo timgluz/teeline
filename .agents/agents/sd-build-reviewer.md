@@ -11,7 +11,7 @@ description: |
   The build reviewer judges evidence; it does not produce the implementation or the benchmark rows.
   </commentary>
   </example>
-model: openrouter/openai/gpt-6.3-astra
+model: openrouter/openai/gpt-6.2-sol
 color: red
 summary: "Judges the implementation and benchmark evidence and returns the merge or publish verdict."
 permissions:

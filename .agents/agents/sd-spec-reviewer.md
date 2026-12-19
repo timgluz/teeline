@@ -14,7 +14,7 @@ description: |
   Spec review is narrower than a full plan review and runs before design and task review.
   </commentary>
   </example>
-model: google/gemini-4-hydrogen
+model: openrouter/google/gemini-4-hydrogen
 color: cyan
 summary: "Reviews the plan's proposal and spec delta and posts spec findings on the plan PR."
 permissions:
