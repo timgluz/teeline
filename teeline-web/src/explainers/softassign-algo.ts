@@ -552,6 +552,12 @@ function fmtSigned(value: number, decimals: number): string {
     d++
     rounded = Number(value.toFixed(d))
   }
+  // Below the fixed-point resolution, fall back to signed scientific notation
+  // so a genuinely nonzero sub-resolution value never renders as a bare zero.
+  if (rounded === 0 && value !== 0) {
+    const sign = value > 0 ? '+' : '-'
+    return `${sign}${Math.abs(value).toExponential(1)}`
+  }
   if (Object.is(rounded, -0)) rounded = 0
   const sign = rounded > 0 ? '+' : ''
   return `${sign}${rounded.toFixed(d)}`

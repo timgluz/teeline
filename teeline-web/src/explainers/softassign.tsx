@@ -1075,7 +1075,12 @@ export default function SoftassignExplainer() {
   )
 
   const onInspect = useCallback(
-    (row: CandidateRow) => setInspectedKey(keyOf(row)),
+    (row: CandidateRow) => {
+      // An intentional activation (click, Enter, tap) supersedes any stale
+      // stationary hover from a previous pointer position.
+      setHoveredKey(null)
+      setInspectedKey(keyOf(row))
+    },
     [keyOf],
   )
 
@@ -1085,7 +1090,15 @@ export default function SoftassignExplainer() {
   )
 
   const onFocusRow = useCallback(
-    (row: CandidateRow | null) => setFocusedKey(row ? keyOf(row) : null),
+    (row: CandidateRow | null) => {
+      if (row !== null) {
+        // Keyboard focus (Tab) supersedes a stale stationary hover.
+        setHoveredKey(null)
+        setFocusedKey(keyOf(row))
+      } else {
+        setFocusedKey(null)
+      }
+    },
     [keyOf],
   )
 
@@ -1340,7 +1353,7 @@ const CSS = `
 }
 .sa-sum { color: var(--sa-accent); font-weight: 600; }
 .sa-balanced { color: var(--sa-positive); }
-.sa-balanced-word { font-size: 0.55em; font-weight: 400; white-space: nowrap; }
+.sa-balanced-word { display: block; font-size: 0.55em; font-weight: 400; }
 
 .sa-curve { width: 100%; max-width: 420px; border: 1px solid var(--sa-rule); border-radius: 8px; display: block; background: var(--sa-bg); }
 .sa-curve-line { fill: none; stroke: var(--sa-ink); stroke-width: 1.4; }

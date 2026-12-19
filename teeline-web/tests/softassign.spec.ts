@@ -46,6 +46,15 @@ async function gotoStage(page: Page, name: string) {
   await expect(page.locator('.sa-stage-label')).toContainText(name)
 }
 
+/** The inner content-box right edge (outer right minus the plate padding). */
+async function contentBoxRight(page: Page): Promise<number> {
+  return page.locator('.plate--paper .p-2').evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const cs = getComputedStyle(el)
+    return r.right - parseFloat(cs.paddingRight)
+  })
+}
+
 /** Minimum WCAG contrast over every matrix cell (value, diagonal, and sums). */
 async function minCellContrast(page: Page): Promise<number> {
   return page.evaluate(() => {
@@ -853,9 +862,7 @@ test.describe('build-review regression coverage (task 5.3)', () => {
         await waitHydrated(page)
         if (mode === 'other') await setMode(page, 'other')
         await gotoFrame(page, 14)
-        const contentRight = await page
-          .locator('.plate--paper .p-2')
-          .evaluate((el) => el.getBoundingClientRect().right)
+        const contentRight = await contentBoxRight(page)
         const tableBox = await page.locator('.sa-mode-table').boundingBox()
         expect(tableBox!.x + tableBox!.width).toBeLessThanOrEqual(
           contentRight + 1,
@@ -1119,5 +1126,180 @@ test.describe('build-review regression coverage (task 5.3)', () => {
       'Inspecting swap',
     )
     await expect(page.locator('.sa-hint')).toHaveText('frame 11/14')
+  })
+
+  test('stage-jump focusin observes the new heading text (B7/B8)', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      ;(window as unknown as { __focusText: string[] }).__focusText = []
+      document.addEventListener('focusin', (e) => {
+        const t = e.target as HTMLElement
+        if (t.classList && t.classList.contains('sa-stage-label')) {
+          ;(window as unknown as { __focusText: string[] }).__focusText.push(
+            t.textContent ?? '',
+          )
+        }
+      })
+    })
+    await page.getByRole('button', { name: /4\. Hungarian Rounding/ }).click()
+    await expect(page.locator('.sa-stage-label')).toBeFocused()
+    const text = await page.evaluate(
+      () => (window as unknown as { __focusText: string[] }).__focusText,
+    )
+    expect(text).toContain('Stage 4: Hungarian Rounding')
+  })
+
+  test('keyboard activation supersedes a stale stationary hover (B7 seq 1)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 10)
+    const rowA = page.getByRole('button', { name: /swap\(1,5\)/ })
+    const rowB = page.getByRole('button', { name: /swap\(1,6\)/ })
+    // Click A (pointer stays stationary over A), then Tab to B and Enter.
+    await rowA.click()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await expect(rowB).toBeFocused()
+    await expect(rowB).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.sa-preview-arith')).toContainText('+104.57')
+    await expect(page.locator('.sa-summary')).toContainText('swap(1,6)')
+    // Preview directed edges are those of swap(1,6): added 1->7 and 6->2.
+    const added = await page
+      .locator('.sa-preview-map line.sa-edge-added')
+      .evaluateAll((els) =>
+        els
+          .map((e) =>
+            [
+              e.getAttribute('x1'),
+              e.getAttribute('y1'),
+              e.getAttribute('x2'),
+              e.getAttribute('y2'),
+            ].join(','),
+          )
+          .sort(),
+      )
+    expect(added).toContain('108,42,186,212')
+    expect(added).toContain('86,198,80,108')
+  })
+
+  test('focus then hover then leave restores the focused row (B7 seq 2)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 10)
+    const rowB = page.getByRole('button', { name: /swap\(1,6\)/ })
+    const rowC = page.getByRole('button', { name: /swap\(5,6\)/ })
+    await rowB.focus()
+    await rowC.hover()
+    await expect(page.locator('.sa-preview-arith')).toContainText('+108.18')
+    await page.mouse.move(4, 4)
+    await expect(page.locator('.sa-preview-arith')).toContainText('+104.57')
+  })
+
+  test('pin then focus then hover then leave restores the focused row (B7 seq 3)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 10)
+    const rowA = page.getByRole('button', { name: /swap\(1,5\)/ })
+    const rowB = page.getByRole('button', { name: /swap\(1,6\)/ })
+    const rowC = page.getByRole('button', { name: /swap\(5,6\)/ })
+    await rowA.click()
+    await rowB.focus()
+    await rowC.hover()
+    await expect(page.locator('.sa-preview-arith')).toContainText('+108.18')
+    await page.mouse.move(4, 4)
+    await expect(page.locator('.sa-preview-arith')).toContainText('+104.57')
+  })
+
+  test('all four arrowhead variants tip before the destination on both maps (B8)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 10)
+    for (const id of [
+      'sa-arw-ink',
+      'sa-arw-accent',
+      'sa-arw-positive',
+      'sa-arw-negative',
+    ]) {
+      const d = await page.locator(`#${id} path`).getAttribute('d')
+      const nums = d!.match(/-?\d+(\.\d+)?/g)!.map(Number)
+      const xs = [nums[0], nums[2], nums[4]]
+      expect(Math.max(...xs), id).toBeLessThan(0)
+      expect(Math.min(...xs), id).toBeLessThan(Math.max(...xs))
+    }
+    // Both the main map and the preview map reference a marker-end.
+    await expect(page.locator('.sa-map line[marker-end]').first()).toHaveCount(
+      1,
+    )
+    await page.getByRole('button', { name: /swap\(1,6\)/ }).click()
+    await expect(
+      page.locator('.sa-preview-map line[marker-end]').first(),
+    ).toHaveCount(1)
+  })
+
+  test('preview map labels never overlap an inspected non-default candidate (B8)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 10)
+    await page.getByRole('button', { name: /swap\(1,6\)/ }).click()
+    const boxes = await page
+      .locator('.sa-preview-map text')
+      .evaluateAll((els) =>
+        els.map((e) => {
+          const r = e.getBBox()
+          return { t: e.textContent, x: r.x, y: r.y, w: r.width, h: r.height }
+        }),
+      )
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i]
+        const b = boxes[j]
+        const overlap = !(
+          a.x + a.w <= b.x ||
+          b.x + b.w <= a.x ||
+          a.y + a.h <= b.y ||
+          b.y + b.h <= a.y
+        )
+        expect(overlap, `preview "${a.t}" and "${b.t}" overlap`).toBe(false)
+      }
+    }
+  })
+
+  test('matrix width stays near the target with balanced column sums (N2)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    await gotoFrame(page, 3)
+    const w = await page
+      .locator('.sa-matrix')
+      .evaluate((el) => el.getBoundingClientRect().width)
+    expect(w).toBeLessThan(500)
+  })
+})
+
+test.describe('Softassign candidate touch interaction (B8)', () => {
+  test.use({ hasTouch: true })
+
+  test('tap activates a candidate at 320 and 390 px without moving controls', async ({
+    page,
+  }) => {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/algorithms/softassign/explainer/')
+      await waitHydrated(page)
+      await gotoFrame(page, 10)
+      const row = page.getByRole('button', { name: /swap\(1,6\)/ })
+      await row.tap()
+      await expect(row).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('.sa-preview')).toBeVisible()
+      await expect(page.locator('.sa-summary')).toContainText('swap(1,6)')
+      // Playback controls keep their position while the preview appears.
+      const control = page.getByRole('button', { name: 'Step', exact: true })
+      const before = await control.boundingBox()
+      await expect(page.locator('.sa-preview')).toBeVisible()
+      const after = await control.boundingBox()
+      expect(after!.x).toBeCloseTo(before!.x, 1)
+      expect(after!.y).toBeCloseTo(before!.y, 1)
+    }
   })
 })

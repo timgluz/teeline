@@ -664,6 +664,14 @@ describe('formatters and arithmetic (task 1.8, invariant 12)', () => {
     expect(fmtDelta2(-56.534)).toBe('-56.53')
     expect(fmtDelta(104.5708)).toBe('+104.6')
     expect(fmtPct(8.11)).toBe('+8.1%')
+    // Below the six-decimal cutoff a nonzero value falls back to scientific
+    // notation so its sign is never lost.
+    expect(fmtDelta(1e-7)).toBe('+1.0e-7')
+    expect(fmtDelta(-1e-7)).toBe('-1.0e-7')
+    expect(fmtDelta2(1e-7)).toBe('+1.0e-7')
+    expect(fmtDelta2(-1e-7)).toBe('-1.0e-7')
+    expect(fmtPct(1e-7)).toBe('+1.0e-7%')
+    expect(fmtPct(-1e-7)).toBe('-1.0e-7%')
   })
 })
 
