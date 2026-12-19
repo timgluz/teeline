@@ -1,4 +1,4 @@
-// Metadata registry for the 25 interactive explainer pages. Only metadata
+// Metadata registry for the 26 interactive explainer pages. Only metadata
 // lives here, the components themselves must be statically imported
 // directly in [id]/explainer/index.astro, because Astro's client:* hydration
 // directives require the compiler to see a literal top-level `import`
@@ -162,6 +162,12 @@ export const EXPLAINER_META: Record<string, ExplainerMeta> = {
     description:
       'Interactive walkthrough of Guided Local Search: watch an edge-keyed penalty field raise the augmented cost h so deterministic 2-opt accepts a worse true-cost move, while the best tour is tracked separately and returned after an unpenalized polish.',
     backLabel: 'GLS',
+  },
+  softassign: {
+    title: 'Softassign: Interactive Explainer | Teeline',
+    description:
+      'Interactive walkthrough of Softassign: watch annealed Sinkhorn normalization relax a permutation matrix into a doubly stochastic one, round it to a cycle cover with an exact assignment, and patch the subtours with successor swaps that never reverse a cycle.',
+    backLabel: 'Softassign',
   },
 }
 
