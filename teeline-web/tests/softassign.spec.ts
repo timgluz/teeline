@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type Locator } from '@playwright/test'
 
 // E2E tests for the Softassign explainer (/algorithms/softassign/explainer/).
 // The component hydrates with `client:visible`, so the helper scrolls it into
@@ -53,6 +53,24 @@ async function contentBoxRight(page: Page): Promise<number> {
     const cs = getComputedStyle(el)
     return r.right - parseFloat(cs.paddingRight)
   })
+}
+
+/** A scroll-normalized bounding box (page coordinates). */
+async function normBox(
+  page: Page,
+  locator: Locator,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox()
+  const scroll = await page.evaluate(() => ({
+    x: window.scrollX,
+    y: window.scrollY,
+  }))
+  return {
+    x: box!.x + scroll.x,
+    y: box!.y + scroll.y,
+    width: box!.width,
+    height: box!.height,
+  }
 }
 
 /** Minimum WCAG contrast over every matrix cell (value, diagonal, and sums). */
@@ -605,7 +623,7 @@ test.describe('mode selector and candidate inspection (task 4.7)', () => {
     await expect(page.locator('.sa-summary')).toContainText('swap(1,6)')
   })
 
-  test('inspecting a row on frame 11 keeps the post-merge map edges', async ({
+  test('a non-default candidate previews its edges on the pre-merge cover (B8)', async ({
     page,
   }) => {
     await setMode(page, 'other')
@@ -624,10 +642,44 @@ test.describe('mode selector and candidate inspection (task 4.7)', () => {
           )
           .sort(),
       )
-    await page.getByRole('button', { name: /swap\(1,6\)/ }).click()
+    // swap(3,7) is not the applied winner (swap(1,6) is) on other frame 11.
+    await page.getByRole('button', { name: /swap\(3,7\)/ }).click()
     await expect(page.locator('.sa-preview-caption')).toContainText(
       'Preview on the cover before merge 1',
     )
+    // Exact directed edges of swap(3,7): removed 3->5 and 7->6, added 3->6
+    // and 7->5.
+    const removed = await page
+      .locator('.sa-preview-map line.sa-edge-removed')
+      .evaluateAll((els) =>
+        els
+          .map((e) =>
+            [
+              e.getAttribute('x1'),
+              e.getAttribute('y1'),
+              e.getAttribute('x2'),
+              e.getAttribute('y2'),
+            ].join(','),
+          )
+          .sort(),
+      )
+    const added = await page
+      .locator('.sa-preview-map line.sa-edge-added')
+      .evaluateAll((els) =>
+        els
+          .map((e) =>
+            [
+              e.getAttribute('x1'),
+              e.getAttribute('y1'),
+              e.getAttribute('x2'),
+              e.getAttribute('y2'),
+            ].join(','),
+          )
+          .sort(),
+      )
+    expect(removed).toEqual(['186,212,86,198', '190,68,232,116'])
+    expect(added).toEqual(['186,212,232,116', '190,68,86,198'])
+    // The post-merge main map edges are unchanged by inspection.
     const after = await page
       .locator('.sa-map line')
       .evaluateAll((els) =>
@@ -1128,6 +1180,41 @@ test.describe('build-review regression coverage (task 5.3)', () => {
     await expect(page.locator('.sa-hint')).toHaveText('frame 11/14')
   })
 
+  test('frame transition never renders a stale candidate (N5)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 11)
+    // Pin swap(1,6), which is row index 1 on frame 11's candidate list.
+    await page.getByRole('button', { name: /swap\(1,6\)/ }).click()
+    await expect(page.locator('.sa-summary')).toContainText('swap(1,6)')
+
+    // Capture every summary mutation during the step, so a transient stale
+    // render is observed even if it is cleared a few milliseconds later.
+    await page.evaluate(() => {
+      ;(window as unknown as { __summaryTexts: string[] }).__summaryTexts = []
+      const el = document.querySelector('.sa-summary')!
+      const obs = new MutationObserver(() => {
+        ;(
+          window as unknown as { __summaryTexts: string[] }
+        ).__summaryTexts.push(el.textContent ?? '')
+      })
+      obs.observe(el, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      })
+    })
+    await stepBtn(page).click()
+    await expect(page.locator('.sa-hint')).toHaveText('frame 12/14')
+    const texts = await page.evaluate(
+      () => (window as unknown as { __summaryTexts: string[] }).__summaryTexts,
+    )
+    for (const t of texts) {
+      expect(t).not.toContain('swap(5,7)')
+      expect(t).not.toContain('Inspecting swap')
+    }
+  })
+
   test('stage-jump focusin observes the new heading text (B7/B8)', async ({
     page,
   }) => {
@@ -1211,23 +1298,55 @@ test.describe('build-review regression coverage (task 5.3)', () => {
     await expect(page.locator('.sa-preview-arith')).toContainText('+104.57')
   })
 
-  test('all four arrowhead variants tip before the destination on both maps (B8)', async ({
+  test('arrowhead markers resolve with the tip -6 units before destination (B8)', async ({
     page,
   }) => {
     await gotoFrame(page, 10)
-    for (const id of [
+    const ids = [
       'sa-arw-ink',
       'sa-arw-accent',
       'sa-arw-positive',
       'sa-arw-negative',
-    ]) {
-      const d = await page.locator(`#${id} path`).getAttribute('d')
-      const nums = d!.match(/-?\d+(\.\d+)?/g)!.map(Number)
-      const xs = [nums[0], nums[2], nums[4]]
-      expect(Math.max(...xs), id).toBeLessThan(0)
-      expect(Math.min(...xs), id).toBeLessThan(Math.max(...xs))
+    ]
+    // Resolve the marker ids actually referenced by rendered lines on both maps.
+    const usedIds = await page.evaluate(() => {
+      const used = new Set<string>()
+      for (const line of document.querySelectorAll(
+        '.sa-map line, .sa-preview-map line',
+      )) {
+        const me = line.getAttribute('marker-end')
+        if (me) used.add(me.replace(/^url\(#/, '').replace(/\)$/, ''))
+      }
+      return [...used]
+    })
+    for (const id of ids) {
+      const info = await page.evaluate((markerId) => {
+        const marker = document.getElementById(markerId)
+        if (!marker) return null
+        const refX = parseFloat(marker.getAttribute('refX') ?? '0')
+        const refY = parseFloat(marker.getAttribute('refY') ?? '0')
+        const viewBox = marker.getAttribute('viewBox') ?? ''
+        const units = marker.getAttribute('markerUnits') ?? ''
+        const orient = marker.getAttribute('orient') ?? ''
+        const d = marker.querySelector('path')?.getAttribute('d') ?? ''
+        const nums = d.match(/-?\d+(\.\d+)?/g)?.map(Number) ?? []
+        const xs = [nums[0], nums[2], nums[4]]
+        const tipX = Math.max(...xs) // pointed vertex, closest to the anchor
+        const baseX = Math.min(...xs)
+        return { refX, refY, viewBox, units, orient, tipX, baseX }
+      }, id)
+      expect(info, `${id} marker`).not.toBeNull()
+      expect(info!.units).toBe('userSpaceOnUse')
+      expect(info!.orient).toBe('auto')
+      // Effective signed displacement: the tip must sit 6 user units before
+      // the destination anchor (negative x in the path coordinate system).
+      expect(info!.tipX - info!.refX, `${id} tip displacement`).toBe(-6)
+      expect(info!.baseX).toBeLessThan(info!.tipX)
     }
-    // Both the main map and the preview map reference a marker-end.
+    // Every rendered directed line references one of the four markers.
+    expect(usedIds.length).toBeGreaterThan(0)
+    for (const id of usedIds) expect(ids).toContain(id)
+    // Both maps carry directed edges.
     await expect(page.locator('.sa-map line[marker-end]').first()).toHaveCount(
       1,
     )
@@ -1280,26 +1399,62 @@ test.describe('build-review regression coverage (task 5.3)', () => {
 test.describe('Softassign candidate touch interaction (B8)', () => {
   test.use({ hasTouch: true })
 
-  test('tap activates a candidate at 320 and 390 px without moving controls', async ({
+  test('tap activates a candidate without moving rows or controls (B8)', async ({
     page,
   }) => {
     for (const width of [320, 390]) {
-      await page.setViewportSize({ width, height: 900 })
-      await page.goto('/algorithms/softassign/explainer/')
-      await waitHydrated(page)
-      await gotoFrame(page, 10)
-      const row = page.getByRole('button', { name: /swap\(1,6\)/ })
-      await row.tap()
-      await expect(row).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.locator('.sa-preview')).toBeVisible()
-      await expect(page.locator('.sa-summary')).toContainText('swap(1,6)')
-      // Playback controls keep their position while the preview appears.
-      const control = page.getByRole('button', { name: 'Step', exact: true })
-      const before = await control.boundingBox()
-      await expect(page.locator('.sa-preview')).toBeVisible()
-      const after = await control.boundingBox()
-      expect(after!.x).toBeCloseTo(before!.x, 1)
-      expect(after!.y).toBeCloseTo(before!.y, 1)
+      for (const frameN of [10, 11]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto('/algorithms/softassign/explainer/')
+        await waitHydrated(page)
+        await gotoFrame(page, frameN)
+
+        const row = page.getByRole('button', { name: /swap\(1,6\)/ })
+        const step = page.getByRole('button', { name: 'Step', exact: true })
+        const run = page.getByRole('button', { name: /^(Run|Pause)$/ })
+        const panel = page.locator('.sa-preview')
+
+        // Capture scroll-normalized geometry BEFORE the interaction.
+        const rowBefore = await normBox(page, row)
+        const stepBefore = await normBox(page, step)
+        const runBefore = await normBox(page, run)
+        const panelBefore = await panel.boundingBox()
+
+        await row.tap()
+        await expect(row).toHaveAttribute('aria-pressed', 'true')
+        await expect(page.locator('.sa-summary')).toContainText('swap(1,6)')
+
+        // Geometry must not shift when the preview appears.
+        const rowAfter = await normBox(page, row)
+        const stepAfter = await normBox(page, step)
+        const runAfter = await normBox(page, run)
+        const panelAfter = await panel.boundingBox()
+        expect(rowAfter.x, `row x @${width} f${frameN}`).toBeCloseTo(
+          rowBefore.x,
+          1,
+        )
+        expect(rowAfter.y, `row y @${width} f${frameN}`).toBeCloseTo(
+          rowBefore.y,
+          1,
+        )
+        expect(stepAfter.x, `step x @${width} f${frameN}`).toBeCloseTo(
+          stepBefore.x,
+          1,
+        )
+        expect(stepAfter.y, `step y @${width} f${frameN}`).toBeCloseTo(
+          stepBefore.y,
+          1,
+        )
+        expect(runAfter.x, `run x @${width} f${frameN}`).toBeCloseTo(
+          runBefore.x,
+          1,
+        )
+        expect(runAfter.y, `run y @${width} f${frameN}`).toBeCloseTo(
+          runBefore.y,
+          1,
+        )
+        expect(panelAfter!.height).toBeCloseTo(panelBefore!.height, 1)
+      }
     }
   })
 })

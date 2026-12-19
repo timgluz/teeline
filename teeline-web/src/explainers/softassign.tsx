@@ -972,6 +972,12 @@ export default function SoftassignExplainer() {
 
   const pause = useCallback(() => setRunning(false), [])
 
+  const clearSelection = useCallback(() => {
+    setInspectedKey(null)
+    setHoveredKey(null)
+    setFocusedKey(null)
+  }, [])
+
   const jumpToStage = useCallback(
     (stageId: number) => {
       const first = frames.findIndex((f) => f.stage === stageId)
@@ -982,21 +988,24 @@ export default function SoftassignExplainer() {
         stageRef.current?.focus()
         return
       }
+      clearSelection()
       pendingFocusRef.current = true
       setFrameIndex(first)
     },
-    [frames, safeIndex],
+    [frames, safeIndex, clearSelection],
   )
 
   const stepForward = useCallback(() => {
+    clearSelection()
     setFrameIndex((i) => Math.min(i + 1, frames.length - 1))
     setRunning(false)
-  }, [frames.length])
+  }, [frames.length, clearSelection])
 
   const stepBack = useCallback(() => {
+    clearSelection()
     setFrameIndex((i) => Math.max(i - 1, 0))
     setRunning(false)
-  }, [])
+  }, [clearSelection])
 
   const run = useCallback(() => {
     if (running) {
@@ -1010,18 +1019,14 @@ export default function SoftassignExplainer() {
   const reset = useCallback(() => {
     setRunning(false)
     setFrameIndex(0)
-    setInspectedKey(null)
-    setHoveredKey(null)
-    setFocusedKey(null)
-  }, [])
+    clearSelection()
+  }, [clearSelection])
 
   const changeMode = useCallback(
     (next: TieBreakMode) => {
       if (next === mode) return
       setRunning(false)
-      setInspectedKey(null)
-      setHoveredKey(null)
-      setFocusedKey(null)
+      clearSelection()
       if (frame.stage <= 3) {
         setMode(next)
         return
@@ -1030,7 +1035,7 @@ export default function SoftassignExplainer() {
       setFrameIndex(firstTie >= 0 ? firstTie : 0)
       setMode(next)
     },
-    [mode, frame.stage, frames],
+    [mode, frame.stage, frames, clearSelection],
   )
 
   useEffect(() => {
@@ -1062,9 +1067,12 @@ export default function SoftassignExplainer() {
       setRunning(false)
       return
     }
-    const id = window.setTimeout(() => setFrameIndex((i) => i + 1), 900)
+    const id = window.setTimeout(() => {
+      clearSelection()
+      setFrameIndex((i) => i + 1)
+    }, 900)
     return () => window.clearTimeout(id)
-  }, [running, safeIndex, frames.length])
+  }, [running, safeIndex, frames.length, clearSelection])
 
   const keyOf = useCallback(
     (row: CandidateRow): string | null => {
