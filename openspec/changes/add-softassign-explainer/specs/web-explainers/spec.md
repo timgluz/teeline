@@ -61,7 +61,17 @@ The explainer SHALL use one pinned 8-city instance in a `300 x 260` layout with 
 
 ### Requirement: Softassign Sinkhorn relaxation stage
 
-The Sinkhorn Relaxation stage SHALL show three frames at `tau_0`: after the sweep 1 row pass, after the sweep 1 column pass, and after sweep 16. Each frame SHALL show the matrix `M`, every row sum and column sum, the log-sum-exp update that the frame applied, and that the diagonal stays excluded.
+The Sinkhorn Relaxation stage SHALL show three frames at `tau_0`: after the sweep 1 row pass, after the sweep 1 column pass, and after sweep 16. Each frame SHALL show `M`, every row and column sum, the log-sum-exp update applied, and the excluded diagonal. `M` SHALL derive from the distance matrix with zero initial potentials, never from normalizing `P` or the input tour.
+
+#### Scenario: Relaxation starts from distance weights, not from P
+
+- **WHEN** the relaxation is computed with zero initial potentials
+- **THEN** the weights before the first update equal `exp(-C_ij / tau_0)` off the diagonal, with entries `0.135` to `0.584` and row sums `1.859` to `2.703`, which differ from `P`, and the row-pass frame equals those weights with each row rescaled to sum to `1`
+
+#### Scenario: Input tour does not affect the relaxation
+
+- **WHEN** the frames are built with a different tour on the Permutation Matrix frame
+- **THEN** every Sinkhorn, Annealing, and Hungarian Rounding frame is unchanged, and the row-pass copy states that `M` is built from the distances rather than by normalizing `P`
 
 #### Scenario: Row pass normalizes rows only
 

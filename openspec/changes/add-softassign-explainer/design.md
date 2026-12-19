@@ -12,7 +12,10 @@ version 1.0.0):
 - Schedule: `tau_k = tau_max * (tau_min / tau_max)^(k / (steps - 1))` for `k = 0..steps-1`.
 - Per temperature, `sweeps` times: every `u_i = -tau * logsumexp_{j != i}((v_j - C_ij) / tau)`,
   then every `v_j = -tau * logsumexp_{i != j}((u_i - C_ij) / tau)`. Potentials are `f64` and
-  persist across temperatures (warm start from the previous step).
+  persist across temperatures (warm start from the previous step). They start at `u = v = 0`
+  (`softassign.rs` lines 144 to 155), so the first row pass normalizes the distance-derived
+  weights `exp(-C_ij / tau_0)`. The input tour is never turned into a matrix: the solver
+  uses the input order only for city ids and for its first progress snapshot.
 - After the last step, `M_ij = exp((u_i + v_j - C_ij) / tau_final)` off the diagonal and `0`
   on it.
 - Rounding: negate `M`, set the diagonal to `1e9`, and run the shortest-augmenting-path
@@ -52,10 +55,19 @@ Pipeline"), the mockups and design note on `docs/softassign-explainer-mockups`
 
 ### 1. Learning objective
 
-After the last stage the visitor understands that Softassign relaxes a tour's permutation
-matrix into a doubly stochastic matrix, sharpens it by annealed Sinkhorn row and column
-normalization, rounds it exactly to a cycle cover that is not yet a tour, and merges the
-cycles with successor swaps that never reverse a cycle. On this instance the direction tie
+After the last stage the visitor understands four steps:
+
+1. Softassign replaces the binary constraints of a permutation matrix, where every tour is
+   one corner of the Birkhoff polytope, with the polytope itself.
+2. It starts from distance-derived weights `exp(-C_ij / tau)` with zero initial potentials
+   and applies annealed Sinkhorn row and column normalization. This makes the matrix doubly
+   stochastic, and it sharpens as `tau` falls.
+3. It rounds the result exactly to a cycle cover that is not yet a tour.
+4. It merges the cycles with successor swaps that never reverse a cycle.
+
+The relaxation never normalizes the input tour's matrix `P`. `P` is already doubly
+stochastic, so normalizing it would leave it unchanged, and the input tour does not enter
+the relaxation at all. On this instance the direction tie
 left by the relaxation alone decides between the optimum (`636.2`) and `+8.1%` (`687.7`).
 
 It corrects two misconceptions: that rounding a relaxation produces a tour, and that the
@@ -70,7 +82,7 @@ shown with the arithmetic that produced it (lesson 2026-12-13, "Test the rendere
 | # | Stage | Frame kind | Visitor sees | What changes |
 | --- | --- | --- | --- | --- |
 | 1 | 1 Permutation Matrix | `permutation` | Map with the input tour `[0..7]` (arrows show direction), cost `857.1`; matrix `P` with `1` at `P[i, (i+1) mod 8]`, `0` elsewhere, the diagonal marked excluded; all row and column sums `1`. Copy: a tour is one permutation matrix with no fixed point. | Baseline representation. |
-| 2 | 2 Sinkhorn Relaxation | `row-pass` | `tau_0 = 110.45`, sweep 1 of 16, after the row pass: rows `1.000`, columns `0.810` to `1.209`, max `0.273`. Copy names the `u_i` update and the diagonal exclusion. | `{0, 1}` becomes `[0, 1]`. |
+| 2 | 2 Sinkhorn Relaxation | `row-pass` | `tau_0 = 110.45`, sweep 1 of 16, after the row pass: rows `1.000`, columns `0.810` to `1.209`, max `0.273`. Copy: with `u = v = 0` the starting weights are `exp(-C_ij / tau_0)` from the distance matrix (off-diagonal `0.135` to `0.584`, row sums `1.859` to `2.703`), and the row pass rescales each row of those weights to `1`. It names the `u_i` update and the diagonal exclusion, and says `M` is built from the distances, not from `P`. | The `{0, 1}` constraint of `P` is replaced by distance-derived weights in `[0, 1]`. |
 | 3 | 2 | `col-pass` | Sweep 1 after the column pass: columns `1.000`, rows `0.952` to `1.037`, max `0.257`. Copy: fixing columns unbalances rows. | The alternation is visible. |
 | 4 | 2 | `sweep-end` | After sweep 16 at `tau_0`: rows and columns `1.000`, max `0.258`. Copy: `M` is now doubly stochastic, a point inside the Birkhoff polytope, still nearly uniform. | Balanced but diffuse. |
 | 5 | 3 Annealing | `temp-step` (Hot) | Step 1 of 20 on the cooling curve, `tau = 110.45`, max `0.258`. The matrix is the frame 4 matrix; the copy says so and introduces the curve. | The schedule appears. |
@@ -83,6 +95,15 @@ shown with the arithmetic that produced it (lesson 2026-12-13, "Test the rendere
 | 12 | 5 | `merge-candidates` | `before merge 2`: candidate table for the 2-cycle cover. | The rule repeats. |
 | 13 | 5 | `merge-applied` | `after merge 2`: one tour, its cost, merges `2`. | One tour. |
 | 14 | 5 | `final` | Final tour vs the pinned optimum, gap, mode comparison table, direction rule. Other-orientation mode highlights the locked `1 -> 4 -> 3 -> 5` detour. | The payoff. |
+
+**`P` and `M` are different objects.** Frame 1's `P` shows what one feasible point looks
+like: a binary permutation matrix, a corner of the polytope. Frame 2 does not transform
+`P`. Its `M` comes from the pinned distance matrix with zero initial potentials, so before
+the first update every off-diagonal entry is `exp(-C_ij / tau_0)`. `P` is already doubly
+stochastic, so Sinkhorn would leave it unchanged, and the input tour has no effect on any
+Stage 2 to 4 value. Frames 1 and 2 never draw an arrow or transition from `P` to `M`. The
+frame 2 copy names the relaxation as replacing `P`'s binary constraints, not as
+normalizing `P`.
 
 Why this order: the visitor must see a tour as a matrix (1) before a relaxed matrix means
 anything (2); the row and column passes come before cooling so that "doubly stochastic" is
@@ -250,6 +271,18 @@ arithmetic lines use two decimals. Headline costs and gaps use one decimal.
 13. `softassign-algo.ts` imports neither `teeline-wasm` nor a solver binding and contains no
     permutation enumeration (a source check for recursive permutation helpers or `8!`/`5040`
     loops).
+14. Sinkhorn starts from distance-derived weights, not from `P`:
+    - With `u = v = 0`, the pre-update matrix equals `exp(-C_ij / tau_0)` off the diagonal
+      to `1e-12`, with entries `0.1353` to `0.5842` and row sums `1.8587` to `2.7025`.
+    - The pre-update matrix differs from `P(INPUT_ORDER)`; for example `W[0][1] = 0.5700`
+      where `P[0][1] = 1`.
+    - The sweep 1 row-pass matrix equals that matrix with each row divided by its sum, to
+      `1e-12`.
+    - `sinkhornTrace` takes only the cost matrix and the schedule, so its signature
+      accepts no tour.
+    - Building the frames with frame 1's tour replaced by `[0,2,4,6,1,3,5,7]` (a test-only
+      parameter) gives frames 2 to 9 deep-equal to the default, so the input tour does not
+      reach the relaxation or the rounding.
 
 ### 4. Interaction model
 

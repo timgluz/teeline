@@ -10,10 +10,17 @@ relaxation becomes a cycle cover and how a weak, order-dependent patcher turns t
 into one tour.
 
 **Learning objective.** After the last stage the visitor understands the four-step Softassign
-pipeline: a tour is a binary permutation matrix; annealed Sinkhorn row and column
-normalization relaxes it into a doubly stochastic matrix and then sharpens it; exact
-Hungarian rounding returns a cycle cover, not a tour; greedy successor-swap patching merges
-the cycles. The patcher keeps each cycle's direction, so when the relaxation leaves a
+pipeline:
+
+- A tour is a binary permutation matrix.
+- Softassign relaxes the binary assignment constraints over the Birkhoff polytope. It
+  starts from distance-derived weights `exp(-C_ij / tau)` with zero initial potentials, then
+  applies annealed Sinkhorn row and column normalization until the matrix is doubly
+  stochastic and sharpens as `tau` falls. It never normalizes the tour's matrix `P`: `P` is
+  already doubly stochastic, so normalizing it would change nothing. The input tour plays no
+  part in the relaxation.
+- Exact Hungarian rounding returns a cycle cover, not a tour.
+- Greedy successor-swap patching merges the cycles. The patcher keeps each cycle's direction, so when the relaxation leaves a
 direction tie, the tie-break alone can decide whether the result is optimal or `+8.1%` worse.
 
 **Misconception corrected.** Rounding a doubly stochastic relaxation does not automatically
@@ -36,7 +43,9 @@ Softassign does.
   3-cluster instance:
   1. Permutation Matrix: the input tour `[0..7]` (`857.1`) and its binary `8 x 8` matrix `P`
      with a zero diagonal;
-  2. Sinkhorn Relaxation: at `tau_0 = 110.45`, the sweep 1 row pass, the sweep 1 column
+  2. Sinkhorn Relaxation: the binary constraints of `P` are replaced by a doubly stochastic
+     matrix `M` built from the distances (zero initial potentials, not `P`); at
+     `tau_0 = 110.45`, the sweep 1 row pass, the sweep 1 column
      pass, and the matrix after sweep 16, with row and column sums;
   3. Annealing: Hot (step 1 of 20), Warm (step 5), and Cold (step 20) snapshots on the
      20-step geometric cooling curve; Cold is still fractional on the two 3-city blocks;
