@@ -626,11 +626,8 @@ test.describe('mode selector and candidate inspection (task 4.7)', () => {
   test('a non-default candidate previews its edges on the pre-merge cover (B8)', async ({
     page,
   }) => {
-    await setMode(page, 'other')
-    await gotoFrame(page, 11)
-    const before = await page
-      .locator('.sa-map line')
-      .evaluateAll((els) =>
+    const edgeStrings = (locator: import('@playwright/test').Locator) =>
+      locator.evaluateAll((els) =>
         els
           .map((e) =>
             [
@@ -642,6 +639,15 @@ test.describe('mode selector and candidate inspection (task 4.7)', () => {
           )
           .sort(),
       )
+
+    await setMode(page, 'other')
+    // Frame 10 shows the pre-merge cover with no overlay: capture its full
+    // directed edge set as the ground truth.
+    await gotoFrame(page, 10)
+    const coverEdges = await edgeStrings(page.locator('.sa-map line'))
+
+    await gotoFrame(page, 11)
+    const before = await edgeStrings(page.locator('.sa-map line'))
     // swap(3,7) is not the applied winner (swap(1,6) is) on other frame 11.
     await page.getByRole('button', { name: /swap\(3,7\)/ }).click()
     await expect(page.locator('.sa-preview-caption')).toContainText(
@@ -649,51 +655,28 @@ test.describe('mode selector and candidate inspection (task 4.7)', () => {
     )
     // Exact directed edges of swap(3,7): removed 3->5 and 7->6, added 3->6
     // and 7->5.
-    const removed = await page
-      .locator('.sa-preview-map line.sa-edge-removed')
-      .evaluateAll((els) =>
-        els
-          .map((e) =>
-            [
-              e.getAttribute('x1'),
-              e.getAttribute('y1'),
-              e.getAttribute('x2'),
-              e.getAttribute('y2'),
-            ].join(','),
-          )
-          .sort(),
-      )
-    const added = await page
-      .locator('.sa-preview-map line.sa-edge-added')
-      .evaluateAll((els) =>
-        els
-          .map((e) =>
-            [
-              e.getAttribute('x1'),
-              e.getAttribute('y1'),
-              e.getAttribute('x2'),
-              e.getAttribute('y2'),
-            ].join(','),
-          )
-          .sort(),
-      )
-    expect(removed).toEqual(['186,212,86,198', '190,68,232,116'])
+    const removed = await edgeStrings(
+      page.locator('.sa-preview-map line.sa-edge-removed'),
+    )
+    const added = await edgeStrings(
+      page.locator('.sa-preview-map line.sa-edge-added'),
+    )
+    const removedSet = ['186,212,86,198', '190,68,232,116']
+    expect(removed).toEqual(removedSet)
     expect(added).toEqual(['186,212,232,116', '190,68,86,198'])
+
+    // The ordinary preview edges (the pre-merge cover beneath the overlay)
+    // must equal the frame-10 cover minus the two removed edges.
+    const ordinary = await edgeStrings(
+      page.locator(
+        '.sa-preview-map line.sa-edge:not(.sa-edge-removed):not(.sa-edge-added)',
+      ),
+    )
+    const expectedOrdinary = coverEdges.filter((e) => !removedSet.includes(e))
+    expect(ordinary).toEqual(expectedOrdinary)
+
     // The post-merge main map edges are unchanged by inspection.
-    const after = await page
-      .locator('.sa-map line')
-      .evaluateAll((els) =>
-        els
-          .map((e) =>
-            [
-              e.getAttribute('x1'),
-              e.getAttribute('y1'),
-              e.getAttribute('x2'),
-              e.getAttribute('y2'),
-            ].join(','),
-          )
-          .sort(),
-      )
+    const after = await edgeStrings(page.locator('.sa-map line'))
     expect(after).toEqual(before)
   })
 })
@@ -1325,19 +1308,45 @@ test.describe('build-review regression coverage (task 5.3)', () => {
         if (!marker) return null
         const refX = parseFloat(marker.getAttribute('refX') ?? '0')
         const refY = parseFloat(marker.getAttribute('refY') ?? '0')
-        const viewBox = marker.getAttribute('viewBox') ?? ''
+        const viewBox = (marker.getAttribute('viewBox') ?? '').trim()
         const units = marker.getAttribute('markerUnits') ?? ''
         const orient = marker.getAttribute('orient') ?? ''
+        const markerWidth = parseFloat(
+          marker.getAttribute('markerWidth') ?? '0',
+        )
+        const markerHeight = parseFloat(
+          marker.getAttribute('markerHeight') ?? '0',
+        )
+        const vb = viewBox.split(/\s+/).map(Number)
+        const vbWidth = vb[2]
+        const vbHeight = vb[3]
         const d = marker.querySelector('path')?.getAttribute('d') ?? ''
         const nums = d.match(/-?\d+(\.\d+)?/g)?.map(Number) ?? []
         const xs = [nums[0], nums[2], nums[4]]
         const tipX = Math.max(...xs) // pointed vertex, closest to the anchor
         const baseX = Math.min(...xs)
-        return { refX, refY, viewBox, units, orient, tipX, baseX }
+        return {
+          refX,
+          refY,
+          viewBox,
+          units,
+          orient,
+          markerWidth,
+          markerHeight,
+          vbWidth,
+          vbHeight,
+          tipX,
+          baseX,
+        }
       }, id)
       expect(info, `${id} marker`).not.toBeNull()
       expect(info!.units).toBe('userSpaceOnUse')
       expect(info!.orient).toBe('auto')
+      // The marker viewport must map the viewBox at unit scale (markerWidth
+      // equals viewBox width), so the path-coordinate displacement equals the
+      // effective user-unit displacement.
+      expect(info!.markerWidth, `${id} markerWidth`).toBe(info!.vbWidth)
+      expect(info!.markerHeight, `${id} markerHeight`).toBe(info!.vbHeight)
       // Effective signed displacement: the tip must sit 6 user units before
       // the destination anchor (negative x in the path coordinate system).
       expect(info!.tipX - info!.refX, `${id} tip displacement`).toBe(-6)
