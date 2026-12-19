@@ -934,17 +934,121 @@ test.describe('build-review regression coverage (task 5.3)', () => {
     }
   })
 
-  test('the current mode-table row shows every field exactly (B8)', async ({
+  test('the current mode-table row shows every field exactly in both modes (B8)', async ({
     page,
   }) => {
-    await gotoFrame(page, 14)
-    const row = page.locator('.sa-mode-table tbody tr.sa-current')
-    await expect(row.locator('td').nth(0)).toContainText('Solver scan order')
-    await expect(row.locator('td').nth(1)).toHaveText('3 -> 4 -> 5')
-    await expect(row.locator('td').nth(2)).toHaveText('589.9')
-    await expect(row.locator('td').nth(3)).toHaveText('2')
-    await expect(row.locator('td').nth(4)).toHaveText('636.2')
-    await expect(row.locator('td').nth(5)).toHaveText('0.0, 0.0%')
+    const cases = [
+      {
+        mode: 'scan' as const,
+        tieBreak: 'Solver scan order',
+        c2: '3 -> 4 -> 5',
+        final: '636.2',
+        gap: '0.0, 0.0%',
+      },
+      {
+        mode: 'other' as const,
+        tieBreak: 'Other orientation of C2',
+        c2: '3 -> 5 -> 4',
+        final: '687.7',
+        gap: '+51.6, +8.1%',
+      },
+    ]
+    for (const c of cases) {
+      if (c.mode === 'other') await setMode(page, 'other')
+      else await setMode(page, 'scan')
+      await gotoFrame(page, 14)
+      const row = page.locator('.sa-mode-table tbody tr.sa-current')
+      await expect(row.locator('td').nth(0)).toContainText(c.tieBreak)
+      await expect(row.locator('td').nth(1)).toHaveText(c.c2)
+      await expect(row.locator('td').nth(2)).toHaveText('589.9')
+      await expect(row.locator('td').nth(3)).toHaveText('2')
+      await expect(row.locator('td').nth(4)).toHaveText(c.final)
+      await expect(row.locator('td').nth(5)).toHaveText(c.gap)
+    }
+  })
+
+  test('statistics report cycles and merges by exact cell (B9)', async ({
+    page,
+  }) => {
+    const stat = (label: string) =>
+      page.locator(`.sa-statcell[data-label="${label}"] .sa-statvalue`)
+    await gotoFrame(page, 10)
+    await expect(stat('cycles')).toHaveText('3')
+    await expect(stat('merges')).toHaveText('0')
+    await expect(stat('cost (cover)')).toHaveText('589.9')
+    await gotoFrame(page, 11)
+    await expect(stat('cycles')).toHaveText('2')
+    await expect(stat('merges')).toHaveText('1')
+    await expect(stat('cost (merged)')).toHaveText('692.7')
+    await gotoFrame(page, 13)
+    await expect(stat('cycles')).toHaveText('1')
+    await expect(stat('merges')).toHaveText('2')
+  })
+
+  test('matrix contrast meets AA at the default and 320px widths (B10)', async ({
+    page,
+  }) => {
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/algorithms/softassign/explainer/')
+      await waitHydrated(page)
+      for (const n of [2, 3, 4, 5, 6, 7, 9]) {
+        await gotoFrame(page, n)
+        const contrast = await minCellContrast(page)
+        expect(contrast, `frame ${n} @${width}px`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
+  test('tie and chosen cells expose their highlight as accessible text (B4)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 8)
+    const tieCell = page.locator('.sa-matrix td.sa-tie').first()
+    await expect(tieCell).toHaveAttribute('aria-label', /tied/)
+    await gotoFrame(page, 9)
+    const chosenCell = page.locator('.sa-matrix td.sa-succ').first()
+    await expect(chosenCell).toHaveAttribute('aria-label', /chosen/)
+  })
+
+  test('balanced column sums carry the balanced word like row sums (B5)', async ({
+    page,
+  }) => {
+    // Frame 3 (column pass) has every column sum at 1.000.
+    await gotoFrame(page, 3)
+    const colSumCell = page
+      .locator('.sa-matrix tfoot td.sa-sum.sa-balanced')
+      .first()
+    await expect(colSumCell).toContainText('balanced')
+  })
+
+  test('chosen cells carry a contrasting inner ring for dark bands (B6)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 9)
+    const succ = page.locator('.sa-matrix td.sa-succ').first()
+    const shadow = await succ.evaluate((el) => getComputedStyle(el).boxShadow)
+    expect(shadow).not.toBe('none')
+  })
+
+  test('cycle identities survive merges on the map (B3)', async ({ page }) => {
+    // Scan: after merge 1 the merged cycle is C1+C2 and the surviving pair is C3.
+    await gotoFrame(page, 11)
+    await expect(page.locator('.sa-map .sa-cycle-label')).toHaveText([
+      'C1+C2',
+      'C3',
+    ])
+    // The surviving C3 edge 6->7 keeps its dash style.
+    const c3Edge = page.locator('.sa-map line.sa-edge-dash').first()
+    await expect(c3Edge).toHaveCount(1)
+
+    // Other: merge 1 merges C1 with C3, keeping C2 whole.
+    await setMode(page, 'other')
+    await gotoFrame(page, 11)
+    await expect(page.locator('.sa-map .sa-cycle-label')).toHaveText([
+      'C1+C3',
+      'C2',
+    ])
   })
 
   test('inspecting a non-default row draws its exact directed preview edges (B8)', async ({

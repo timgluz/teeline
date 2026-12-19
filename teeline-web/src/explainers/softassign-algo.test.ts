@@ -29,6 +29,8 @@ import {
   cheapestMergeCandidates,
   patchingTrace,
   buildFrames,
+  frameCallout,
+  outcomeNote,
   fmtCell,
   fmtTau,
   fmtCost,
@@ -688,5 +690,49 @@ describe('signed areas (supporting the final-frame outcome note)', () => {
     expect(scan.frames[13].signedAreas!.c2).toBeCloseTo(1818, 0)
     expect(other.frames[13].signedAreas!.c1).toBeCloseTo(1756, 0)
     expect(other.frames[13].signedAreas!.c2).toBeCloseTo(-1818, 0)
+  })
+
+  it('treats two negative signed areas as the same turn', () => {
+    const note = outcomeNote({ c1: -100, c2: -200 })
+    expect(note).toContain('turn the same way')
+    expect(note).not.toContain('turns the other way')
+    // Opposite signs are still detected as a direction flip.
+    expect(outcomeNote({ c1: -100, c2: 200 })).toContain('turns the other way')
+  })
+})
+
+describe('tie difference and detour derivation (build-review)', () => {
+  const coldM = () =>
+    sinkhornTrace(COST_MATRIX, SCHEDULE, SINKHORN_SWEEPS).steps[
+      SNAPSHOT_STEPS.cold
+    ].M
+
+  it('frame 8 carries the computed tie difference, not a hardcoded bound', () => {
+    const { frames } = buildFrames('scan')
+    const tie = frames[7]
+    expect(tie.tieDiff).toBeCloseTo(Math.abs(coldM()[3][4] - coldM()[3][5]), 12)
+    expect(tie.tieDiff).toBeLessThan(1e-12)
+    const copy = frameCallout(tie, buildFrames('scan').payoff)
+    expect(copy).not.toContain('1e-12')
+    expect(copy).toContain('differ by')
+  })
+
+  it('cycle identities survive merges (C3 keeps its id after merge 1)', () => {
+    const scan = buildFrames('scan')
+    // Frame 11 (after merge 1): [[0,1,3,4,5,2], [6,7]] -> origins [[1,2],[3]].
+    expect(scan.frames[10].cycleOrigins).toEqual([[1, 2], [3]])
+    // Frame 9 (cover): [[0,1,2],[3,4,5],[6,7]] -> [[1],[2],[3]].
+    expect(scan.frames[8].cycleOrigins).toEqual([[1], [2], [3]])
+
+    const other = buildFrames('other')
+    // Other mode merge 1: [[0,1,7,6,2], [3,5,4]] -> origins [[1,3],[2]].
+    expect(other.frames[10].cycleOrigins).toEqual([[1, 3], [2]])
+  })
+
+  it('derives the locked detour only when the C2 direction is reversed', () => {
+    const scan = buildFrames('scan')
+    const other = buildFrames('other')
+    expect(scan.payoff.detour).toBeNull()
+    expect(other.payoff.detour).toEqual([1, 4, 3, 5])
   })
 })

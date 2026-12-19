@@ -123,6 +123,21 @@ function cycleIndexOf(cycles: number[][], city: number): number {
   return -1
 }
 
+/** Edge style class for a cycle identified by its original cover-cycle ids. */
+function cycleStyleFromOrigins(origins: number[]): string {
+  if (origins.length === 1) {
+    if (origins[0] === 2) return 'sa-edge-accent'
+    if (origins[0] === 3) return 'sa-edge-dash'
+    return ''
+  }
+  return ''
+}
+
+/** Display label for a cycle (C1, C2, C3, or a combined identity). */
+function cycleLabelFromOrigins(origins: number[]): string {
+  return origins.map((id) => `C${id}`).join('+')
+}
+
 function centroid(cycle: number[]): { x: number; y: number } {
   let x = 0
   let y = 0
@@ -198,9 +213,10 @@ function placeMapLabels(labels: MapLabel[], fixed: LabelBox[]): MapLabel[] {
 interface MapProps {
   succ: number[] | null
   cycles: number[][] | null
+  cycleOrigins: number[][] | null
   removed: Edge[]
   added: Edge[]
-  detour: boolean
+  detour: number[] | null
   showCycleLabels: boolean
   className: string
 }
@@ -208,6 +224,7 @@ interface MapProps {
 function MapView({
   succ,
   cycles,
+  cycleOrigins,
   removed,
   added,
   detour,
@@ -231,21 +248,18 @@ function MapView({
       let marker = 'sa-arw-ink'
       if (!single) {
         const ci = cycleIndexOf(cycles!, i)
-        if (ci === 1) {
-          cls += ' sa-edge-accent'
-          marker = 'sa-arw-accent'
-        } else if (ci === 2) {
-          cls += ' sa-edge-dash'
-          marker = 'sa-arw-ink'
+        const origins = cycleOrigins?.[ci] ?? [1]
+        const style = cycleStyleFromOrigins(origins)
+        if (style) {
+          cls += ` ${style}`
+          marker = style === 'sa-edge-accent' ? 'sa-arw-accent' : 'sa-arw-ink'
         }
       }
       edges.push({ from: i, to: j, cls, marker })
     }
   }
 
-  const detourPoints = detour
-    ? [CITIES[1], CITIES[4], CITIES[3], CITIES[5]]
-    : null
+  const detourPoints = detour ? detour.map((c) => CITIES[c]) : null
 
   // Fixed city label boxes are obstacles the dynamic labels must avoid.
   const cityLabelBoxes: LabelBox[] = CITIES.map(([cx, cy], i) =>
@@ -271,7 +285,7 @@ function MapView({
             key: `cl-${i}`,
             x: p.x,
             y: p.y,
-            text: `C${i + 1}`,
+            text: cycleLabelFromOrigins(cycleOrigins?.[i] ?? [i + 1]),
             cls: 'sa-cycle-label',
             fontSize: 10,
             anchor: 'middle' as const,
@@ -480,11 +494,17 @@ function MatrixTable({ frame }: { frame: Frame }) {
                 const cls = ['sa-cell']
                 if (tie) cls.push('sa-tie')
                 if (succ) cls.push('sa-succ')
+                const cellLabel = tie
+                  ? `${fmtCell(v)}, tied with the other orientation`
+                  : succ
+                    ? `${fmtCell(v)}, chosen by rounding`
+                    : undefined
                 return (
                   <td
                     key={j}
                     className={cls.join(' ')}
                     style={{ background: bg, color }}
+                    aria-label={cellLabel}
                   >
                     {fmtCell(v)}
                   </td>
@@ -512,6 +532,9 @@ function MatrixTable({ frame }: { frame: Frame }) {
                 className={`sa-sum${balanced(s) ? ' sa-balanced' : ''}`}
               >
                 {fmtCell(s)}
+                {balanced(s) && (
+                  <span className="sa-balanced-word"> balanced</span>
+                )}
               </td>
             ))}
             <td className="sa-sum" />
@@ -714,9 +737,10 @@ function PreviewPanel({
       <MapView
         succ={frame.previewSucc}
         cycles={frame.previewCycles}
+        cycleOrigins={frame.previewCycleOrigins}
         removed={removed}
         added={added}
-        detour={false}
+        detour={null}
         showCycleLabels={false}
         className="sa-preview-map"
       />
@@ -784,7 +808,7 @@ function StatsPanel({
   return (
     <div className="sa-statgrid">
       {cells.map((c) => (
-        <div key={c.label} className="sa-statcell">
+        <div key={c.label} className="sa-statcell" data-label={c.label}>
           <div className="sa-statlabel">{c.label}</div>
           <div className="sa-mono sa-statvalue">{c.value}</div>
         </div>
@@ -1070,7 +1094,7 @@ export default function SoftassignExplainer() {
     frameSummary(frame, payoff) +
     (displayedRow ? candidateSummary(displayedRow) : '')
 
-  const showDetour = frame.kind === 'final' && mode === 'other'
+  const showDetour = frame.kind === 'final' && (payoff.detour?.length ?? 0) > 0
   const removedEdges = frame.applied?.removed ?? []
   const addedEdges = frame.applied?.added ?? []
 
@@ -1159,9 +1183,10 @@ export default function SoftassignExplainer() {
       <MapView
         succ={frame.succ}
         cycles={frame.cycles}
+        cycleOrigins={frame.cycleOrigins}
         removed={removedEdges}
         added={addedEdges}
-        detour={showDetour}
+        detour={showDetour ? payoff.detour : null}
         showCycleLabels={(frame.cycles?.length ?? 0) >= 2}
         className="sa-map"
       />
@@ -1308,7 +1333,11 @@ const CSS = `
 .sa-cell { border: 1px solid var(--sa-rule); min-width: 26px; }
 .sa-diag { color: var(--sa-muted); }
 .sa-tie { outline: 2px solid var(--sa-accent); outline-offset: -1px; }
-.sa-succ { outline: 2px solid var(--sa-ink); outline-offset: -1px; }
+.sa-succ {
+  outline: 2px solid var(--sa-ink);
+  outline-offset: -1px;
+  box-shadow: inset 0 0 0 2px var(--plate-bg);
+}
 .sa-sum { color: var(--sa-accent); font-weight: 600; }
 .sa-balanced { color: var(--sa-positive); }
 .sa-balanced-word { font-size: 0.55em; font-weight: 400; white-space: nowrap; }

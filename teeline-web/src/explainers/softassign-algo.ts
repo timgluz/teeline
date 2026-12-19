@@ -672,6 +672,8 @@ export interface FinalPayoff {
   merges: number
   finalTour: number[]
   c2: number[]
+  /** The locked detour path (city ids), or null when the C2 direction is not reversed. */
+  detour: number[] | null
 }
 
 export interface Frame {
@@ -694,6 +696,8 @@ export interface Frame {
   curve: CurveState | null
   tieCells: [number, number][]
   tieValue: number
+  /** Absolute difference between the two tie cells of the Cold matrix. */
+  tieDiff: number
   tiedCoverCount: number
   maxScore: number
   signedAreas: { c1: number; c2: number } | null
@@ -701,6 +705,10 @@ export interface Frame {
   mergeNumber: number | null
   previewSucc: number[] | null
   previewCycles: number[][] | null
+  /** Original cover-cycle ids per current cycle (parallel to `cycles`). */
+  cycleOrigins: number[][] | null
+  /** Original cover-cycle ids per preview cycle (parallel to `previewCycles`). */
+  previewCycleOrigins: number[][] | null
 }
 
 /** Signed shoelace area of a directed cycle (positive = counter-clockwise). */
@@ -778,6 +786,43 @@ function coverSuccCells(succ: number[]): [number, number][] {
   return cells
 }
 
+/** Maps each city to its original cover-cycle id (1-based, by lowest city). */
+function cityToOriginalId(coverCycles: number[][]): number[] {
+  const map = new Array<number>(N).fill(0)
+  coverCycles.forEach((cycle, i) => {
+    for (const c of cycle) map[c] = i + 1
+  })
+  return map
+}
+
+/** The sorted original cover-cycle ids contained in each cycle. */
+function cycleOriginsOf(cycles: number[][], originalId: number[]): number[][] {
+  return cycles.map((cycle) => {
+    const ids = new Set(cycle.map((c) => originalId[c]))
+    return [...ids].sort((a, b) => a - b)
+  })
+}
+
+/**
+ * The locked detour path in the final tour: the city preceding the run of C2
+ * cities, followed by that run. Returns null when the run cannot be found.
+ */
+function detourPath(
+  finalTour: number[],
+  c2Cities: Set<number>,
+): number[] | null {
+  const n = finalTour.length
+  for (let i = 0; i < n; i++) {
+    if (!c2Cities.has(finalTour[i])) continue
+    let j = i
+    while (j < n && c2Cities.has(finalTour[j])) j++
+    const run = finalTour.slice(i, j)
+    const pred = finalTour[(i - 1 + n) % n]
+    return [pred, ...run]
+  }
+  return null
+}
+
 export interface BuildOptions {
   /** Test-only: replace frame 1's tour to prove it never reaches the trace. */
   inputTour?: number[]
@@ -825,10 +870,15 @@ export function buildFrames(
   const c2 = coverCycles.find((c) => c.includes(3))!
 
   const tieValue = coldM[3][4]
+  const tieDiff = Math.abs(coldM[3][4] - coldM[3][5])
   // The maximum assignment score is the same for both tied orientations, so
   // compute it from a fixed (scan-order) cover to keep frames 1-7 identical.
   const scanCoverSucc = roundCover(coldM, 'scan')
   const maxScore = scanCoverSucc.reduce((acc, j, i) => acc + coldM[i][j], 0)
+
+  // Original cover-cycle identity per city, so a surviving cycle keeps its
+  // original C1/C2/C3 label and style after merges.
+  const originalId = cityToOriginalId(coverCycles)
 
   const coverCycleCosts = coverCycles.map(cycleCost)
   const coverArith: CoverArithmetic = {
@@ -844,16 +894,24 @@ export function buildFrames(
     c2: signedArea(c2),
   }
 
+  // The locked detour exists only when the C2 cycle turns the other way from
+  // C1 (reversed orientation); derive its path from the final tour.
+  const c2Reversed = signedAreas.c2 < 0
+  const detour = c2Reversed ? detourPath(finalTour, new Set(c2)) : null
+
   const frames: Frame[] = []
 
   const base = {
     tieCells: coldTieCells(),
     tieValue,
+    tieDiff,
     tiedCoverCount: TIED_COVER_COUNT,
     maxScore,
     mergeNumber: null,
     previewSucc: null,
     previewCycles: null,
+    cycleOrigins: null,
+    previewCycleOrigins: null,
   }
 
   // Frame 1: permutation matrix.
@@ -934,7 +992,7 @@ export function buildFrames(
     index: 3,
     stage: 2,
     kind: 'sweep-end',
-    label: 'after sweep 16',
+    label: `after sweep ${SINKHORN_SWEEPS}`,
     tau: TAU_0,
     step: 0,
     matrix: matrixInfo(hot.M),
@@ -957,17 +1015,17 @@ export function buildFrames(
   const snapshotDefs = [
     {
       kind: 'temp-step' as const,
-      label: 'Hot, step 1 of 20',
+      label: `Hot, step ${SNAPSHOT_STEPS.hot + 1} of ${TAU_STEPS}`,
       k: SNAPSHOT_STEPS.hot,
     },
     {
       kind: 'temp-step' as const,
-      label: 'Warm, step 5 of 20',
+      label: `Warm, step ${SNAPSHOT_STEPS.warm + 1} of ${TAU_STEPS}`,
       k: SNAPSHOT_STEPS.warm,
     },
     {
       kind: 'temp-step' as const,
-      label: 'Cold, step 20 of 20',
+      label: `Cold, step ${SNAPSHOT_STEPS.cold + 1} of ${TAU_STEPS}`,
       k: SNAPSHOT_STEPS.cold,
     },
   ]
@@ -1043,6 +1101,7 @@ export function buildFrames(
     ...base,
     signedAreas,
     payoff: null,
+    cycleOrigins: cycleOriginsOf(coverCycles, originalId),
   })
 
   // Frames 10-13: two candidate/applied pairs.
@@ -1119,6 +1178,8 @@ export function buildFrames(
       mergeNumber,
       previewSucc: def.step.succBefore,
       previewCycles: def.step.cyclesBefore,
+      cycleOrigins: cycleOriginsOf(cycles, originalId),
+      previewCycleOrigins: cycleOriginsOf(def.step.cyclesBefore, originalId),
     })
   })
 
@@ -1133,6 +1194,7 @@ export function buildFrames(
     merges: mergeSteps.length,
     finalTour,
     c2,
+    detour,
   }
 
   // Frame 14: final.
@@ -1157,6 +1219,7 @@ export function buildFrames(
     ...base,
     signedAreas,
     payoff,
+    cycleOrigins: cycleOriginsOf(cyclesOf(finalSucc), originalId),
   })
 
   return { frames, payoff }
@@ -1264,24 +1327,32 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
     case 'sweep-end':
       return `After ${SINKHORN_SWEEPS} sweeps (the row then column pair applied ${SINKHORN_SWEEPS} times) at tau = ${fmtTau(frame.tau!)}, M is doubly stochastic: every row and column sums to 1.000 and the largest entry is ${fmtCell(m!.max)}. M is now a point inside the Birkhoff polytope, still nearly uniform.`
     case 'temp-step': {
+      const stepNumber = (frame.step ?? 0) + 1
       if (frame.step === SNAPSHOT_STEPS.hot) {
-        return `This frame places the frame 4 matrix on the cooling curve at step 1 of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}); the matrix is unchanged.`
+        return `This frame places the frame 4 matrix on the cooling curve at step ${stepNumber} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}); the matrix is unchanged.`
       }
       if (frame.step === SNAPSHOT_STEPS.warm) {
-        return `Step ${SNAPSHOT_STEPS.warm + 1} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the three cluster blocks dominate. The largest entry is ${fmtCell(m!.max)} and the largest cross-cluster entry is ${fmtCell(crossClusterMax(m!.values))}.`
+        return `Step ${stepNumber} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the three cluster blocks dominate. The largest entry is ${fmtCell(m!.max)} and the largest cross-cluster entry is ${fmtCell(crossClusterMax(m!.values))}.`
       }
-      return `Step ${SNAPSHOT_STEPS.cold + 1} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the {0,1,2} and {3,4,5} entries read ${fmtCell(m!.values[0][1])} and {6,7} reads ${fmtCell(m!.values[6][7])}. The matrix is still not a permutation.`
+      return `Step ${stepNumber} of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the {0,1,2} and {3,4,5} entries read ${fmtCell(m!.values[0][1])} and {6,7} reads ${fmtCell(m!.values[6][7])}. The matrix is still not a permutation.`
     }
     case 'tie': {
       const [a, b] = frame.tieCells
       const tie = fmtCell(frame.tieValue)
-      return `M[${a[0]}][${a[1]}] and M[${b[0]}][${b[1]}] both read ${tie} and differ by less than 1e-12. Symmetric distances make the two orientations of the 3-city block exactly tied: M_C2 = ${tie} * P(3 -> 4 -> 5) + ${tie} * P(3 -> 5 -> 4). ${frame.tiedCoverCount} cycle covers tie for the maximum assignment score ${fmtCell(frame.maxScore)}. ${modeRule(payoff.mode)} Neither orientation is more correct than the other; both have the same assignment score and cover cost.`
+      const diff = frame.tieDiff
+      const diffText = diff === 0 ? '0' : diff.toExponential(1)
+      const hub = a[0]
+      const optA = a[1]
+      const optB = b[1]
+      const orientA = `${hub} -> ${optA} -> ${optB}`
+      const orientB = `${hub} -> ${optB} -> ${optA}`
+      return `M[${a[0]}][${a[1]}] and M[${b[0]}][${b[1]}] both read ${tie} and differ by ${diffText}, below the ${TIE_EPS} snap threshold, so the two orientations are an exact tie. Symmetric distances make the two orientations of the 3-city block tied: M_C2 = ${tie} * P(${orientA}) + ${tie} * P(${orientB}). ${frame.tiedCoverCount} cycle covers tie for the maximum assignment score ${fmtCell(frame.maxScore)}. ${modeRule(payoff.mode)} Neither orientation is more correct than the other; both have the same assignment score and cover cost.`
     }
     case 'cover': {
       const ar = frame.coverArith!
       const succ = frame.succ!.join(',')
       const lengths = frame.cycles!.map((c) => c.length).join(' + ')
-      return `Rounding picks one corner: the cycle cover ${succ} with ${frame.cycles!.length} cycles (${lengths}) and cover cost ${fmtCost(frame.cost!)}. ${arithWithNote(coverArithmetic(ar.c1, ar.c2, ar.c3, ar.total), ar.note)}. ${fmtCost(frame.cost!)} is below the optimum ${fmtCost(payoff.optimum)} because three subtours are not one tour.`
+      return `Rounding picks one corner: the cycle cover ${succ} with ${frame.cycles!.length} cycles (${lengths}) and cover cost ${fmtCost(frame.cost!)}. ${arithWithNote(coverArithmetic(ar.c1, ar.c2, ar.c3, ar.total), ar.note)}. ${fmtCost(frame.cost!)} is below the optimum ${fmtCost(payoff.optimum)} because ${frame.cycles!.length} subtours are not one tour.`
     }
     case 'merge-candidates': {
       const winner = frame.preview!
@@ -1305,8 +1376,12 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
     }
     case 'final': {
       const areas = frame.signedAreas!
-      if (payoff.mode === 'other') {
-        return `A successor swap keeps every cycle's direction. ${outcomeNote(areas)}. 3 -> 5 -> 4 cannot become 3 -> 4 -> 5, and Softassign ships no 2-opt polish that could reverse the segment.`
+      const c2 = payoff.c2
+      const c2Text = c2.join(' -> ')
+      const c2ReverseText = [c2[0], ...c2.slice(1).reverse()].join(' -> ')
+      const reversed = areas.c2 < 0
+      if (reversed) {
+        return `A successor swap keeps every cycle's direction. ${outcomeNote(areas)}. ${c2Text} cannot become ${c2ReverseText}, and Softassign ships no 2-opt polish that could reverse the segment.`
       }
       const reachedOptimum = Math.abs(payoff.gapAbs) < 1e-9
       if (reachedOptimum) {
