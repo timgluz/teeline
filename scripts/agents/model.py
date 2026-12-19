@@ -26,20 +26,14 @@ SKILL_PROSE_RE = re.compile(
 )
 
 DISPLAY_ALIASES = {
-    "Gemini Hydrogen": "google/gemini-4-hydrogen",
+    "Gemini Hydrogen": "openrouter/google/gemini-4-hydrogen",
     "Kimi K3.1 Pro": "openrouter/moonshotai/kimi-k3.1-pro",
     "DeepSeek V4 Pro": "deepseek/deepseek-v4-pro",
     "DeepSeek Flash": "deepseek/deepseek-flash",
-    "Opus 5.5": "anthropic/claude-opus-5-5",
-    "GPT-6.3 Astra": "openrouter/openai/gpt-6.3-astra",
+    "Opus 5.5": "openrouter/anthropic/claude-opus-5.5",
     "GPT-6.2 Sol": "openrouter/openai/gpt-6.2-sol",
     "Qwen4 Max": "openrouter/qwen/qwen4-max",
-    "Fable 5.2": "anthropic/claude-fable-5-2",
-}
-
-MIGRATION_ALIASES = {
-    "anthropic/claude-opus-5-5": "openrouter/anthropic/claude-opus-5.5",
-    "anthropic/claude-fable-5-2": "openrouter/anthropic/claude-fable-5.2",
+    "Fable 5.2": "openrouter/anthropic/claude-fable-5.2",
 }
 
 WORKSHOP_SECTIONS = (
@@ -243,12 +237,9 @@ def parse_workshop_tables(text: str) -> list[tuple[str, str, str]]:
 
 
 def model_is_allowed(model: str, policy_ids: set[str]) -> bool:
-    return model in policy_ids or model in MIGRATION_ALIASES.values()
+    return model in policy_ids
 
 
 def display_model_is_allowed(agent_model: str, display_model: str) -> bool:
     expected = DISPLAY_ALIASES.get(display_model)
-    if expected is None:
-        return False
-    allowed = {expected, MIGRATION_ALIASES.get(expected)}
-    return agent_model in allowed
+    return expected is not None and agent_model == expected

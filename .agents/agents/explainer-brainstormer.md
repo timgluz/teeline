@@ -11,7 +11,7 @@ description: |
   Turning an algorithm into a set of interactive teaching concepts is a brainstorming task.
   </commentary>
   </example>
-model: google/gemini-4-hydrogen
+model: openrouter/google/gemini-4-hydrogen
 color: blue
 summary: "Generates interactive explainer concepts with a learning objective and storyboard."
 permissions:

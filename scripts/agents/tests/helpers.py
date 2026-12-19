@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-DEFAULT_MODEL = "google/gemini-4-hydrogen"
+DEFAULT_MODEL = "openrouter/google/gemini-4-hydrogen"
 
 
 def yaml_permissions(rules: list[dict]) -> str:
@@ -53,7 +53,7 @@ def docs_text(agent_names: list[str] | None = None) -> str:
         "## Model policy\n\n"
         "| Role family | Model | Used for |\n"
         "| --- | --- | --- |\n"
-        "| Explore | `google/gemini-4-hydrogen` | Scouting |\n\n"
+        "| Explore | `openrouter/google/gemini-4-hydrogen` | Scouting |\n\n"
         "## Blog posts\n\n"
         "| Agent | Model | Role |\n"
         "| --- | --- | --- |\n\n"

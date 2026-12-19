@@ -29,7 +29,7 @@ description: |
   Academic pedigree is not the same as novelty or practical value.
   </commentary>
   </example>
-model: google/gemini-4-hydrogen
+model: openrouter/google/gemini-4-hydrogen
 color: purple
 summary: "Reviews educational value, explainer potential, and novelty separately from correctness."
 permissions:

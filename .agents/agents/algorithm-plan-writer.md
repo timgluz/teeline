@@ -11,7 +11,7 @@ description: |
   Turning an accepted research result into an implementation plan is the plan writer's job.
   </commentary>
   </example>
-model: anthropic/claude-opus-5-5
+model: openrouter/anthropic/claude-opus-5.5
 color: purple
 summary: "Turns accepted research evidence into the implementation plan for the SD workshop."
 permissions:

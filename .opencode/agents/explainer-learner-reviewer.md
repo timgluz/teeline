@@ -3,7 +3,7 @@
 name: "explainer-learner-reviewer"
 description: "Performs a cold learner walkthrough and reports whether the objective is legible."
 mode: subagent
-model: "openrouter/openai/gpt-6.3-astra"
+model: "openrouter/openai/gpt-6.2-sol"
 permissions:
   - action: "*"
     resource: "*"

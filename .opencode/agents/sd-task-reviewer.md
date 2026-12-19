@@ -3,7 +3,7 @@
 name: "sd-task-reviewer"
 description: "Reviews task order, verification commands, coverage, and benchmark gates on the plan PR."
 mode: subagent
-model: "google/gemini-4-hydrogen"
+model: "openrouter/google/gemini-4-hydrogen"
 permissions:
   - action: "*"
     resource: "*"

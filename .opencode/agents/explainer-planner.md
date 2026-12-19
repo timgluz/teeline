@@ -3,7 +3,7 @@
 name: "explainer-planner"
 description: "Turns an explainer concept into an OpenSpec plan with the explainer checklist."
 mode: subagent
-model: "anthropic/claude-opus-5-5"
+model: "openrouter/anthropic/claude-opus-5.5"
 permissions:
   - action: "*"
     resource: "*"

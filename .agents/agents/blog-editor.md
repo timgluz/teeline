@@ -20,7 +20,7 @@ description: |
   Fact-checking technical claims in a draft against the live codebase is a core blog-editor responsibility.
   </commentary>
   </example>
-model: google/gemini-4-hydrogen
+model: openrouter/google/gemini-4-hydrogen
 color: cyan
 summary: "Reviews a blog draft as an independent editor and fact-checks its claims."
 permissions:

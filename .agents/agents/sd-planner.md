@@ -11,7 +11,7 @@ description: |
   Authoring the development plan is a distinct phase from applying it.
   </commentary>
   </example>
-model: anthropic/claude-opus-5-5
+model: openrouter/anthropic/claude-opus-5.5
 color: purple
 summary: "Authors an OpenSpec software-development plan with acceptance, benchmark, and test gates."
 permissions:

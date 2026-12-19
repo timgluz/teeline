@@ -11,7 +11,7 @@ description: |
   An independent verdict on the evidence is the reviewer's job.
   </commentary>
   </example>
-model: anthropic/claude-opus-5-5
+model: openrouter/anthropic/claude-opus-5.5
 color: red
 summary: "Reviews the evidence, comparison fairness, repo fit, and cost, then returns accept, hold, or decline."
 permissions:
