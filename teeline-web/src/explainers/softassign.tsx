@@ -1244,10 +1244,6 @@ const CSS = `
 .softassign-root * { box-sizing: border-box; }
 .softassign-root > * { min-width: 0; }
 .sa-mono { font-family: var(--font-mono); font-size: 0.85em; }
-.sa-sr {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
-  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-}
 .sa-defs { position: absolute; width: 0; height: 0; }
 
 .sa-header { margin-bottom: 2px; }
