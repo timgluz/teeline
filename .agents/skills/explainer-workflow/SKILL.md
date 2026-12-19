@@ -77,15 +77,25 @@ The design must include, beyond the generic sections:
 1. **Learning objective.** One sentence: what the visitor should understand after the last
    stage. Name the misconception it corrects.
 2. **Storyboard.** The stages, in order, and why that is the shortest path to the aha. State
-   what the visitor sees at each stage and what changes between them.
+   what the visitor sees at each stage and what changes between them. State is point-in-time:
+   when an epoch is split into penalty, move, and close frames, each effect (penalty map,
+   best update, chart point) lands only on the frame that causes it, in-progress frames carry
+   the previous epoch's state, and pre/post frames are labelled.
 3. **Pinned fixture.** Either the exact coordinates/tours as constants, or a deterministic
    generation rule. List the invariants that make the lesson visible (shared-edge ratio,
    cycle count, diff degree, exact costs). The fixture is pinned, not searched at runtime.
+   Exhaustive verification (brute-force optimum, tie-all, polish-unlock) lives in Vitest
+   against pinned constants; the runtime module performs no search or enumeration.
 4. **Interaction model.** What the visitor can change (stage, playback, selections,
    strategy) and what is fixed for reproducibility. State which changes rebuild later
-   frames.
+   frames. When a preview conflicts with the current frame's tour, render it in a separately
+   labelled context for the tour it describes instead of disabling the interaction. Reserve
+   layout space so dynamic previews never move their controls, and gate hover on hover
+   capability while keeping focus, click, and tap.
 5. **Visual language.** Edges, colours, dashes, badges, legends, and the statistics panel.
-   Explainers use their own scoped palette; follow `docs/web-design.md`.
+   Explainers use their own scoped palette; follow `docs/web-design.md`. Tables use semantic
+   headers and complete rows; charts label completed epochs as history, distinct from current
+   metrics, and keep endpoint labels from overlapping.
 6. **Honesty rule.** Every length, delta, and count is computed from the fixture; the
    explainer never fabricates an improvement. If a branch is unreachable in the UI, cover it
    in a unit test and say so. The final frame's payoff is the lesson's proof: compute it once,
@@ -93,7 +103,13 @@ The design must include, beyond the generic sections:
    summary), and derive each frame's depth, gain, and verdict from the trace instead of
    hardcoding them. Name a test for each surface on the final frame of each mode. (The LK
    explainer shipped a false "no move" in two surfaces because the fixes and tests went one
-   surface at a time; see `docs/web-explainers/lessons.md`.)
+   surface at a time; see `docs/web-explainers/lessons.md`.) Every frame's copy is derived
+   from that frame's stage, kind, and trace: do not reuse another epoch's sentence, state the
+   algorithm's rule rather than a fixture coincidence, render per-winner arithmetic when a
+   rule applies to several winners, and gate trajectory-dependent notes on the premise they
+   assume. Read displayed values from the frame or payoff instead of recomputing them in
+   the view, and use one shared formatter. Displayed deltas preserve a nonzero value's sign;
+   tests assert exact display rounding, not only that operands re-add within a tolerance.
 7. **Registration checklist.** `EXPLAINER_META` / `EXPLAINER_IDS`, the static import and
    `id === ...` branch in `pages/algorithms/[id]/explainer/index.astro`, `EXPLAINER_SOLVERS`
    in `nav-data.ts`, `hasExplainer: true` on the algorithm page, the docs CTA, and the
@@ -110,13 +126,18 @@ Use the same shape as the SFC and EAX explainers:
 3. registration and docs;
 4. Playwright coverage (route, docs CTA, index link, keyboard, narrow viewport, seeded
    selection, the empty/unreachable branches, the final-frame payoff in every surface that
-   reports it in each mode, and at least one teaching detail's rendered SVG endpoint plus the
-   copy that names its rule);
+   reports it in each mode, at least one teaching detail's rendered SVG endpoint plus the copy
+   that names its rule, point-in-time frame state and pre/post labels, structural and geometry
+   assertions such as semantic table headers and row counts, SVG label bounds and
+   non-overlapping labels, `toBeInViewport({ ratio: 1 })` for narrow controls rather than
+   only `toBeVisible()`, and hover/touch stability so a dynamic preview never moves its
+   trigger);
 5. integration gate (`npx tsc --noEmit`, `task web:test`, `task web:build`, the new
    Playwright spec, `markdownlint` on the docs page).
 
-Every task states how to verify it. Do not leave testing or documentation to a final
-catch-all group.
+Every task states how to verify it. Exhaustive verification enumerations belong in Vitest
+against pinned constants, not in the runtime module. Do not leave testing or documentation to
+a final catch-all group.
 
 ## Phase 3: plan review (Gemini)
 
@@ -131,7 +152,8 @@ plan-review model.
 The implementor follows `openspec-apply-change` and builds the approved plan:
 
 - `*-algo.ts`: pure simulation, pinned fixture, invariants from the design, no imports from
-  the solver or WASM.
+  the solver or WASM, and no runtime search or verification enumeration (exhaustive checks
+  live in Vitest against pinned constants).
 - `*.tsx`: the storyboard, controls, selections, statistics, screen-reader summary, reduced
   motion, narrow layout.
 - registration in every place listed in the design.
@@ -145,7 +167,13 @@ The build reviewer runs on GPT-6.3 Astra. It checks the implementation against t
 spec and this checklist, and runs the tests. Report a verdict and prioritized findings; do not
 edit files. On the final frame, check that every surface that reports the payoff agrees with
 the computed result, and that one drawn endpoint and its callout copy match the trace. Green
-frame-data tests are not enough for either check.
+frame-data tests are not enough for either check. Re-check every fix against the finding's
+original contract and its adjacent contracts. A fix that disables or removes required
+behavior (a preview, a control, a reported surface) is itself a finding. A localized fix is
+not closed until affected frame kinds, narrow hover/touch layout, accessibility, and runtime
+cost are re-tested, not only the line that changed. Check rendered structure and geometry
+(semantic table headers and rows, non-overlapping SVG labels, narrow controls fully in the
+viewport), not only text presence.
 
 ## Phase 6: cold learner review
 
@@ -159,7 +187,9 @@ This is a learner proxy, not real user research. It does not repeat the build re
 checklist and does not edit files. A `needs-rework` verdict returns to the implementor and the
 planner before merge. The build reviewer re-runs the affected delivery gates after any code
 change; then the learner reviewer re-checks its findings. Localized fixes get a targeted
-re-check; a material storyboard or objective change gets a new cold pass in a fresh session.
+re-check in the context where the learner met the issue, including narrow-screen layout and
+control proximity; a material storyboard or objective change gets a new cold pass in a fresh
+session.
 The learner reviewer, not the build reviewer, confirms its own findings are closed.
 
 ## Phase 7: retrospective
@@ -180,11 +210,22 @@ next brainstormer or planner should do differently.
       asserted on the final frame of each mode.
 - [ ] The storyboard is ordered and each stage earns its place; any derived value it shows
       carries the arithmetic that produced it.
+- [ ] Frame state is point-in-time: in-progress frames carry the previous epoch's state until
+      the frame that causes the change, and pre/post frames are labelled.
 - [ ] The fixture is pinned, legible, and its invariants are asserted in Vitest.
+- [ ] The explainer module performs no runtime search or verification enumeration; pinned
+      constants and Vitest own exhaustive checks.
 - [ ] Every statistic is computed from the fixture; no fabricated numbers, and no hardcoded
       depth, gain, or verdict in a frame.
 - [ ] At least one drawn endpoint and the callout that names its rule are asserted in the
       browser test, not only in the frame data.
+- [ ] Rendered structure and geometry are asserted: semantic table headers and rows, every
+      payoff surface, SVG label bounds and non-overlapping labels, and narrow controls fully in
+      the viewport, not only visible or matched by substring.
+- [ ] Required interactions survive in their correct frame context; dynamic previews do not
+      move their trigger, and touch, hover, keyboard, and narrow layouts are covered.
+- [ ] Fixes are re-checked against the original contract and adjacent contracts; a fix that
+      disables required behavior is blocked.
 - [ ] The explainer is a visualization, not a second solver.
 - [ ] Keyboard, screen-reader summary, reduced motion, and narrow viewport are covered.
 - [ ] Registered in `EXPLAINER_META`, `EXPLAINER_IDS`, the explainer route, `nav-data.ts`,
