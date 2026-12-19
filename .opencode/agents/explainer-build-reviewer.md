@@ -144,12 +144,21 @@ contract.
    - the storyboard is ordered and each stage earns its place;
    - the fixture is pinned, legible, and its invariants are tested;
    - every statistic is computed from the fixture, with no fabricated improvement;
-   - the explainer is a visualization, not a second solver.
+   - the explainer is a visualization, not a second solver;
+   - plan numeric examples, quoted copy, and layout thresholds match the shipped formatter
+     and measured layout.
 4. Check the delivery:
    - keyboard operation, screen-reader summary, reduced motion, and narrow viewport;
    - registration in all five places, the docs CTA, and the algorithms index;
    - reproducible selections and deterministic simulation;
-   - unreachable branches are covered in unit tests and documented.
+   - unreachable branches are covered in unit tests and documented;
+   - mutation-check regression tests by reverting or corrupting fixed values, and confirm
+     they assert effective rendered geometry, event-time and first-render state,
+     pre-interaction geometry, base state after removals, and exact labeled cells or rows;
+   - mixed keyboard and pointer sequences keep the latest intentional input, and
+     frame-scoped selections clear synchronously on navigation;
+   - merged or reindexed entities keep original identities, and non-colour state has
+     accessible text and contrast.
 5. Report a verdict and prioritized findings with quoted locations and concrete fixes. Do
    not edit files.
 6. After learner-review rework changes code, re-run the affected delivery gates before the
