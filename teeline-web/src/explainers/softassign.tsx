@@ -1,4 +1,5 @@
 // teeline-web/src/explainers/softassign.tsx
+import type { ComponentChildren } from 'preact'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks'
 import {
   CITIES,
@@ -49,6 +50,85 @@ function canHover(): boolean {
 
 function edgeKey(e: Edge): string {
   return `${e.from}->${e.to}`
+}
+
+const MATH_FUNCTIONS = new Set(['exp', 'logsumexp', 'argmin', 'argmax'])
+
+/**
+ * Render the explainer's inline math notation (`tau_0`, `u_i`, `C_ij`,
+ * `logsumexp_{j != i}`, `*`, `->`, `!=`) as styled HTML variables, functions,
+ * and subscripts. Callout strings stay plain text for summaries and tests.
+ */
+function renderMath(text: string): ComponentChildren {
+  const token =
+    /([A-Za-z]+)_(?:\{([^{}]+)\}|([A-Za-z0-9]+))|([A-Za-z]+)\^\{([^{}]+)\}|([A-Za-z]+)\^([A-Za-z0-9]+)|\b(?:exp|logsumexp)\b|\btau\b|!=|->|\*/g
+  const nodes: ComponentChildren[] = []
+  let last = 0
+  let match: RegExpExecArray | null
+  let key = 0
+  const pushText = (value: string) => {
+    if (value) nodes.push(value)
+  }
+  const mathBase = (base: string) => {
+    const label = base === 'tau' ? 'τ' : base
+    if (MATH_FUNCTIONS.has(base)) {
+      return (
+        <span key={key++} className="sa-math-fn">
+          {label}
+        </span>
+      )
+    }
+    return (
+      <var key={key++} className="sa-math-var">
+        {label}
+      </var>
+    )
+  }
+  while ((match = token.exec(text))) {
+    pushText(text.slice(last, match.index))
+    const raw = match[0]
+    if (raw === '!=') {
+      pushText('≠')
+    } else if (raw === '->') {
+      pushText('→')
+    } else if (raw === '*') {
+      pushText('·')
+    } else if (match[1]) {
+      const base = match[1]
+      const sub = match[2] ?? match[3] ?? ''
+      nodes.push(
+        <span key={key++} className="sa-math-expr">
+          {mathBase(base)}
+          <sub>{renderMath(sub)}</sub>
+        </span>,
+      )
+    } else if (match[4]) {
+      nodes.push(
+        <span key={key++} className="sa-math-expr">
+          {mathBase(match[4])}
+          <sup>{renderMath(match[5] ?? '')}</sup>
+        </span>,
+      )
+    } else if (match[6]) {
+      nodes.push(
+        <span key={key++} className="sa-math-expr">
+          {mathBase(match[6])}
+          <sup>{renderMath(match[7] ?? '')}</sup>
+        </span>,
+      )
+    } else if (raw === 'tau') {
+      nodes.push(mathBase('tau'))
+    } else {
+      nodes.push(
+        <span key={key++} className="sa-math-fn">
+          {raw}
+        </span>,
+      )
+    }
+    last = token.lastIndex
+  }
+  pushText(text.slice(last))
+  return nodes
 }
 
 // ── Map ───────────────────────────────────────────────────────────────────────
@@ -452,7 +532,7 @@ function MatrixTable({ frame }: { frame: Frame }) {
       }
     >
       <table className="sa-matrix">
-        <caption>{matrixCaption(frame)}</caption>
+        <caption>{renderMath(matrixCaption(frame))}</caption>
         <thead>
           <tr>
             <th scope="col" className="sa-corner" aria-label="city" />
@@ -610,21 +690,29 @@ function CoolingCurve({ frame }: { frame: Frame }) {
         )
       })}
       <text x={padL} y={14} className="sa-curve-endpoint sa-curve-endpoint-a">
-        tau_0 {fmtTau(tau0)}
+        τ
+        <tspan className="sa-curve-sub" dy="2">
+          0
+        </tspan>
+        <tspan dy="-2"> {fmtTau(tau0)}</tspan>
       </text>
       <text
         x={W - padR}
         y={14}
         className="sa-curve-endpoint sa-curve-current-label"
       >
-        current: step {(current ?? 0) + 1}, tau {fmtTau(schedule[current ?? 0])}
+        current: step {(current ?? 0) + 1}, τ = {fmtTau(schedule[current ?? 0])}
       </text>
       <text
         x={W - padR}
         y={H - 4}
         className="sa-curve-endpoint sa-curve-endpoint-b"
       >
-        tau_min {fmtTau(tauMin)}
+        τ
+        <tspan className="sa-curve-sub" dy="2">
+          min
+        </tspan>
+        <tspan dy="-2"> {fmtTau(tauMin)}</tspan>
       </text>
       {notYet && (
         <text x={padL} y={H - 4} className="sa-curve-notyet">
@@ -1163,7 +1251,7 @@ export default function SoftassignExplainer() {
 
       <div className="sa-frame-label">{frame.label}</div>
 
-      <div className="sa-callout">{callout}</div>
+      <div className="sa-callout">{renderMath(callout)}</div>
 
       <div className="sa-controls">
         <PlaybackControls
@@ -1259,7 +1347,7 @@ export default function SoftassignExplainer() {
 
       <footer className="sa-footer">
         <span className="sa-mono">cities: {N}</span>
-        <span className="sa-mono">tau steps: {TAU_STEPS}</span>
+        <span className="sa-mono">τ steps: {TAU_STEPS}</span>
         <span>
           Simplified for teaching: f64 distances where the solver uses f32, ties
           snapped at 1e-9, and the second mode as a pinned alternative rounding,
@@ -1312,6 +1400,10 @@ const CSS = `
 .sa-frame-label { font-weight: 600; color: var(--sa-accent); font-size: 0.82rem; }
 
 .sa-callout { font-size: 0.85rem; color: var(--sa-ink); background: var(--sa-bg); border: 1px solid var(--sa-rule); border-radius: 6px; padding: 8px 10px; line-height: 1.5; }
+.softassign-root sub, .softassign-root sup { font-size: 0.72em; line-height: 0; }
+.sa-math-var { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 1.02em; }
+.sa-math-fn { font-family: Georgia, 'Times New Roman', serif; font-style: normal; }
+.sa-math-expr { white-space: nowrap; }
 
 .sa-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .sa-btn {
@@ -1370,6 +1462,7 @@ const CSS = `
 .sa-curve-future { fill: none; stroke: var(--sa-muted); stroke-width: 1.2; }
 .sa-curve-rule { stroke: var(--sa-accent); stroke-width: 1.2; stroke-dasharray: 3 3; }
 .sa-curve-endpoint { font-family: var(--font-mono); font-size: 9px; fill: var(--sa-muted); }
+.sa-curve-sub { font-size: 7px; }
 .sa-curve-endpoint-a { fill: var(--sa-ink); text-anchor: start; }
 .sa-curve-endpoint-b { fill: var(--sa-ink); text-anchor: end; }
 .sa-curve-current-label { fill: var(--sa-accent); text-anchor: end; }
