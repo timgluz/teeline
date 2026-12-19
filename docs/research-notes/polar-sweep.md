@@ -61,7 +61,7 @@ constructive-family bar.
 | id | parent | hypothesis | approach | cheapest falsifier | status | evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | `B1` | root | Plain centroid polar sweep clears the educational constructive floor and demonstrates radial zig-zags that `2opt` untangles. | Sort by `(atan2(dy, dx), r^2, city_id)`, emit IDs, no options or polish. | Run Tier A, `att532`, `100k`, degenerates, and the `2opt` diagnostic under `timeout 30s`. | `prototype-prune` | Fails the envelope on all anchored lines: `berlin52` +92.22%, `a280` +297.67%, `dsj1000` +542.77%; `att532` +390.26%. Loses to `sfc` on every instance. |
-| `B2` | `B1` | Start angle, reference center, or tie-break changes rescue angular sorting. | Rotate start angle, swap centroid for bbox or median center, vary tie-breaks. | Cyclic invariance for start angle; tie-break check on Tier A. | `analytical-prune` | A cyclic shift of a closed tour has the same edge multiset. `radial_asc` and `input_order` tie-breaks were byte-identical on all 13 measured instances. |
+| `B2` | `B1` | Start-angle or tie-break changes rescue angular sorting. | Rotate start angle or vary equal-angle tie-breaks (`radial_asc` versus `input_order`). | Cyclic invariance for start angle; tie-break check on Tier A. | `analytical-prune` | A cyclic shift of a closed tour has the same edge multiset. `radial_asc` and `input_order` tie-breaks were byte-identical on all 13 measured instances. Reference-center variants (bounding-box or median center) were not measured and are not claimed by this prune. |
 | `B3` | root | Concentric radial bands with alternating sweep direction restore `O(sqrt(n))` tour length in `O(n log n)`. | Bucket into `B ~ sqrt(n)` radius-quantile rings, sort each ring by angle alternating ascending and descending. | Same probe and bar; kill if gap exceeds +60% on 2 of 4 core or loses to single-orientation `sfc` on 3 of 4. | `prototype-prune` | Better than B1 on `a280`, `dsj1000`, `att532`, but fails `berlin52` +117.38% and `a280` +235.52%, and loses to single-orientation `sfc` on 4/4 core (12/12 Tier A). |
 | `B4` | root | Partition into `K` angular sectors and route each sector. | Route each wedge with `nn`, or sort each wedge by radius. | Analytical dominance. | `analytical-prune` | `nn` per sector borrows another solver (lesson 16); radial-per-wedge is dominated by B3 and polar strips. |
 
@@ -196,8 +196,8 @@ novelty verdict `derivative`.
   from +92% at `n = 52` to +543% at `n = 1,000`.
 - Radial bands reduce the gap to a flat +183% to +251% band by restoring the right
   asymptotic order, but the constant is still far behind single-orientation `sfc`.
-- Start-angle rotation is a cyclic tour shift, not a different tour. Tie-break and center
-  tweaks do not change the radial zigzag.
+- Start-angle rotation is a cyclic tour shift, not a different tour. Tie-break tweaks did not
+  change the radial zigzag. Reference-center variants were not measured.
 - The canonical repo optimum for `dsj1000` is `18,660,188` from `bench/v2/index.json`, not
   the TSPLIB-published `18,659,688`. Derived gaps in a prototype should use the repo optimum.
 - The published `fourier` and `som` envelope medians live in the R2 shards
@@ -228,5 +228,7 @@ This is a revisit condition, not a hold.
   instances. Otherwise fold any useful insight into `sfc` (lesson 16).
 - Revisit plain B1 only for a separately justified circular-seriation or annular-instance use
   case, not as a general TSP constructor.
+- Reference-center variants (bounding-box or median center) were not measured; test them
+  against the same Tier A envelope before reopening.
 - Keep the educational contrast in mind for the `space_filling_curve` and `two-opt` explainer
   backlog; a standalone solver and explainer are not justified.
