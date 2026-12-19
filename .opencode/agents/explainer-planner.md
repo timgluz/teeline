@@ -113,7 +113,10 @@ only; you do not write the explainer code.
      requirements already exist. Every requirement gets a WHEN/THEN scenario.
    - `design.md`: the eight explainer sections (learning objective, storyboard, pinned
      fixture and invariants, interaction model, visual language, honesty rule, registration
-     checklist, non-goals).
+     checklist, non-goals). Derive numeric examples and formatting round-trips with the same
+     rule the explainer will ship (no double-rounding), mark layout thresholds as measured
+     values unverified until implementation, and keep exact thresholds and quoted copy in the
+     spec aligned with what the tests will assert.
    - `tasks.md`: fixture/simulation, storyboard component, registration/docs, Playwright,
      and integration gate; every task states its verification.
 3. Run `openspec validate add-<id>-explainer --strict`.
