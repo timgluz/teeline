@@ -31,6 +31,7 @@ algorithm still gets a note, because that note is what stops us investigating it
 
 - `lessons.md` contains cross-algorithm process lessons. Update it when a new lesson emerges.
 - `<algorithm>.md` contains one note per researched algorithm, even a declined one.
+- `decline-audit-2026-12.md` audits the declined candidates as of December 2026 by cause.
 - `plans/<algorithm>.md` contains the implementation plan for an accepted candidate. It is
   the input to the software-development workshop, not an OpenSpec change.
 
