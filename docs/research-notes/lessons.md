@@ -455,3 +455,50 @@ mechanism, fix parameters before the comparison, and compare the margin against 
 parameter-sensitivity spread. A margin inside that spread is a different start tour, not
 evidence for the algorithm. If the surviving mechanism is an option on an existing solver,
 route it there under lesson 16 instead of adding a parallel variant.
+
+## 38. A wall cap is not a fixed iteration count: run equal-wall arms without contention
+
+The ALNS prototype enforced the 30 s dsj1000 cap in-process, but the same seed completed
+20,086 iterations when run alone and only ~5,000 when 12 wall-capped runs shared the box. The
+host advertises 16 CPUs but has 8 physical cores, and the ~2 MB dsj1000 distance matrix
+thrashes the L3 cache across concurrent processes, so "30 s of wall" silently becomes "30 s of
+a fraction of a core". The costs moved with it (alns dsj1000 seed 1: 20,209,722 alone vs
+20,295,368 for the same seed under the same cap in the serial matrix, and 20,395,200 at
+5,577 iterations under parallel load), corrupting the equal-wall comparison before any
+algorithm difference enters. Even fully serial, a wall-capped seed is not bit-reproducible:
+the exact iteration count that fits the cap drifts ~1.6% run to run, and a still-improving
+search turns that into ~0.4% of cost jitter.
+
+**Rule:** when a bar compares solvers at equal wall, run the wall-capped arms one at a time
+(or on a quiescent machine), check the physical core count (`lscpu`), not `nproc`, before
+choosing a parallelism level, and log the iteration count per row. A wall cap yields a fair
+*median*, not a reproducible single row; use fixed-epoch runs for bit-identical determinism
+and label wall-capped rows as such. A 2-4x iteration spread between serial and parallel runs
+of the same seed is a contention artifact, not a result.
+
+## 39. Report the mean and per-seed wins beside the median for decisive ablations
+
+The ALNS prototype passed its median-based A3 falsifier 2 of 3, but the full ALNS win on
+`dsj1000` rested on one seed-3 outlier (19,592,900); the single `string+regret-2` pair won 4 of
+5 seeds on `dsj1000`, 4 of 5 on `a280`, and 3 of 5 on `kroA100`, and matched or beat the full
+portfolio by mean on 3 of 3 unsaturated instances. The verdict changed from `prototype-passes`
+to a 3/3 decline once the seed-level data were read.
+
+**Rule:** for any decisive ablation or bar row, report the mean and the per-seed win count next
+to the median, and label the sample size on every table. A five-seed median can flip on one
+outlier; if the mean and per-seed wins disagree with the median, treat the median-only win as
+unproven.
+
+## 40. An equal-wall comparator must run the shipped loop, not a reimplementation
+
+The ALNS prototype compared against a capped `ruin_recreate-capped` arm that allocated a fresh
+buffer and recomputed the candidate tour cost each iteration, while the shipped `ruin_recreate`
+reuses its buffer and accumulates removal and insertion deltas. The two were bit-identical at
+equal fixed epochs, so a parity check passed, but fixed-epoch parity only proves route identity
+per iteration, not equal-wall throughput equivalence under a wall cap. The independent verifier
+flagged the comparator as a high-severity fidelity discrepancy.
+
+**Rule:** when a bar compares against a shipped solver at equal wall, call or copy the exact
+shipped loop (or verify its per-iteration work is unchanged); do not substitute a simpler
+reimplementation because it matches the same route at fixed epochs. Record fixed-epoch parity
+and equal-wall throughput as separate checks.
