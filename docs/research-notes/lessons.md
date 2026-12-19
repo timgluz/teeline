@@ -440,3 +440,18 @@ the verdict could stand.
 **Rule:** label each result with its own seed count, budget, and parameters, and never mix a
 diagnostic sweep into a primary table. The verifier checks the labels against the raw rows,
 not only whether the numbers are reproducible.
+
+## 37. A numeric pass can be a renamed mechanism inside parameter noise
+
+The multilevel-tsp prototype cleared its written bar, but it was `greedy_edge` stopped K
+edges early plus an exact tail join and one 2opt pass. It had one coarsening phase instead of
+per-level matching rounds and no per-level refinement. Its margins over `greedy_edge + 2opt`
+and `savings + 2opt` on n >= 100 were 0.04% to 0.22%, smaller than the K sweep's own 2.5%
+spread. K=12 was the pre-declared configuration; K=16 only improved a280 in an after-the-fact
+evaluation, so choosing it would be post-hoc selection.
+
+**Rule:** before accepting a numeric bar pass, check that the prototype implements the named
+mechanism, fix parameters before the comparison, and compare the margin against the
+parameter-sensitivity spread. A margin inside that spread is a different start tour, not
+evidence for the algorithm. If the surviving mechanism is an option on an existing solver,
+route it there under lesson 16 instead of adding a parallel variant.
