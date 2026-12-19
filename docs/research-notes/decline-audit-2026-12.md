@@ -16,7 +16,7 @@ and optional secondary flags:
   operator, or is an improvement that belongs as an option inside a shipped solver (lessons 16
   and 34).
 - **Measured / analytical failure:** the prototype failed its bar or lost to an existing solver
-  or control. `astar-1tree` is an analytical rejection with no prototype or note.
+  or control, or the analysis showed the mechanism is dominated by an existing solver.
 - **External limit / scope:** dependency, license, runtime, distribution, or policy boundary.
 - **Noisy / unresolved:** the evidence depends on unresolved measurements or noise.
 
@@ -43,7 +43,7 @@ cause.
 | `chained-lk` | duplicate / option | B1 ships as `lk`; B2 lost to the uniform double-bridge null 6/6 and to `vns`/`gls` on `dsj1000`; B3 is an `lk` option. | Secondary equal-epoch rather than equal-wall and untested `(T > 0, uniform)` cell. Earlier 3-vs-5 seed label error was caught and repaired. |
 | `multilevel-tsp` | duplicate / option | Prototype was `greedy_edge` stopped K edges early plus an exact tail join and one 2opt pass, not multilevel; margins were inside K-sweep noise (lessons 16, 34). | True per-level B5 was not built. Strong reviewer catch. |
 | `space-time-elastic-band` | duplicate / option | Only concrete move is Or-1, a subset of `or_opt`; force ranking was a no-op; the elastic band/net builder is covered by `som`/`fourier`/`softassign`. | Measured losses to `or_opt` 3/4, `2opt` 4/4, and random-selection null 4/4. |
-| `astar-1tree` | duplicate / option | Exact slot is covered by `branch_bound`/`bhk`; 1-tree insight overlaps `held-karp-bound`; per-node tuning and forced-edge handling are brittle. | Analytical/scope rejection with no dedicated note or prototype. |
+| `astar-1tree` | duplicate / option | Analytical rejection: exact slot is covered by `branch_bound`/`bhk`; 1-tree insight overlaps `held-karp-bound`; per-node tuning and forced-edge handling are brittle. | No prototype. Minimal note added in this audit pass. |
 | `dynasearch` | duplicate / option | No quality over corrected 2-opt; the apparent win came from the `two_opt` closing-edge bug. Fix is issue #852, not a new solver (lesson 18). | Good review catch. |
 | `ils-double-bridge` | duplicate / option | Already ships as `lk`; `lk --max-depth=1` is 2opt+ILS, and the `lk` explainer already animates the kick (lesson 15). | None. |
 | `polar-sweep` | measured failure | `berlin52` +92%, `a280` +298%, `dsj1000` +543%; loses `sfc` 12/12; banded variant also fails. | Repeats the `spectral-fiedler` radial-sweep lesson. |
@@ -83,10 +83,12 @@ Process observations:
    `multilevel-tsp`, `assignment-bnb`) each have an independent duplicate, failure, or
    repo-fit reason and a recorded revisit condition. That is the healthy use of a decline with
    a revisit condition under lesson 32, not a missing measurement parked as a hold.
-2. **ALNS is the only case where the written bar passed narrowly before the decline.** The
-   decline was still justified by the single-pair mean result and lesson 16, but future bars
-   should pre-register the mean/per-seed and "option inside existing solver" tests so the
-   decision rule is visible before the prototype. Lessons 39 and 40 now capture this.
+2. **Two candidates met their written numeric bars before being declined.** `alns` passed
+   narrowly and was declined on the single-pair mean result and repo fit (lessons 16, 39, 40).
+   `multilevel-tsp` met its written bar at K=12 and was declined because the prototype was not
+   actually multilevel and its margins were inside K-sweep noise (lessons 16, 34, 37). Future
+   bars should pre-register the mean/per-seed, mechanism-fidelity, and "option inside existing
+   solver" tests so the decision rule is visible before the prototype.
 3. **The record filters novelty and value, not just speed.** Duplicate or non-novel mechanisms
    include `alns` (one operator pair), `stem-and-cycle` and `ils-double-bridge` (`lk`),
    `chained-lk` (`lk`), `multilevel-tsp` (`greedy_edge`), `space-time-elastic-band`
@@ -97,9 +99,10 @@ Process observations:
 4. **External limits are not algorithm verdicts.** `llm-end-to-end`, `concorde`, and `lkh-3`
    were declined on dependency, license, runtime, or distribution constraints. Future audits
    should keep this bucket separate so the decline rate is not misread as algorithmic failure.
-5. **Row-only analytical declines exist.** `astar-1tree`, `llm-end-to-end`, `concorde`, and
-   `lkh-3` have no dedicated research note. That is acceptable for obvious policy or
-   analytical rejects, but the row should always carry enough reason to audit later.
+5. **Row-only declines were fixed during this audit.** `astar-1tree`, `llm-end-to-end`,
+   `concorde`, and `lkh-3` had no dedicated research note. Minimal notes were added so the
+   declined set follows the README convention that every declined algorithm keeps a durable
+   note.
 
 ## Sources
 
@@ -108,5 +111,6 @@ Process observations:
   `stem-and-cycle.md`, `chained-lk.md`, `multilevel-tsp.md`, `polar-sweep.md`,
   `assignment-bnb.md`, `ida-star.md`, `discrete-morse-saddle.md`, `assignment-neighborhood.md`,
   `balas-simonetti-dp.md`, `karp-partitioning.md`, `dynasearch.md`, `cross-entropy.md`, and
-  `spectral-fiedler.md`.
+  `spectral-fiedler.md`, plus the minimal notes added during the audit for `astar-1tree`,
+  `llm-end-to-end`, `concorde`, and `lkh-3`.
 - [`docs/research-notes/lessons.md`](lessons.md), lessons 15-40.
