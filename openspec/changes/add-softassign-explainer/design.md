@@ -127,7 +127,11 @@ export const TIE_EPS = 1e-9
 export const OPTIMAL_TOUR = [0, 1, 3, 4, 5, 7, 6, 2]   // verified in Vitest only
 export const OPTIMUM = 636.1624941520236               // verified in Vitest only
 export const SNAPSHOT_STEPS = { hot: 0, warm: 4, cold: 19 } // 0-based k
+export const TIED_COVER_COUNT = 4                      // verified in Vitest only
 ```
+
+Frame 8's "4 cycle covers tie" copy reads `TIED_COVER_COUNT`. The runtime module never
+counts the covers. Invariant 8 confirms the constant by enumeration in Vitest.
 
 The values below were recomputed for this plan from these coordinates with a script that
 mirrors the solver's rules in `f64`. They are the source of truth for the tests.
@@ -229,8 +233,9 @@ arithmetic lines use two decimals. Headline costs and gaps use one decimal.
    `M[3][5]` raised and with `M[3][4]` raised by `1e-13` (below `TIE_EPS`) still returns
    `[1,2,0,4,5,3,7,6]`.
 8. The assignment port matches brute force on the snapped `-M`: over all 8! permutations
-   with the diagonal penalty, the minimum equals the port's cost, and exactly 4 derangements
-   reach the maximum score `5` (within `1e-9`). Test-only enumeration.
+   with the diagonal penalty, the minimum equals the port's cost, and exactly
+   `TIED_COVER_COUNT = 4` derangements reach the maximum score `5` (within `1e-9`).
+   Test-only enumeration.
 9. Both patching traces match the tables above: candidate counts, the top-4 rows in order
    with their removed and added edges and `Delta` (to `1e-3`), the applied swap, cost after,
    and cycles after; each winner is the first strict minimum in the solver's scan order and
@@ -259,11 +264,17 @@ arithmetic lines use two decimals. Headline costs and gaps use one decimal.
 - **Candidate rows:** shown on frames 10 to 13. On candidate frames the rows describe the
   current cover; on applied frames they describe the cover before that merge, and the winner
   reads `applied`. Hover (only under `(hover: hover)`), focus, click, Enter, and tap preview a
-  row; click, Enter, or tap pins it. The preview renders in a reserved panel below the table
-  with a fixed minimum height, a mini-map, and a caption naming the cover it describes
-  (`Preview on the cover before merge k`), so it never overlays a post-merge map and never
-  moves the rows or controls. With no row inspected, the panel shows the applied or cheapest
-  swap's arithmetic, so its height does not change.
+  row; click, Enter, or tap pins it. The preview renders in a reserved panel below the table,
+  never on the main map, so it never overlays a post-merge map and never moves the rows or
+  controls. The panel's structure is the same in every state: a mini-map (fixed `300 x 260`
+  viewBox at a fixed aspect ratio and full panel width), a one-line caption naming the cover
+  it describes (`Preview on the cover before merge k`, `text-overflow: ellipsis`), and one
+  arithmetic line. The mini-map is always rendered. With no row inspected it previews the
+  cheapest swap on a `before merge k` frame and the applied swap on an `after merge k` frame;
+  inspecting a row replaces only the mini-map's edges and the text. The arithmetic line's
+  box reserves two lines (`min-height: 2lh`) because the longest line wraps once at 254 px.
+  The panel therefore has the same height for the default state and all four rows, at 320
+  px and at 390 px. Task 4.7 asserts this.
 - **Reduced motion:** with `prefers-reduced-motion: reduce`, Run jumps to frame 14 of the
   current mode.
 - **Narrow layout:** at 390 px and 320 px, a compact playback row (Back, Step, Run or Pause)
@@ -280,16 +291,41 @@ values. The mockups' near-black canvas, indigo ramp, and categorical palette are
 
 - **Matrix table.** A semantic `<table>` with a caption naming the frame
   (`M after the sweep 1 row pass, tau = 110.45`), a header row of city ids, row headers, a
-  `row sum` column, and a `col sum` footer row. Cell fill is a sequential ramp built with
-  `color-mix(in oklab, var(--plate-ink) <v * 85>%, var(--plate-bg))`; text switches to
-  `--plate-bg` above `0.5`. Diagonal cells show `x` with the visually hidden label
-  `excluded`. Sums use `--plate-positive` and the word `balanced` when within `0.0005` of
-  `1`, otherwise `--plate-accent`; colour is never the only signal. One formatter
-  `fmtCell` renders three decimals (`0.258`, `1.000`).
+  `row sum` column, and a `col sum` footer row. Diagonal cells show `x` with the visually
+  hidden label `excluded`. Sums sit on the plain plate background in `--plate-positive`
+  (4.69:1) with the word `balanced` when within `0.0005` of `1`, otherwise in
+  `--plate-accent` (4.75:1); colour is never the only signal. One formatter `fmtCell`
+  renders three decimals (`0.258`, `1.000`).
+- **Heatmap ramp and contrast.** The fill is
+  `color-mix(in oklab, var(--plate-ink) p%, var(--plate-bg))`, and the ramp has two bands
+  chosen so every cell's text meets WCAG AA (4.5:1). The band is picked from the displayed
+  value `w = Number(fmtCell(v))`, so cells that render as `0.500` all fall in the same band
+  even when their unrounded values sit either side of `0.5`.
+  - Light band, `w <= 0.500`: `p = 80 * w` (0% to 40%), with text in `--plate-ink`.
+    Contrast is at least 5.28:1 at 40%.
+  - Dark band, `w > 0.500`: `p = 64 + 52 * (w - 0.5)` (64% to 90%), with text in
+    `--plate-bg`. Contrast is at least 5.07:1 at 64%.
+
+  The jump from 40% to 64% at `0.5` is deliberate: it marks a majority entry. The ratios
+  come from an oklab mix of `#1e241f` and `#f2ede3` computed at planning time. The
+  previous continuous `v * 85%` ramp gave about 2.8:1 on the Warm entries `0.514` and
+  `0.547` with `--plate-bg` text, which is why it was replaced. Tasks 4.6 and 4.8 measure
+  the rendered contrast of every cell.
 - **Highlights.** Tied cells on frame 8 get a `--plate-accent` outline and a `tie` badge;
   the cells chosen by `succ` on frame 9 get an ink outline.
-- **Map.** Cities as ink dots with id labels; directed edges with arrowheads, because
-  direction is the lesson. `C1` ink solid, `C2` `--plate-accent` solid, `C3` ink long-dash;
+- **Which panels each frame shows.** The matrix table renders on frames 1 to 9. On Stage 5
+  (frames 10 to 14) `frame.matrix` is `null` and the table is not rendered; the candidate
+  table and preview panel take its place. The cooling curve renders on frames 2 to 7 only.
+  The map, the stage copy, the statistics, and the playback controls render on every frame.
+  On narrow screens the compact playback row sits above the map, so these panels
+  appearing and disappearing between frames never moves the advancing controls.
+- **Map.** Cities as ink dots (radius 5) with id labels; directed edges with arrowheads,
+  because direction is the lesson. Each edge is a `<line>` whose `x1,y1,x2,y2` are the raw
+  city coordinates. The arrowhead is a `<marker>` on `marker-end` with `refX` set so its
+  tip sits just outside the target city's dot (offset by the dot radius plus 1 in marker
+  units, with `markerUnits="userSpaceOnUse"`). The geometry is never shortened, so the
+  coordinate assertions in task 4.3 hold literally. The locked detour is a `<path>` whose
+  `d` vertices are the raw coordinates of its cities. `C1` ink solid, `C2` `--plate-accent` solid, `C3` ink long-dash;
   each cycle has a `C1`/`C2`/`C3` label at its centroid. Removed edges `--plate-negative`
   dashed, labelled `removed`; added edges `--plate-positive` solid with a `+` tick,
   labelled `added`. The final tour is ink; the other-orientation detour `1 -> 4 -> 3 -> 5` is
@@ -309,10 +345,31 @@ values. The mockups' near-black canvas, indigo ramp, and categorical palette are
   labelled), merges. Fields not yet defined on a frame read `not yet` rather than a number.
   Gap appears on frame 14 only. Deltas carry an explicit sign and a word (`longer`,
   `shorter`).
-- **Narrow layout.** One column: stage pills (wrapping), stage copy, compact playback row,
-  map, matrix table (font 11 px, cells at least 26 px so 10 columns fit 288 px), curve,
-  candidate table, preview panel, statistics (2 columns), legend, Reset and mode selector.
-  Tap targets at least 44 x 44 px.
+- **Narrow layout.** One column, in this order: stage pills (wrapping), stage copy, the
+  compact playback row, map, matrix table, curve, candidate table, preview panel,
+  statistics (2 columns), legend, then Reset and the mode selector. Tap targets are at least
+  44 x 44 px.
+- **Available width.** At a 320 px viewport the explainer gets 254 px:
+  - 320 px, less 48 px for `<main class="px-6">`, is 272 px;
+  - less 2 px for the plate's 1 px borders is 270 px;
+  - less 16 px for `ExplainerPlate`'s inner `p-2` is 254 px.
+
+  At 390 px the same arithmetic gives 324 px. `.plate--paper` is `overflow-hidden`, so
+  anything wider than this is clipped silently rather than scrolling the page.
+- **Matrix table fit.** The 10-column table (row header, 8 cities, `row sum`) at 11 px mono
+  with `0.258`-style cells needs about 330 px, which fits neither width. So the table sits
+  in a scroll container: `<div class="sa-matrix-scroll" role="region" tabindex="0"
+  aria-label="Matrix M, scrolls horizontally">` with `overflow-x: auto` and
+  `max-width: 100%`. The container's own box stays inside the plate's content box, and the
+  row-header column is `position: sticky; left: 0`, so the city id stays visible while
+  scrolling. Above 360 px of content width the table fits and the container does not
+  scroll. The container is keyboard focusable, so the hidden columns are reachable without
+  a pointer. Tasks 4.6 and 4.8 check three things at 320 px and 390 px:
+  - the container's right edge is at or inside the plate content box's right edge;
+  - after scrolling the container to its end, the last column's right edge is at or inside
+    the container's right edge;
+  - no element inside `.plate--paper` extends past the plate content box, except content
+    inside the scroll container.
 - **Accessibility.** SVG map, curve, and preview mini-map are `aria-hidden`; tables carry the
   data; a visually hidden summary is the only polite live region; stage pills and candidate
   rows are native buttons with `aria-pressed`; the mode selector is a `fieldset` with a
@@ -325,9 +382,17 @@ Every matrix entry, sum, temperature, cost, `Delta`, count, verdict, and gap com
 the current frame's stage, kind, and trace. Frame builders derive verdicts (`cheapest`,
 `applied`, `balanced`), counts, and cycle lists from the trace and never set them as
 literals. The view reads displayed values from the frame or the payoff and never recomputes
-them; one module of formatters (`fmtCell`, `fmtCost`, `fmtDelta`, `fmtPct`) serves every
-surface. `fmtDelta` and `fmtPct` keep a nonzero value's sign and render an exact zero as
-`0.0` / `0.0%`.
+them. One module of formatters serves every surface:
+
+- `fmtCell`: three decimals.
+- `fmtTau`: two decimals at `tau >= 1` and three significant figures below, so `110.45`,
+  `18.38`, `0.797`, `0.0221`.
+- `fmtCost`: one decimal.
+- `fmtDelta` and `fmtPct`: keep a nonzero value's sign and render an exact zero as `0.0` /
+  `0.0%`.
+
+The matrix caption, statistics, cooling-curve labels, and live summary all use `fmtTau`,
+so a temperature never renders two ways.
 
 Copy states rules, not coincidences. The direction rule ("a successor swap keeps every
 cycle's direction") is the algorithm's rule and appears in both modes. The outcome note is
@@ -373,7 +438,9 @@ removed edge `6 -> 7` is drawn dashed from `(86,198)` to `(186,212)`, the added 
 `1 -> 7` from `(108,42)` to `(186,212)`, and the callout contains
 `187.04 + 90.20 - 71.69 - 100.98 = +104.57` and names the rule ("swap the successors of 1
 and 6"). On frame 14 in the same mode, the locked detour path passes `(108,42)`, `(250,50)`,
-`(190,68)`, `(232,116)` in that order, and the copy names the direction rule.
+`(190,68)`, `(232,116)` in that order, and the copy names the direction rule. These are the
+literal `x1,y1,x2,y2` and `d` values, because arrowheads are offset by the marker's `refX`
+and the line geometry is never shortened (Decision 5, Map).
 
 ### 7. Registration checklist
 
@@ -413,11 +480,19 @@ reversal), `cyclesOf` (lowest-id rotation and order), `cheapestMergeCandidates` 
 solver scan order with `Delta`, removed, added), `applyMerge`, the formatters, and
 `buildFrames(mode): { frames: Frame[]; payoff: FinalPayoff }`.
 
-Each `Frame` carries: index, stage, kind, label (`before merge 1`, `Warm, step 5 of 20`),
-`tau` and step, the matrix to display (or `null` on Stage 5), row and column sums, max
-entry, highlighted cells, the current tour or cover (`succ`, cycles, cost), merge count,
-candidate rows (top 4 plus total count) on frames 10 to 13, the applied merge with its
-arithmetic, the cooling-curve state, the copy-template inputs, and on frame 14 the payoff.
+Each `Frame` carries:
+
+- `index`, `stage`, `kind`, and `label` (`before merge 1`, `Warm, step 5 of 20`);
+- `tau` and `step`;
+- the matrix to display (frames 1 to 9; `null` on frames 10 to 14), with row and column
+  sums, the max entry, and highlighted cells;
+- the current tour or cover (`succ`, cycles, cost) and the merge count;
+- candidate rows (top 4 plus the total count) on frames 10 to 13, and the preview panel's
+  default swap (cheapest on `before`, applied on `after`);
+- the applied merge with its arithmetic;
+- the cooling-curve state (frames 2 to 7; `null` otherwise);
+- the copy-template inputs;
+- the payoff, on frame 14 only.
 
 ### 10. Corrections to the mockup design note
 
@@ -444,8 +519,13 @@ arithmetic, the cooling-curve state, the copy-template inputs, and on frame 14 t
 - **`f64` here, `f32` in the solver.** -> All non-tie decisions have margins of at least
   `1.8` (invariant 9); `f32` rounding on these lengths is below `1e-4`. The only
   precision-sensitive decision is the tie, which `TIE_EPS` makes explicit.
-- **A 10-column table is tight at 320 px.** -> 11 px mono, 26 px cells, and a geometry test
-  that the table's bounding box sits inside the viewport with no horizontal page scroll.
+- **The 10-column table does not fit the 254 px or 324 px plate content box.** The plate's
+  `overflow-hidden` would clip it silently. -> An explicit, focusable `overflow-x: auto`
+  region with a sticky row-header column. Geometry tests check that the region sits inside
+  the plate content box and that the table's last column can be scrolled into view. A
+  check that only looks at the viewport would miss clipping inside `.plate--paper`.
+- **Heatmap text contrast.** -> A two-band ramp with a measured minimum of 5.07:1, banded
+  on the displayed value, plus a rendered-contrast test over every matrix cell.
 - **Frame 5 repeats frame 4's matrix.** -> The copy says so; it frames the schedule.
 - **Rounded operands that do not re-add.** -> Two decimals, a frame-derived rounded-operand
   note on the two residue lines, and exact-string tests.

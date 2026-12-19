@@ -191,7 +191,12 @@ On each merge's candidate and applied frames the explainer SHALL list the four c
 #### Scenario: Preview never shifts its trigger
 
 - **WHEN** a preview appears or disappears at 320 px or 390 px wide, by hover or by tap
-- **THEN** the candidate rows and the playback controls keep their positions, because the preview panel's space is reserved
+- **THEN** the candidate rows and the playback controls keep their positions, and the preview panel has the same height for its default state and for every row, because the panel always renders its mini-map and reserves its arithmetic line
+
+#### Scenario: Applied frames preview the cover before the merge
+
+- **WHEN** the visitor inspects a candidate row on an `after merge k` frame
+- **THEN** the preview panel is captioned `Preview on the cover before merge k` and draws that swap on the pre-merge cover, while the main map keeps showing the post-merge cover unchanged
 
 #### Scenario: Rows are keyboard operable
 
@@ -240,6 +245,16 @@ The Softassign-specific controls SHALL be operable and announced: the tie-break 
 
 - **WHEN** the explainer is shown at 320 px and at 390 px wide
 - **THEN** the map, matrix table, curve, candidate table, preview panel, statistics, and controls stack in one column, every control is fully inside the viewport, and the page does not scroll horizontally
+
+#### Scenario: Matrix is not clipped by the plate
+
+- **WHEN** the matrix table is shown at 320 px and at 390 px wide
+- **THEN** the matrix sits in a keyboard-focusable horizontal scroll region whose box lies inside the plate's content box, every column can be scrolled into view inside that region, and nothing is hidden by the plate's overflow clipping
+
+#### Scenario: Matrix cell text meets contrast
+
+- **WHEN** any matrix frame is shown
+- **THEN** every matrix cell's text has a contrast ratio of at least 4.5:1 against that cell's rendered fill, including the Warm entries just above `0.5`
 
 ### Requirement: Softassign simulation is deterministic
 
