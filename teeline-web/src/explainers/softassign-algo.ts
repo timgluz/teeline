@@ -544,10 +544,17 @@ export function fmtCost(value: number): string {
 }
 
 function fmtSigned(value: number, decimals: number): string {
-  let rounded = Number(value.toFixed(decimals))
+  let d = decimals
+  let rounded = Number(value.toFixed(d))
+  // A nonzero value must keep its sign, even when it would vanish at the
+  // requested precision; add decimals until it no longer rounds to zero.
+  while (rounded === 0 && value !== 0 && d < 6) {
+    d++
+    rounded = Number(value.toFixed(d))
+  }
   if (Object.is(rounded, -0)) rounded = 0
   const sign = rounded > 0 ? '+' : ''
-  return `${sign}${rounded.toFixed(decimals)}`
+  return `${sign}${rounded.toFixed(d)}`
 }
 
 /** A signed delta to one decimal, normalizing `-0.0` to `0.0`. */
@@ -1255,14 +1262,14 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
     }
     case 'row-pass': {
       const [colMin, colMax] = minMax(m!.colSums)
-      return `At tau = ${fmtTau(frame.tau!)} the relaxation starts from the distance weights exp(-C_ij / tau_0), not from normalizing P (off the diagonal ${PRE_WEIGHT_STATS.min.toFixed(3)} to ${PRE_WEIGHT_STATS.max.toFixed(3)}, row sums ${PRE_WEIGHT_STATS.rowMin.toFixed(3)} to ${PRE_WEIGHT_STATS.rowMax.toFixed(3)}). The sweep 1 row pass applies the u_i update over j != i and rescales each row to 1.000, so columns now range ${fmtCell(colMin)} to ${fmtCell(colMax)}. M is built from the distances, not from P.`
+      return `At tau = ${fmtTau(frame.tau!)} the potentials start at u = v = 0, so the relaxation begins from the distance weights exp(-C_ij / tau_0), not from normalizing P (off the diagonal ${PRE_WEIGHT_STATS.min.toFixed(3)} to ${PRE_WEIGHT_STATS.max.toFixed(3)}, row sums ${PRE_WEIGHT_STATS.rowMin.toFixed(3)} to ${PRE_WEIGHT_STATS.rowMax.toFixed(3)}). The sweep 1 row pass applies u_i = -tau * logsumexp_{j != i} ((v_j - C_ij) / tau) and rescales each row to 1.000, so columns now range ${fmtCell(colMin)} to ${fmtCell(colMax)}. M is built from the distances, not from P.`
     }
     case 'col-pass': {
       const [rowMin, rowMax] = minMax(m!.rowSums)
-      return `The sweep 1 column pass applies the v_j update over i != j and rescales each column to 1.000; rows now range ${fmtCell(rowMin)} to ${fmtCell(rowMax)}. Fixing the columns unbalances the rows.`
+      return `The sweep 1 column pass applies v_j = -tau * logsumexp_{i != j} ((u_i - C_ij) / tau) and rescales each column to 1.000; rows now range ${fmtCell(rowMin)} to ${fmtCell(rowMax)}. Fixing the columns unbalances the rows.`
     }
     case 'sweep-end':
-      return `After ${SINKHORN_SWEEPS} sweeps at tau = ${fmtTau(frame.tau!)}, M is doubly stochastic: every row and column sums to 1.000 and the largest entry is ${fmtCell(m!.max)}. M is now a point inside the Birkhoff polytope, still nearly uniform.`
+      return `After ${SINKHORN_SWEEPS} sweeps (the row then column pair applied ${SINKHORN_SWEEPS} times) at tau = ${fmtTau(frame.tau!)}, M is doubly stochastic: every row and column sums to 1.000 and the largest entry is ${fmtCell(m!.max)}. M is now a point inside the Birkhoff polytope, still nearly uniform.`
     case 'temp-step': {
       if (frame.step === SNAPSHOT_STEPS.hot) {
         return `This frame places the frame 4 matrix on the cooling curve at step 1 of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}); the matrix is unchanged.`
@@ -1270,7 +1277,7 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
       if (frame.step === SNAPSHOT_STEPS.warm) {
         return `Step 5 of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the three cluster blocks dominate. The largest entry is ${fmtCell(m!.max)} and the largest cross-cluster entry is ${fmtCell(crossClusterMax(m!.values))}.`
       }
-      return `Step 20 of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the {0,1,2} and {3,4,5} entries read 0.500 and {6,7} reads 1.000. The matrix is still not a permutation.`
+      return `Step 20 of ${TAU_STEPS} (tau = ${fmtTau(frame.tau!)}): the {0,1,2} and {3,4,5} entries read ${fmtCell(m!.values[0][1])} and {6,7} reads ${fmtCell(m!.values[6][7])}. The matrix is still not a permutation.`
     }
     case 'tie': {
       const [a, b] = frame.tieCells
@@ -1281,7 +1288,7 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
       const ar = frame.coverArith!
       const succ = frame.succ!.join(',')
       const lengths = frame.cycles!.map((c) => c.length).join(' + ')
-      return `Rounding picks one corner: the cycle cover ${succ} with 3 cycles (${lengths}) and cover cost ${fmtCost(frame.cost!)}. ${arithWithNote(coverArithmetic(ar.c1, ar.c2, ar.c3, ar.total), ar.note)}. ${fmtCost(frame.cost!)} is below the optimum ${fmtCost(payoff.optimum)} because three subtours are not one tour.`
+      return `Rounding picks one corner: the cycle cover ${succ} with ${frame.cycles!.length} cycles (${lengths}) and cover cost ${fmtCost(frame.cost!)}. ${arithWithNote(coverArithmetic(ar.c1, ar.c2, ar.c3, ar.total), ar.note)}. ${fmtCost(frame.cost!)} is below the optimum ${fmtCost(payoff.optimum)} because three subtours are not one tour.`
     }
     case 'merge-candidates': {
       const winner = frame.preview!
@@ -1292,7 +1299,7 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
         winner.rB,
         winner.delta,
       )
-      return `before merge ${frame.mergeNumber}: the patcher scans cycle pairs, then cities in successor order, and keeps the first strict minimum Delta. The cheapest swap is ${swapText(winner.a, winner.b)}, ${arithWithNote(line, winner.note)}. The table lists the 4 cheapest of ${frame.candidates!.total} candidates.`
+      return `before merge ${frame.mergeNumber}: the patcher scans cycle pairs, then cities in successor order, and keeps the first strict minimum Delta. The cheapest swap is ${swapText(winner.a, winner.b)}, ${arithWithNote(line, winner.note)}. The table lists the ${frame.candidates!.rows.length} cheapest of ${frame.candidates!.total} candidates.`
     }
     case 'merge-applied': {
       const app = frame.applied!

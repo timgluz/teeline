@@ -235,6 +235,9 @@ describe('Sinkhorn trace (task 1.2, invariants 3-4 and 14)', () => {
     expect(Math.max(...off)).toBeCloseTo(0.5842, 4)
     expect(Math.min(...rowSums)).toBeCloseTo(1.8587, 4)
     expect(Math.max(...rowSums)).toBeCloseTo(2.7025, 4)
+    // The display rounds the raw maximum directly to three decimals (2.702),
+    // not through the 4-d.p. value (which would double-round to 2.703).
+    expect(Math.max(...rowSums).toFixed(3)).toBe('2.702')
     // W[0][1] = 0.5700 where P[0][1] = 1.
     expect(W[0][1]).toBeCloseTo(0.57, 4)
     expect(P[0][1]).toBe(1)
@@ -593,7 +596,7 @@ describe('formatters and arithmetic (task 1.8, invariant 12)', () => {
     expect(fmtCost(636.1625)).toBe('636.2')
     expect(fmtEdge(71.694)).toBe('71.69')
     expect(fmtDelta(0)).toBe('0.0')
-    expect(fmtDelta(-0.000001)).toBe('0.0')
+    expect(fmtDelta(-0.000001)).toBe('-0.000001')
     expect(fmtDelta(51.5723)).toBe('+51.6')
     expect(fmtDelta2(-56.534)).toBe('-56.53')
     expect(fmtPct(0)).toBe('0.0%')
@@ -646,12 +649,15 @@ describe('formatters and arithmetic (task 1.8, invariant 12)', () => {
   })
 
   it('nonzero deltas keep their sign and -0.0 never appears', () => {
+    // Exact zero normalizes to 0.0 / 0.0% (never -0.0).
     expect(fmtDelta(0)).toBe('0.0')
-    expect(fmtDelta(-0.000001)).toBe('0.0')
     expect(fmtDelta2(0)).toBe('0.00')
-    expect(fmtDelta2(-0.000001)).toBe('0.00')
     expect(fmtPct(0)).toBe('0.0%')
-    expect(fmtPct(-0.000001)).toBe('0.0%')
+    // A nonzero value keeps its sign even when it would vanish at the
+    // requested precision.
+    expect(fmtDelta(-0.000001)).toBe('-0.000001')
+    expect(fmtDelta2(-0.000001)).toBe('-0.000001')
+    expect(fmtPct(-0.000001)).toBe('-0.000001%')
     expect(fmtDelta(51.5723)).toBe('+51.6')
     expect(fmtDelta2(-56.534)).toBe('-56.53')
     expect(fmtDelta(104.5708)).toBe('+104.6')

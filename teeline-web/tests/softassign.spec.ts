@@ -167,7 +167,8 @@ test.describe('Softassign explainer', () => {
     const callout = page.locator('.sa-callout')
     await expect(callout).toContainText('exp(-C_ij / tau_0)')
     await expect(callout).toContainText('not from normalizing P')
-    await expect(callout).toContainText('u_i update')
+    await expect(callout).toContainText('u = v = 0')
+    await expect(callout).toContainText('u_i = -tau * logsumexp')
     await expect(page.locator('.sa-statgrid')).toContainText('110.45')
     const colSums = await page
       .locator('.sa-matrix tfoot td.sa-sum')
@@ -182,7 +183,9 @@ test.describe('Softassign explainer', () => {
     page,
   }) => {
     await gotoFrame(page, 3)
-    await expect(page.locator('.sa-callout')).toContainText('v_j update')
+    await expect(page.locator('.sa-callout')).toContainText(
+      'v_j = -tau * logsumexp',
+    )
     const rowSums = await page
       .locator('.sa-matrix tbody td.sa-sum')
       .allTextContents()
@@ -812,5 +815,205 @@ test.describe('Softassign explainer discoverability', () => {
         name: /Open interactive explainer for Softassign/,
       }),
     ).toBeVisible()
+  })
+})
+
+test.describe('build-review regression coverage (task 5.3)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/algorithms/softassign/explainer/')
+    await waitHydrated(page)
+  })
+
+  test('arrowhead markers point before the destination city (B1)', async ({
+    page,
+  }) => {
+    // Frame 1 draws the directed input tour.
+    await expect(page.locator('.sa-map line.sa-edge').first()).toHaveAttribute(
+      'marker-end',
+      /sa-arw-/,
+    )
+    const d = await page.locator('#sa-arw-ink path').getAttribute('d')
+    const nums = d!.match(/-?\d+(\.\d+)?/g)!.map(Number)
+    const xs = [nums[0], nums[2], nums[4]]
+    // The pointed tip is the vertex closest to the anchor at x = 0; it must be
+    // negative (before the destination) and the base must be further back.
+    const tipX = Math.max(...xs)
+    const baseX = Math.min(...xs)
+    expect(tipX).toBeLessThan(0)
+    expect(baseX).toBeLessThan(tipX)
+  })
+
+  test('the mode table fits the content box in both modes at 320 and 390 (B2)', async ({
+    page,
+  }) => {
+    for (const width of [320, 390]) {
+      for (const mode of ['scan', 'other'] as const) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto('/algorithms/softassign/explainer/')
+        await waitHydrated(page)
+        if (mode === 'other') await setMode(page, 'other')
+        await gotoFrame(page, 14)
+        const contentRight = await page
+          .locator('.plate--paper .p-2')
+          .evaluate((el) => el.getBoundingClientRect().right)
+        const tableBox = await page.locator('.sa-mode-table').boundingBox()
+        expect(tableBox!.x + tableBox!.width).toBeLessThanOrEqual(
+          contentRight + 1,
+        )
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth + 1,
+        )
+        expect(overflow, `${width}px ${mode} overflows`).toBe(false)
+      }
+    }
+  })
+
+  test('each candidate row has five real cells under five headers (B3)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 10)
+    await expect(page.locator('.sa-cand-table thead th')).toHaveCount(5)
+    await expect(page.locator('.sa-cand-table tbody tr')).toHaveCount(4)
+    for (let i = 0; i < 4; i++) {
+      await expect(
+        page.locator('.sa-cand-table tbody tr').nth(i).locator('td'),
+      ).toHaveCount(5)
+    }
+    // The swap cell holds a native button with a pressed state and a
+    // descriptive accessible name.
+    const btn = page.getByRole('button', { name: /swap\(1,5\)/ }).first()
+    await expect(btn).toBeVisible()
+    await expect(btn).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('frame 1 labels the matrix P, not M (B4)', async ({ page }) => {
+    await expect(page.locator('.sa-statgrid')).toContainText('max P')
+    await expect(page.locator('.sa-statgrid')).not.toContainText('max M')
+    await expect(page.locator('.sa-matrix-scroll')).toHaveAttribute(
+      'aria-label',
+      'Matrix P, scrolls horizontally',
+    )
+  })
+
+  test('map labels never overlap on candidate/applied frames (B6)', async ({
+    page,
+  }) => {
+    for (const mode of ['scan', 'other'] as const) {
+      if (mode === 'other') await setMode(page, 'other')
+      for (const n of [10, 11, 12, 13]) {
+        await gotoFrame(page, n)
+        const boxes = await page.locator('.sa-map text').evaluateAll((els) =>
+          els.map((e) => {
+            const r = e.getBBox()
+            return {
+              t: e.textContent,
+              x: r.x,
+              y: r.y,
+              w: r.width,
+              h: r.height,
+            }
+          }),
+        )
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i]
+            const b = boxes[j]
+            const overlap = !(
+              a.x + a.w <= b.x ||
+              b.x + b.w <= a.x ||
+              a.y + a.h <= b.y ||
+              b.y + b.h <= a.y
+            )
+            expect(
+              overlap,
+              `labels "${a.t}" and "${b.t}" overlap on frame ${n} (${mode})`,
+            ).toBe(false)
+          }
+        }
+      }
+    }
+  })
+
+  test('the current mode-table row shows every field exactly (B8)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 14)
+    const row = page.locator('.sa-mode-table tbody tr.sa-current')
+    await expect(row.locator('td').nth(0)).toContainText('Solver scan order')
+    await expect(row.locator('td').nth(1)).toHaveText('3 -> 4 -> 5')
+    await expect(row.locator('td').nth(2)).toHaveText('589.9')
+    await expect(row.locator('td').nth(3)).toHaveText('2')
+    await expect(row.locator('td').nth(4)).toHaveText('636.2')
+    await expect(row.locator('td').nth(5)).toHaveText('0.0, 0.0%')
+  })
+
+  test('inspecting a non-default row draws its exact directed preview edges (B8)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 10)
+    // scan frame 10: swap(1,6) is a non-cheapest row; its added edges are
+    // 1->7 and 6->2.
+    await page.getByRole('button', { name: /swap\(1,6\)/ }).click()
+    const added = await page
+      .locator('.sa-preview-map line.sa-edge-added')
+      .evaluateAll((els) =>
+        els
+          .map((e) =>
+            [
+              e.getAttribute('x1'),
+              e.getAttribute('y1'),
+              e.getAttribute('x2'),
+              e.getAttribute('y2'),
+            ].join(','),
+          )
+          .sort(),
+      )
+    expect(added).toContain('108,42,186,212')
+    expect(added).toContain('86,198,80,108')
+  })
+
+  test('the preview panel height is constant on merge 2 at 320px (B5)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    await page.goto('/algorithms/softassign/explainer/')
+    await waitHydrated(page)
+    await gotoFrame(page, 12)
+    const heights: number[] = []
+    heights.push((await page.locator('.sa-preview').boundingBox())!.height)
+    for (const name of [
+      /swap\(5,6\)/,
+      /swap\(5,7\)/,
+      /swap\(1,7\)/,
+      /swap\(2,6\)/,
+    ]) {
+      await page.getByRole('button', { name }).first().click()
+      heights.push((await page.locator('.sa-preview').boundingBox())!.height)
+    }
+    const first = heights[0]
+    for (const h of heights) expect(h).toBeCloseTo(first, 1)
+  })
+
+  test('a stage jump focuses the heading with the new stage text (B7)', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: /4\. Hungarian Rounding/ }).click()
+    await expect(page.locator('.sa-stage-label')).toBeFocused()
+    await expect(page.locator('.sa-stage-label')).toHaveText(
+      'Stage 4: Hungarian Rounding',
+    )
+  })
+
+  test('stepping after inspecting a row resets the preview to the default (B7)', async ({
+    page,
+  }) => {
+    await gotoFrame(page, 10)
+    await page.getByRole('button', { name: /swap\(1,6\)/ }).click()
+    await expect(page.locator('.sa-summary')).toContainText('Inspecting swap')
+    await stepBtn(page).click()
+    await expect(page.locator('.sa-summary')).not.toContainText(
+      'Inspecting swap',
+    )
+    await expect(page.locator('.sa-hint')).toHaveText('frame 11/14')
   })
 })

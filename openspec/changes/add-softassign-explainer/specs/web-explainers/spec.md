@@ -66,7 +66,7 @@ The Sinkhorn Relaxation stage SHALL show three frames at `tau_0`: after the swee
 #### Scenario: Relaxation starts from distance weights, not from P
 
 - **WHEN** the relaxation is computed with zero initial potentials
-- **THEN** the weights before the first update equal `exp(-C_ij / tau_0)` off the diagonal, with entries `0.135` to `0.584` and row sums `1.859` to `2.703`, which differ from `P`, and the row-pass frame equals those weights with each row rescaled to sum to `1`
+- **THEN** the weights before the first update equal `exp(-C_ij / tau_0)` off the diagonal, with entries `0.135` to `0.584` and row sums `1.859` to `2.702`, which differ from `P`, and the row-pass frame equals those weights with each row rescaled to sum to `1`
 
 #### Scenario: Input tour does not affect the relaxation
 

@@ -64,51 +64,51 @@ function ArrowDefs() {
       <defs>
         <marker
           id="sa-arw-ink"
-          viewBox="0 0 12 10"
+          viewBox="-12 0 12 10"
           refX="0"
           refY="5"
           markerWidth="12"
-          markerHeight="12"
+          markerHeight="10"
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M 6 1 L 11 5 L 6 9 z" fill="var(--sa-ink)" />
+          <path d="M -11 1 L -6 5 L -11 9 z" fill="var(--sa-ink)" />
         </marker>
         <marker
           id="sa-arw-accent"
-          viewBox="0 0 12 10"
+          viewBox="-12 0 12 10"
           refX="0"
           refY="5"
           markerWidth="12"
-          markerHeight="12"
+          markerHeight="10"
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M 6 1 L 11 5 L 6 9 z" fill="var(--sa-accent)" />
+          <path d="M -11 1 L -6 5 L -11 9 z" fill="var(--sa-accent)" />
         </marker>
         <marker
           id="sa-arw-positive"
-          viewBox="0 0 12 10"
+          viewBox="-12 0 12 10"
           refX="0"
           refY="5"
           markerWidth="12"
-          markerHeight="12"
+          markerHeight="10"
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M 6 1 L 11 5 L 6 9 z" fill="var(--sa-positive)" />
+          <path d="M -11 1 L -6 5 L -11 9 z" fill="var(--sa-positive)" />
         </marker>
         <marker
           id="sa-arw-negative"
-          viewBox="0 0 12 10"
+          viewBox="-12 0 12 10"
           refX="0"
           refY="5"
           markerWidth="12"
-          markerHeight="12"
+          markerHeight="10"
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M 6 1 L 11 5 L 6 9 z" fill="var(--sa-negative)" />
+          <path d="M -11 1 L -6 5 L -11 9 z" fill="var(--sa-negative)" />
         </marker>
       </defs>
     </svg>
@@ -130,6 +130,68 @@ function centroid(cycle: number[]): { x: number; y: number } {
     y += CITIES[c][1]
   }
   return { x: x / cycle.length, y: y / cycle.length }
+}
+
+interface MapLabel {
+  key: string
+  x: number
+  y: number
+  text: string
+  cls: string
+  fontSize: number
+  anchor: 'middle' | 'start' | 'end'
+}
+
+interface LabelBox {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+function labelBox(l: MapLabel): LabelBox {
+  const w = l.text.length * 0.62 * l.fontSize + 6
+  const h = l.fontSize * 1.3 + 4
+  const x =
+    l.anchor === 'middle' ? l.x - w / 2 : l.anchor === 'end' ? l.x - w : l.x
+  const y = l.y - l.fontSize * 1.05
+  return { x, y, w, h }
+}
+
+function boxesOverlap(a: LabelBox, b: LabelBox): boolean {
+  return !(
+    a.x + a.w <= b.x ||
+    b.x + b.w <= a.x ||
+    a.y + a.h <= b.y ||
+    b.y + b.h <= a.y
+  )
+}
+
+/**
+ * Deterministically nudges the dynamic map labels (cycle labels, removed/added
+ * tags, detour) so none overlap the fixed city labels or each other. Later
+ * labels give way to earlier ones; the result is identical on every build.
+ */
+function placeMapLabels(labels: MapLabel[], fixed: LabelBox[]): MapLabel[] {
+  const placed = fixed.slice()
+  const out: MapLabel[] = []
+  const step = 9
+  for (const l of labels) {
+    let y = l.y
+    let settled = false
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const box = labelBox({ ...l, y })
+      if (!placed.some((p) => boxesOverlap(box, p))) {
+        placed.push(box)
+        out.push({ ...l, y })
+        settled = true
+        break
+      }
+      y += step
+    }
+    if (!settled) out.push(l)
+  }
+  return out
 }
 
 interface MapProps {
@@ -184,6 +246,78 @@ function MapView({
     ? [CITIES[1], CITIES[4], CITIES[3], CITIES[5]]
     : null
 
+  // Fixed city label boxes are obstacles the dynamic labels must avoid.
+  const cityLabelBoxes: LabelBox[] = CITIES.map(([cx, cy], i) =>
+    labelBox({
+      key: `city-${i}`,
+      x: cx + 7,
+      y: cy - 7,
+      text: String(i),
+      cls: 'sa-city-label',
+      fontSize: 8,
+      anchor: 'start',
+    }),
+  )
+
+  // Dynamic labels: cycle labels first (they name the structure), then the
+  // removed/added edge tags, then the detour note.
+  const cycleLabels: MapLabel[] = showCycleLabels
+    ? (cycles ?? [])
+        .filter((c) => c.length > 0)
+        .map((c, i) => {
+          const p = centroid(c)
+          return {
+            key: `cl-${i}`,
+            x: p.x,
+            y: p.y,
+            text: `C${i + 1}`,
+            cls: 'sa-cycle-label',
+            fontSize: 10,
+            anchor: 'middle' as const,
+          }
+        })
+    : []
+
+  const tagLabels: MapLabel[] = [
+    ...removed.map((e) => ({
+      key: `rm-${edgeKey(e)}`,
+      x: (CITIES[e.from][0] + CITIES[e.to][0]) / 2,
+      y: (CITIES[e.from][1] + CITIES[e.to][1]) / 2 + 14,
+      text: 'removed',
+      cls: 'sa-tag sa-tag-removed',
+      fontSize: 8,
+      anchor: 'middle' as const,
+    })),
+    ...added.map((e) => ({
+      key: `ad-${edgeKey(e)}`,
+      x: (CITIES[e.from][0] + CITIES[e.to][0]) / 2,
+      y: (CITIES[e.from][1] + CITIES[e.to][1]) / 2 + 14,
+      text: 'added',
+      cls: 'sa-tag sa-tag-added',
+      fontSize: 8,
+      anchor: 'middle' as const,
+    })),
+  ]
+
+  const detourLabel: MapLabel[] = detourPoints
+    ? [
+        {
+          key: 'detour',
+          x: 200,
+          y: 44,
+          text: 'locked detour',
+          cls: 'sa-tag sa-tag-detour',
+          fontSize: 8,
+          anchor: 'middle' as const,
+        },
+      ]
+    : []
+
+  const placedLabels = placeMapLabels(
+    [...cycleLabels, ...tagLabels, ...detourLabel],
+    cityLabelBoxes,
+  )
+
   return (
     <svg
       viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
@@ -212,68 +346,41 @@ function MapView({
         ))}
 
       {removed.map((e) => (
-        <g key={`rm-${edgeKey(e)}`}>
-          <line
-            x1={CITIES[e.from][0]}
-            y1={CITIES[e.from][1]}
-            x2={CITIES[e.to][0]}
-            y2={CITIES[e.to][1]}
-            className="sa-edge sa-edge-removed"
-            marker-end="url(#sa-arw-negative)"
-          />
-          <text
-            x={(CITIES[e.from][0] + CITIES[e.to][0]) / 2}
-            y={(CITIES[e.from][1] + CITIES[e.to][1]) / 2 + 14}
-            className="sa-tag sa-tag-removed"
-          >
-            removed
-          </text>
-        </g>
+        <line
+          key={`rm-${edgeKey(e)}`}
+          x1={CITIES[e.from][0]}
+          y1={CITIES[e.from][1]}
+          x2={CITIES[e.to][0]}
+          y2={CITIES[e.to][1]}
+          className="sa-edge sa-edge-removed"
+          marker-end="url(#sa-arw-negative)"
+        />
       ))}
 
       {added.map((e) => (
-        <g key={`ad-${edgeKey(e)}`}>
-          <line
-            x1={CITIES[e.from][0]}
-            y1={CITIES[e.from][1]}
-            x2={CITIES[e.to][0]}
-            y2={CITIES[e.to][1]}
-            className="sa-edge sa-edge-added"
-            marker-end="url(#sa-arw-positive)"
-          />
-          <text
-            x={(CITIES[e.from][0] + CITIES[e.to][0]) / 2}
-            y={(CITIES[e.from][1] + CITIES[e.to][1]) / 2 + 14}
-            className="sa-tag sa-tag-added"
-          >
-            added
-          </text>
-        </g>
+        <line
+          key={`ad-${edgeKey(e)}`}
+          x1={CITIES[e.from][0]}
+          y1={CITIES[e.from][1]}
+          x2={CITIES[e.to][0]}
+          y2={CITIES[e.to][1]}
+          className="sa-edge sa-edge-added"
+          marker-end="url(#sa-arw-positive)"
+        />
       ))}
 
       {detourPoints && (
-        <g>
-          <path
-            d={`M ${detourPoints[0][0]} ${detourPoints[0][1]} L ${detourPoints[1][0]} ${detourPoints[1][1]} L ${detourPoints[2][0]} ${detourPoints[2][1]} L ${detourPoints[3][0]} ${detourPoints[3][1]}`}
-            className="sa-detour"
-          />
-          <text x={200} y={44} className="sa-tag sa-tag-detour">
-            locked detour
-          </text>
-        </g>
+        <path
+          d={`M ${detourPoints[0][0]} ${detourPoints[0][1]} L ${detourPoints[1][0]} ${detourPoints[1][1]} L ${detourPoints[2][0]} ${detourPoints[2][1]} L ${detourPoints[3][0]} ${detourPoints[3][1]}`}
+          className="sa-detour"
+        />
       )}
 
-      {showCycleLabels &&
-        (cycles ?? [])
-          .filter((c) => c.length > 0)
-          .map((c, i) => {
-            const p = centroid(c)
-            return (
-              <text key={`cl-${i}`} x={p.x} y={p.y} className="sa-cycle-label">
-                C{i + 1}
-              </text>
-            )
-          })}
+      {placedLabels.map((l) => (
+        <text key={l.key} x={l.x} y={l.y} className={l.cls}>
+          {l.text}
+        </text>
+      ))}
 
       {CITIES.map(([cx, cy], i) => (
         <g key={`c${i}`}>
@@ -323,7 +430,11 @@ function MatrixTable({ frame }: { frame: Frame }) {
       className="sa-matrix-scroll"
       role="region"
       tabIndex={0}
-      aria-label="Matrix M, scrolls horizontally"
+      aria-label={
+        frame.kind === 'permutation'
+          ? 'Matrix P, scrolls horizontally'
+          : 'Matrix M, scrolls horizontally'
+      }
     >
       <table className="sa-matrix">
         <caption>{matrixCaption(frame)}</caption>
@@ -507,11 +618,13 @@ function CandidateTable({
   inspectedKey,
   onInspect,
   onHover,
+  onFocusRow,
 }: {
   frame: Frame
   inspectedKey: string | null
   onInspect: (row: CandidateRow) => void
   onHover: (row: CandidateRow | null) => void
+  onFocusRow: (row: CandidateRow | null) => void
 }) {
   if (!frame.candidates) return null
   const { rows, total } = frame.candidates
@@ -536,41 +649,44 @@ function CandidateTable({
             const key = String(i)
             const active = inspectedKey === key
             const verdictCls = row.verdict.replace(/\s+/g, '-')
+            const removedLabel = row.removed
+              .map((e) => `${e.from}->${e.to}`)
+              .join(', ')
+            const addedLabel = row.added
+              .map((e) => `${e.from}->${e.to}`)
+              .join(', ')
+            const ariaLabel = `swap(${row.a},${row.b}): removed ${removedLabel}, added ${addedLabel}, Delta ${fmtDelta2(row.delta)}, ${row.verdict}`
             return (
-              <tr key={key}>
-                <td colSpan={5}>
+              <tr
+                key={key}
+                className={`sa-cand-row${active ? ' sa-cand-row-active' : ''}`}
+                onClick={() => onInspect(row)}
+                onMouseEnter={() => {
+                  if (canHover()) onHover(row)
+                }}
+                onMouseLeave={() => onHover(null)}
+              >
+                <td className="sa-cand-swap-cell">
                   <button
                     type="button"
-                    className={`sa-cand-row${active ? ' sa-cand-row-active' : ''}`}
+                    className="sa-cand-btn"
                     aria-pressed={active}
-                    aria-label={`swap(${row.a},${row.b}): removed ${row.removed.map((e) => `${e.from}->${e.to}`).join(', ')}, added ${row.added.map((e) => `${e.from}->${e.to}`).join(', ')}, Delta ${fmtDelta2(row.delta)}, ${row.verdict}`}
-                    onMouseEnter={() => {
-                      if (canHover()) onHover(row)
+                    aria-label={ariaLabel}
+                    onFocus={() => onFocusRow(row)}
+                    onBlur={() => onFocusRow(null)}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onInspect(row)
                     }}
-                    onMouseLeave={() => onHover(null)}
-                    onFocus={() => onHover(row)}
-                    onBlur={() => onHover(null)}
-                    onClick={() => onInspect(row)}
                   >
-                    <span className="sa-cand-swap sa-mono">
-                      swap({row.a},{row.b})
-                    </span>
-                    <span className="sa-cand-cell sa-mono" data-label="Removed">
-                      {row.removed.map((e) => `${e.from}->${e.to}`).join(', ')}
-                    </span>
-                    <span className="sa-cand-cell sa-mono" data-label="Added">
-                      {row.added.map((e) => `${e.from}->${e.to}`).join(', ')}
-                    </span>
-                    <span className="sa-cand-cell sa-mono" data-label="Delta">
-                      {fmtDelta2(row.delta)}
-                    </span>
-                    <span
-                      className={`sa-verdict sa-verdict-${verdictCls}`}
-                      data-label="Verdict"
-                    >
-                      {row.verdict}
-                    </span>
+                    swap({row.a},{row.b})
                   </button>
+                </td>
+                <td className="sa-mono">{removedLabel}</td>
+                <td className="sa-mono">{addedLabel}</td>
+                <td className="sa-mono">{fmtDelta2(row.delta)}</td>
+                <td className={`sa-verdict sa-verdict-${verdictCls}`}>
+                  {row.verdict}
                 </td>
               </tr>
             )
@@ -638,11 +754,12 @@ function StatsPanel({
   const colRange = frame.matrix
     ? `${fmtCell(Math.min(...frame.matrix.colSums))} to ${fmtCell(Math.max(...frame.matrix.colSums))}`
     : 'not yet'
+  const maxLabel = frame.kind === 'permutation' ? 'max P' : 'max M'
   const cells: Array<{ label: string; value: string }> = [
     { label: 'stage', value: `${frame.stage} of 5` },
     { label: 'tau', value: tauCell },
     {
-      label: 'max M',
+      label: maxLabel,
       value: frame.matrix ? fmtCell(frame.matrix.max) : 'not yet',
     },
     { label: 'rows', value: rowRange },
@@ -711,17 +828,25 @@ function ModeComparison({
       <tbody>
         {rows.map((r) => (
           <tr key={r.m} className={r.m === mode ? 'sa-current' : ''}>
-            <td>
+            <td data-label="Tie-break">
               {modeLabel(r.m)}
               {r.m === mode && (
                 <span className="sa-current-word"> current</span>
               )}
             </td>
-            <td className="sa-mono">{r.p.c2.join(' -> ')}</td>
-            <td className="sa-mono">{fmtCost(r.p.coverCost)}</td>
-            <td className="sa-mono">{r.p.merges}</td>
-            <td className="sa-mono">{fmtCost(r.p.finalCost)}</td>
-            <td className="sa-mono">
+            <td className="sa-mono" data-label="C2">
+              {r.p.c2.join(' -> ')}
+            </td>
+            <td className="sa-mono" data-label="Cover">
+              {fmtCost(r.p.coverCost)}
+            </td>
+            <td className="sa-mono" data-label="Merges">
+              {r.p.merges}
+            </td>
+            <td className="sa-mono" data-label="Final">
+              {fmtCost(r.p.finalCost)}
+            </td>
+            <td className="sa-mono" data-label="Gap">
               {fmtDelta(r.p.gapAbs)}, {fmtPct(r.p.gapPct)}
             </td>
           </tr>
@@ -790,7 +915,9 @@ export default function SoftassignExplainer() {
   const [running, setRunning] = useState(false)
   const [inspectedKey, setInspectedKey] = useState<string | null>(null)
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
-  const stageRef = useRef<HTMLSpanElement>(null)
+  const [focusedKey, setFocusedKey] = useState<string | null>(null)
+  const stageRef = useRef<HTMLHeadingElement>(null)
+  const pendingFocusRef = useRef(false)
 
   const builds = useMemo(
     () => ({ scan: buildFrames('scan'), other: buildFrames('other') }),
@@ -811,7 +938,11 @@ export default function SoftassignExplainer() {
     [frame.candidates],
   )
 
-  const displayedRow = rowByKey(hoveredKey) ?? rowByKey(inspectedKey)
+  // Explicit precedence: hover (pointer) > focus (keyboard) > pinned (click) >
+  // default. Splitting them means a pointer exit restores a still-focused row
+  // before falling back to the pinned row or the default preview.
+  const displayedRow =
+    rowByKey(hoveredKey) ?? rowByKey(focusedKey) ?? rowByKey(inspectedKey)
   const previewSwap = displayedRow ?? frame.preview
 
   const pause = useCallback(() => setRunning(false), [])
@@ -819,7 +950,10 @@ export default function SoftassignExplainer() {
   const jumpToStage = useCallback(
     (stageId: number) => {
       const first = frames.findIndex((f) => f.stage === stageId)
-      if (first >= 0) setFrameIndex(first)
+      if (first >= 0) {
+        pendingFocusRef.current = true
+        setFrameIndex(first)
+      }
     },
     [frames],
   )
@@ -848,6 +982,7 @@ export default function SoftassignExplainer() {
     setFrameIndex(0)
     setInspectedKey(null)
     setHoveredKey(null)
+    setFocusedKey(null)
   }, [])
 
   const changeMode = useCallback(
@@ -856,6 +991,7 @@ export default function SoftassignExplainer() {
       setRunning(false)
       setInspectedKey(null)
       setHoveredKey(null)
+      setFocusedKey(null)
       if (frame.stage <= 3) {
         setMode(next)
         return
@@ -870,7 +1006,17 @@ export default function SoftassignExplainer() {
   useEffect(() => {
     setInspectedKey(null)
     setHoveredKey(null)
+    setFocusedKey(null)
   }, [safeIndex, mode])
+
+  // Focus the stage heading only after the new stage commits, so a focusin
+  // event observes the updated heading text.
+  useEffect(() => {
+    if (pendingFocusRef.current) {
+      pendingFocusRef.current = false
+      stageRef.current?.focus()
+    }
+  }, [safeIndex])
 
   useEffect(() => {
     if (!running) return
@@ -890,24 +1036,27 @@ export default function SoftassignExplainer() {
     return () => window.clearTimeout(id)
   }, [running, safeIndex, frames.length])
 
-  const onInspect = useCallback(
-    (row: CandidateRow) => {
+  const keyOf = useCallback(
+    (row: CandidateRow): string | null => {
       const idx = frame.candidates?.rows.indexOf(row) ?? -1
-      setInspectedKey(idx >= 0 ? String(idx) : null)
+      return idx >= 0 ? String(idx) : null
     },
     [frame.candidates],
   )
 
+  const onInspect = useCallback(
+    (row: CandidateRow) => setInspectedKey(keyOf(row)),
+    [keyOf],
+  )
+
   const onHover = useCallback(
-    (row: CandidateRow | null) => {
-      if (row === null) {
-        setHoveredKey(null)
-        return
-      }
-      const idx = frame.candidates?.rows.indexOf(row) ?? -1
-      setHoveredKey(idx >= 0 ? String(idx) : null)
-    },
-    [frame.candidates],
+    (row: CandidateRow | null) => setHoveredKey(row ? keyOf(row) : null),
+    [keyOf],
+  )
+
+  const onFocusRow = useCallback(
+    (row: CandidateRow | null) => setFocusedKey(row ? keyOf(row) : null),
+    [keyOf],
   )
 
   const callout = frameCallout(frame, payoff)
@@ -945,7 +1094,6 @@ export default function SoftassignExplainer() {
             onClick={() => {
               pause()
               jumpToStage(s.id)
-              stageRef.current?.focus()
             }}
           >
             {s.id}. {s.name}
@@ -954,9 +1102,9 @@ export default function SoftassignExplainer() {
       </nav>
 
       <div className="sa-stage-line">
-        <span ref={stageRef} className="sa-stage-label" tabIndex={-1}>
+        <h3 ref={stageRef} className="sa-stage-label" tabIndex={-1}>
           Stage {frame.stage}: {STAGE_NAMES[frame.stage]}
-        </span>
+        </h3>
         <span className="sa-hint">
           frame {safeIndex + 1}/{frames.length}
         </span>
@@ -1021,6 +1169,7 @@ export default function SoftassignExplainer() {
         inspectedKey={inspectedKey}
         onInspect={onInspect}
         onHover={onHover}
+        onFocusRow={onFocusRow}
       />
 
       {frame.candidates && <PreviewPanel frame={frame} swap={previewSwap} />}
@@ -1109,7 +1258,7 @@ const CSS = `
 .sa-stage-active, .sa-stage-btn[aria-pressed="true"] { border-color: var(--sa-accent); color: var(--sa-accent); font-weight: 600; }
 
 .sa-stage-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.sa-stage-label { font-weight: 650; font-size: 1rem; }
+.sa-stage-label { font-weight: 650; font-size: 1rem; margin: 0; }
 .sa-stage-label:focus { outline: 2px solid var(--sa-accent); outline-offset: 2px; border-radius: 4px; }
 .sa-hint { color: var(--sa-muted); font-size: 0.75rem; }
 .sa-frame-label { font-weight: 600; color: var(--sa-accent); font-size: 0.82rem; }
@@ -1150,17 +1299,17 @@ const CSS = `
 .sa-matrix-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--sa-rule); border-radius: 6px; }
 .sa-matrix { border-collapse: collapse; width: 100%; min-width: 340px; font-size: 0.72rem; }
 .sa-matrix caption { caption-side: top; text-align: left; font-size: 0.72rem; color: var(--sa-muted); padding: 6px 8px; }
-.sa-matrix th, .sa-matrix td { padding: 3px 5px; text-align: center; font-family: var(--font-mono); }
+.sa-matrix th, .sa-matrix td { padding: 2px 3px; text-align: center; font-family: var(--font-mono); }
 .sa-colhead, .sa-rowhead { font-weight: 600; color: var(--sa-muted); background: var(--sa-bg); }
 .sa-rowhead { position: sticky; left: 0; background: var(--sa-bg); border-right: 1px solid var(--sa-rule); }
 .sa-corner { position: sticky; left: 0; background: var(--sa-bg); border-right: 1px solid var(--sa-rule); }
-.sa-cell { border: 1px solid var(--sa-rule); min-width: 30px; }
+.sa-cell { border: 1px solid var(--sa-rule); min-width: 26px; }
 .sa-diag { color: var(--sa-muted); }
 .sa-tie { outline: 2px solid var(--sa-accent); outline-offset: -1px; }
 .sa-succ { outline: 2px solid var(--sa-ink); outline-offset: -1px; }
 .sa-sum { color: var(--sa-accent); font-weight: 600; }
 .sa-balanced { color: var(--sa-positive); }
-.sa-balanced-word { font-size: 0.6em; font-weight: 400; }
+.sa-balanced-word { font-size: 0.55em; font-weight: 400; white-space: nowrap; }
 
 .sa-curve { width: 100%; max-width: 420px; border: 1px solid var(--sa-rule); border-radius: 8px; display: block; background: var(--sa-bg); }
 .sa-curve-line { fill: none; stroke: var(--sa-ink); stroke-width: 1.4; }
@@ -1174,19 +1323,21 @@ const CSS = `
 .sa-curve-current-label { fill: var(--sa-accent); text-anchor: end; }
 .sa-curve-notyet { font-family: var(--font-mono); font-size: 9px; fill: var(--sa-muted); text-anchor: start; }
 
-.sa-candidates { border: 1px solid var(--sa-rule); border-radius: 6px; }
-.sa-cand-table { border-collapse: collapse; width: 100%; font-size: 0.72rem; }
+.sa-candidates { border: 1px solid var(--sa-rule); border-radius: 6px; overflow-x: auto; max-width: 100%; }
+.sa-cand-table { border-collapse: collapse; width: 100%; min-width: 400px; font-size: 0.72rem; }
 .sa-cand-table caption { caption-side: top; text-align: left; font-size: 0.72rem; color: var(--sa-muted); padding: 6px 8px; }
 .sa-cand-table thead th { text-align: left; font-weight: 600; color: var(--sa-muted); padding: 4px 8px; border-bottom: 1px solid var(--sa-rule); }
-.sa-cand-table tbody td { padding: 0; }
-.sa-cand-row {
-  display: grid; grid-template-columns: 0.9fr 1.4fr 1.4fr 0.7fr 0.9fr; gap: 6px; align-items: center;
-  width: 100%; background: var(--sa-bg); color: var(--sa-ink); border: none; border-bottom: 1px solid var(--sa-rule);
-  padding: 8px; font-size: 0.74rem; cursor: pointer; font-family: inherit; text-align: left; min-height: 44px;
+.sa-cand-table tbody td { padding: 10px 8px; border-bottom: 1px solid var(--sa-rule); text-align: left; }
+.sa-cand-row { cursor: pointer; }
+.sa-cand-row:hover td { background: color-mix(in oklab, var(--sa-accent) 6%, var(--sa-bg)); }
+.sa-cand-row-active td { background: color-mix(in oklab, var(--sa-accent) 10%, var(--sa-bg)); }
+.sa-cand-swap-cell { white-space: nowrap; }
+.sa-cand-btn {
+  background: none; border: none; padding: 0; color: var(--sa-ink); cursor: pointer;
+  font-family: inherit; font-size: inherit; font-weight: 600; text-align: left;
+  min-height: 44px; min-width: 44px;
 }
-.sa-cand-row:hover, .sa-cand-row:focus-visible { outline: 2px solid var(--sa-accent); outline-offset: -2px; }
-.sa-cand-row-active, .sa-cand-row[aria-pressed="true"] { background: color-mix(in oklab, var(--sa-accent) 8%, var(--sa-bg)); }
-.sa-cand-swap { font-weight: 600; }
+.sa-cand-btn:focus-visible { outline: 2px solid var(--sa-accent); outline-offset: 2px; border-radius: 4px; }
 .sa-verdict { font-weight: 600; }
 .sa-verdict-cheapest { color: var(--sa-positive); }
 .sa-verdict-applied { color: var(--sa-accent); }
@@ -1195,7 +1346,7 @@ const CSS = `
 .sa-preview { border: 1px solid var(--sa-rule); border-radius: 6px; padding: 6px; }
 .sa-preview-caption { font-size: 0.72rem; color: var(--sa-muted); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sa-preview-map { width: 100%; display: block; border-radius: 6px; }
-.sa-preview-arith { line-height: 1.4; min-height: 2.8em; min-height: 2lh; font-size: 0.78rem; }
+.sa-preview-arith { line-height: 1.4; min-height: 4.2em; min-height: 3lh; font-size: 0.78rem; }
 .sa-rounded-note { color: var(--sa-muted); font-style: italic; }
 
 .sa-statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1226,10 +1377,17 @@ const CSS = `
 
 @media (max-width: 720px) {
   .sa-statgrid { grid-template-columns: repeat(2, 1fr); }
-  .sa-cand-table thead { display: none; }
-  .sa-cand-row { grid-template-columns: 1fr 1fr; row-gap: 4px; }
-  .sa-cand-swap { grid-column: 1 / -1; }
-  .sa-cand-cell::before { content: attr(data-label) ': '; color: var(--sa-muted); font-size: 0.68rem; }
-  .sa-verdict::before { content: attr(data-label) ': '; color: var(--sa-muted); font-size: 0.68rem; }
+  .sa-mode-table thead { display: none; }
+  .sa-mode-table,
+  .sa-mode-table tbody,
+  .sa-mode-table tr,
+  .sa-mode-table td { display: block; width: 100%; }
+  .sa-mode-table tr { border-bottom: 1px solid var(--sa-rule); padding: 6px 0; }
+  .sa-mode-table td { padding: 2px 0; text-align: left; }
+  .sa-mode-table td::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+    color: var(--sa-muted);
+  }
 }
 `

@@ -82,7 +82,7 @@ shown with the arithmetic that produced it (lesson 2026-12-13, "Test the rendere
 | # | Stage | Frame kind | Visitor sees | What changes |
 | --- | --- | --- | --- | --- |
 | 1 | 1 Permutation Matrix | `permutation` | Map with the input tour `[0..7]` (arrows show direction), cost `857.1`; matrix `P` with `1` at `P[i, (i+1) mod 8]`, `0` elsewhere, the diagonal marked excluded; all row and column sums `1`. Copy: a tour is one permutation matrix with no fixed point. | Baseline representation. |
-| 2 | 2 Sinkhorn Relaxation | `row-pass` | `tau_0 = 110.45`, sweep 1 of 16, after the row pass: rows `1.000`, columns `0.810` to `1.209`, max `0.273`. Copy: with `u = v = 0` the starting weights are `exp(-C_ij / tau_0)` from the distance matrix (off-diagonal `0.135` to `0.584`, row sums `1.859` to `2.703`), and the row pass rescales each row of those weights to `1`. It names the `u_i` update and the diagonal exclusion, and says `M` is built from the distances, not from `P`. | The `{0, 1}` constraint of `P` is replaced by distance-derived weights in `[0, 1]`. |
+| 2 | 2 Sinkhorn Relaxation | `row-pass` | `tau_0 = 110.45`, sweep 1 of 16, after the row pass: rows `1.000`, columns `0.810` to `1.209`, max `0.273`. Copy: with `u = v = 0` the starting weights are `exp(-C_ij / tau_0)` from the distance matrix (off-diagonal `0.135` to `0.584`, row sums `1.859` to `2.702`), and the row pass rescales each row of those weights to `1`. It names the `u_i` update and the diagonal exclusion, and says `M` is built from the distances, not from `P`. | The `{0, 1}` constraint of `P` is replaced by distance-derived weights in `[0, 1]`. |
 | 3 | 2 | `col-pass` | Sweep 1 after the column pass: columns `1.000`, rows `0.952` to `1.037`, max `0.257`. Copy: fixing columns unbalances rows. | The alternation is visible. |
 | 4 | 2 | `sweep-end` | After sweep 16 at `tau_0`: rows and columns `1.000`, max `0.258`. Copy: `M` is now doubly stochastic, a point inside the Birkhoff polytope, still nearly uniform. | Balanced but diffuse. |
 | 5 | 3 Annealing | `temp-step` (Hot) | Step 1 of 20 on the cooling curve, `tau = 110.45`, max `0.258`. The matrix is the frame 4 matrix; the copy says so and introduces the curve. | The schedule appears. |
@@ -390,12 +390,13 @@ values. The mockups' near-black canvas, indigo ramp, and categorical palette are
   At 390 px the same arithmetic gives 324 px. `.plate--paper` is `overflow-hidden`, so
   anything wider than this is clipped silently rather than scrolling the page.
 - **Matrix table fit.** The 10-column table (row header, 8 cities, `row sum`) at 11 px mono
-  with `0.258`-style cells needs about 330 px, which fits neither width. So the table sits
+  with `0.258`-style cells and the inline `balanced` sum word needs about 435 px, which fits
+  neither width. So the table sits
   in a scroll container: `<div class="sa-matrix-scroll" role="region" tabindex="0"
   aria-label="Matrix M, scrolls horizontally">` with `overflow-x: auto` and
   `max-width: 100%`. The container's own box stays inside the plate's content box, and the
   row-header column is `position: sticky; left: 0`, so the city id stays visible while
-  scrolling. Above 360 px of content width the table fits and the container does not
+  scrolling. Above 435 px of content width the table fits and the container does not
   scroll. The container is keyboard focusable, so the hidden columns are reachable without
   a pointer. Tasks 4.6 and 4.8 check three things at 320 px and 390 px:
   - the container's right edge is at or inside the plate content box's right edge;
