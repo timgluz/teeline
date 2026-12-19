@@ -417,3 +417,26 @@ blink was unablated noise rather than the driver.
 name the mechanism that survives the reduction, compare it with the classical single-route
 algorithm, and ablate the borrowed noise before claiming the family name. The education
 reviewer should say whether the surviving mechanism is still worth teaching under that name.
+
+## 35. Measure the isolating factorial cell on the strongest substrate
+
+The chained-lk prototype combined two changes, Metropolis acceptance and a bounded kick, and
+tested `(T > 0, bounded)` against `(T = 0, bounded)` and `(T = 0, uniform)`. It never ran
+`(T > 0, uniform)`, the cell that isolates acceptance on the kick that actually wins. The
+comparison could not separate "acceptance helps" from "acceptance only recovers a bad kick",
+and the fixed-kick change would sit in `lk`, not a new solver (lesson 23).
+
+**Rule:** when a candidate combines mechanisms, run the factorial cell that puts each new
+mechanism on the strongest baseline component, not only its own arm. If the cheap separating
+cell is left unrun, record it as the revisit condition and do not claim the mechanism failed.
+
+## 36. Attach the sample size to every evidence row and summary
+
+The chained-lk evidence bundle labeled 3-seed temperature-sweep medians as 5-seed medians
+next to the primary arms. The decisive rows reproduced, but independent verification caught
+the mismatch between the summary and the raw log, and the summary had to be repaired before
+the verdict could stand.
+
+**Rule:** label each result with its own seed count, budget, and parameters, and never mix a
+diagnostic sweep into a primary table. The verifier checks the labels against the raw rows,
+not only whether the numbers are reproducible.
