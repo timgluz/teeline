@@ -49,7 +49,7 @@
 
 - [x] 5.1 Run `npx tsc --noEmit`, `task web:test`, `task web:build`, `npx playwright test tests/softassign.spec.ts tests/algorithms-index.spec.ts tests/explainer-plates.spec.ts`, and `markdownlint docs/algorithms/softassign.md docs/web-design.md`; verify every command exits 0 and the built route renders.
 - [x] 5.2 Confirm `git diff --stat origin/master` touches no file under `src/`, `teeline-wasm/`, `teeline-api/`, `teeline-cli/`, or the benchmark tree; verify the diff is limited to the files listed in `proposal.md` Impact.
-- [ ] 5.3 After any review fix, re-run the affected frame kinds in both modes, the narrow hover and touch checks, the accessibility checks, and the final-frame payoff tests, not only the line that changed; verify a fix that disables a preview, control, or reporting surface is treated as a new finding.
+- [x] 5.3 After any review fix, re-run the affected frame kinds in both modes, the narrow hover and touch checks, the accessibility checks, and the final-frame payoff tests, not only the line that changed; verify a fix that disables a preview, control, or reporting surface is treated as a new finding.
 
 ## Workflow follow-up
 
