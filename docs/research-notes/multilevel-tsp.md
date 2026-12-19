@@ -104,9 +104,11 @@ Logged K sweeps cover K=4, 6, 8, 12, and 16 on six instances:
 | instance | K=4 | K=6 | K=8 | K=12 | K=16 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `berlin52` | 8,297 | 8,107 | 8,045 | 7,657 | 7,657 |
+| `kroA100` | 21,393 | 21,393 | 21,393 | 21,379 | 21,379 |
 | `a280` | 2,758 | 2,730 | 2,757 | 2,757 | 2,691 |
 | `dsj1000` | 19,860,070 | 19,860,070 | 19,968,068 | 19,816,708 | 19,816,708 |
 | `gr120` | 7,183 | 7,147 | 7,147 | 7,147 | 7,177 |
+| `att532` | 29,223 | 29,223 | 29,003 | 28,977 | 28,977 |
 
 K=16 fixes the 1-unit `a280` loss against `2opt`, but regresses `gr120` from 7,147 to 7,177.
 Choosing K=12 or K=16 per instance is post-hoc selection, so the declared K=12 result is 3 of
@@ -120,8 +122,11 @@ effective K=24 (4-minute-class cost 45.8 s) and matched `bhk` at 804.
 `B1(K=n)` reproduced `bhk` optimal values on `gr17` 2,085, `ulysses16` 6,859, `deg_rand16`
 644, and `deg_rand24` 804. Forced gr17 coarsen K=6 gave a valid tour of 2,095, K=17 gave
 2,085. Degenerates `n=2..5`, `n=16..24`, identical distances, collinear points, outliers, and
-metric and non-metric EXPLICIT instances produced valid finite tours. Five runs were
-bit-identical on `berlin52`, `a280`, `dsj1000`, and `gr120`.
+metric and non-metric EXPLICIT instances produced valid finite tours. The bar's `n = 0` and
+`n = 1` cases were not exercised: the repo TSPLIB parser and `DistanceMatrix` require at
+least two points, so those inputs could not be constructed. The prototype has defensive
+guards in code, but that part of the bar is untested. Five runs were bit-identical on
+`berlin52`, `a280`, `dsj1000`, and `gr120`.
 
 ### Independent verification
 
