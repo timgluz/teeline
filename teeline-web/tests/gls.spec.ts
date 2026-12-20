@@ -493,14 +493,14 @@ test.describe('GLS explainer', () => {
     await page.goto('/algorithms/gls/explainer/')
     await waitHydrated(page)
     await gotoStage(page, 'Escape Move')
-    // Compact controls near the explanation are visible at Stage 4.
-    await expect(page.locator('.gls-controls-top')).toBeVisible()
-    await expect(page.locator('.gls-callout')).toBeVisible()
+    // Compact controls near the explanation are fully in view at Stage 4.
+    await expect(page.locator('.gls-controls-top')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.gls-callout')).toBeInViewport({ ratio: 1 })
     await stepBtn(page).click()
     await expect(page.locator('.gls-hint')).toHaveText('frame 6/23')
-    // Explanation and controls remain together after advancing.
-    await expect(page.locator('.gls-callout')).toBeVisible()
-    await expect(page.locator('.gls-controls-top')).toBeVisible()
+    // Explanation and controls remain fully in view together after advancing.
+    await expect(page.locator('.gls-callout')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.gls-controls-top')).toBeInViewport({ ratio: 1 })
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     )
