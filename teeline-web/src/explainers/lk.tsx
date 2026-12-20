@@ -582,9 +582,16 @@ const CSS = `
 }
 
 .lk-chain-tab { display: flex; flex-direction: column; gap: 14px; }
+.lk-chain-controls-top { display: none; }
 @media (min-width: 620px) {
   .lk-chain-tab { flex-direction: row; align-items: flex-start; }
   .lk-chain-panel { flex: 1 1 auto; min-width: 0; }
+}
+@media (max-width: 619px) {
+  .lk-stages { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  .lk-stage-btn { flex: 0 0 auto; white-space: nowrap; }
+  .lk-chain-controls-top { display: block; }
+  .lk-chain-controls-bottom { display: none; }
 }
 `
 
@@ -938,10 +945,23 @@ function ChainTab() {
     }
   }
 
+  const controlsProps: ChainControlsProps = {
+    done,
+    canStepBack: safeIndex > 0,
+    running,
+    onStepBack: stepBack,
+    onStep: stepForward,
+    onRun: run,
+    onReset: reset,
+  }
+
   return (
     <div className="lk-chain-tab">
       <div className="lk-canvas-col">
         <ChainSVG frame={frame} />
+        <div className="lk-chain-controls-top">
+          <ChainControls {...controlsProps} />
+        </div>
         <ChainLegend />
       </div>
       <div className="lk-chain-panel">
@@ -1018,15 +1038,9 @@ function ChainTab() {
             </div>
           )}
 
-        <ChainControls
-          done={done}
-          canStepBack={safeIndex > 0}
-          running={running}
-          onStepBack={stepBack}
-          onStep={stepForward}
-          onRun={run}
-          onReset={reset}
-        />
+        <div className="lk-chain-controls-bottom">
+          <ChainControls {...controlsProps} />
+        </div>
 
         <StatsPanel stats={stats} />
 
