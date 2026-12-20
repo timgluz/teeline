@@ -276,6 +276,37 @@ test.describe('Lin-Kernighan explainer', () => {
     expect(hasHorizontalScroll).toBe(false)
   })
 
+  test('canvas and playback controls stay visible together at 390x844', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/algorithms/lk/explainer/')
+    await waitHydrated(page)
+    await page.getByRole('button', { name: '4. Extend Chain' }).click()
+    for (let i = 0; i < 10; i++) {
+      if ((await page.locator('.lk-hint').textContent()) === 'frame 10/20')
+        break
+      await page.getByRole('button', { name: 'Step forward' }).click()
+    }
+    await expect(page.locator('.lk-hint')).toHaveText('frame 10/20')
+    await expect(page.locator('.lk-stage-label')).toContainText('Extend Chain')
+
+    await page.locator('.lk-chain-canvas').scrollIntoViewIfNeeded()
+    await expect(page.locator('.lk-chain-canvas')).toBeInViewport()
+    for (const name of ['Back', 'Step forward', 'Run', 'Reset']) {
+      await expect(
+        page.getByRole('button', { name, exact: true }),
+      ).toBeInViewport()
+    }
+    await expect(page.locator('.lk-chain-tab .lk-statgrid')).toContainText(
+      'Gain',
+    )
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    )
+    expect(overflow).toBe(false)
+  })
+
   test('no 2-opt text outside the baseline label', async ({ page }) => {
     const body = await page.locator('.lk-root').innerText()
     // The only 2-opt mentions are the depth-1 baseline toggle and the
