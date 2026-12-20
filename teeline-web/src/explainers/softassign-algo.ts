@@ -1352,7 +1352,7 @@ export function frameCallout(frame: Frame, payoff: FinalPayoff): string {
       const optB = b[1]
       const orientA = `${hub} \\to ${optA} \\to ${optB}`
       const orientB = `${hub} \\to ${optB} \\to ${optA}`
-      return `$M_{${a[0]},${a[1]}}$ and $M_{${b[0]},${b[1]}}$ both read $${tie}$ and differ by $${diffText}$, below the $10^{-9}$ snap threshold, so the two orientations are an exact tie. Symmetric distances make the two orientations of the 3-city block tied: $M_{C_2} = ${tie} \\cdot P(${orientA}) + ${tie} \\cdot P(${orientB})$. ${frame.tiedCoverCount} cycle covers tie for the maximum assignment score $${fmtCell(frame.maxScore)}$. ${modeRule(payoff.mode)} Neither orientation is more correct than the other; both have the same assignment score and cover cost.`
+      return `$M_{${a[0]},${a[1]}}$ and $M_{${b[0]},${b[1]}}$ both read $${tie}$ and differ by $${diffText}$, below the $10^{-9}$ snap threshold, so the two orientations are an exact tie. Symmetric distances make the two directions of each 3-city block tied; for $C_2$, $M_{C_2} = ${tie} \\cdot P(${orientA}) + ${tie} \\cdot P(${orientB})$. An assignment score sums the selected $M$ entries over all rows. Both 3-city blocks, $C_1$ and $C_2$, have two directions, while the 2-city block $C_3$ has one, so ${frame.tiedCoverCount} cycle covers tie for the maximum assignment score $${fmtCell(frame.maxScore)}$. The tie-break comparison holds $C_1$ fixed and flips only $C_2$. ${modeRule(payoff.mode)} Neither direction is more correct than the other; both have the same assignment score and cover cost.`
     }
     case 'cover': {
       const ar = frame.coverArith!

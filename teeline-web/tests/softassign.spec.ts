@@ -270,7 +270,11 @@ test.describe('Softassign explainer', () => {
     const callout = page.locator('.sa-callout')
     await expect(callout).toContainText('4 cycle covers')
     await expect(callout.locator('math')).not.toHaveCount(0)
+    await expect(callout).toContainText('maximum assignment score 5.000')
+    await expect(callout).toContainText('have two directions')
+    await expect(callout).toContainText('holds C1 fixed and flips only C2')
     const calloutText = await callout.innerText()
+    expect(calloutText).toContain('assignment score sums the selected')
     expect(calloutText).not.toContain('M_C2')
     expect(calloutText).not.toContain('->')
     expect(calloutText).not.toContain('_')
@@ -602,6 +606,18 @@ test.describe('mode selector and candidate inspection (task 4.7)', () => {
     await waitHydrated(page)
   })
 
+  test('the tie-break selector explains how changing returns to the tie', async ({
+    page,
+  }) => {
+    await expect(page.locator('.sa-mode')).toHaveAttribute(
+      'aria-describedby',
+      'sa-mode-hint',
+    )
+    await expect(page.locator('#sa-mode-hint')).toHaveText(
+      'Choose how C2 rounds. From rounding onward, changing this returns to the tie; use Step or Run to continue.',
+    )
+  })
+
   test('changing mode on Stage 5 pauses and returns to frame 8', async ({
     page,
   }) => {
@@ -723,6 +739,57 @@ test.describe('narrow viewport and candidate preview stability (task 4.7)', () =
     }
     const first = heights[0]
     for (const h of heights) expect(h).toBeCloseTo(first, 1)
+  })
+
+  test('the candidate table labels horizontal scrolling and reaches Verdict at 320 and 390', async ({
+    page,
+  }) => {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/algorithms/softassign/explainer/')
+      await waitHydrated(page)
+      await gotoFrame(page, 10)
+      const hint = page.locator('.sa-candidates-hint')
+      await expect(hint).toBeVisible()
+      await expect(hint).toContainText('Scroll sideways')
+      const region = page.locator('.sa-candidates')
+      await expect(region).toHaveAttribute('role', 'region')
+      await expect(region).toHaveAttribute(
+        'aria-label',
+        'Merge candidates, scrolls horizontally',
+      )
+      const scroll = await region.evaluate((el) => ({
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+      }))
+      expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth)
+      await region.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth
+      })
+      const regionBox = await region.boundingBox()
+      const verdictBox = await page.locator('.sa-verdict').first().boundingBox()
+      expect(verdictBox!.x).toBeGreaterThanOrEqual(regionBox!.x - 1)
+      expect(verdictBox!.x + verdictBox!.width).toBeLessThanOrEqual(
+        regionBox!.x + regionBox!.width + 1,
+      )
+    }
+  })
+
+  test('the candidate scroll region is keyboard focusable and arrow-scrollable', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    await page.goto('/algorithms/softassign/explainer/')
+    await waitHydrated(page)
+    await gotoFrame(page, 10)
+    const region = page.locator('.sa-candidates')
+    await region.focus()
+    await expect(region).toBeFocused()
+    const before = await region.evaluate((el) => el.scrollLeft)
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(100)
+    const after = await region.evaluate((el) => el.scrollLeft)
+    expect(after).toBeGreaterThan(before)
   })
 
   test('hover and tap keep candidate rows and controls stable at 320 and 390', async ({

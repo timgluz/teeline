@@ -723,6 +723,11 @@ describe('tie difference and detour derivation (build-review)', () => {
     const copy = frameCallout(tie, buildFrames('scan').payoff)
     expect(copy).not.toContain('1e-12')
     expect(copy).toContain('differ by')
+    expect(copy).toContain('assignment score sums the selected')
+    expect(copy).toContain('Both 3-city blocks')
+    expect(copy).toContain('two directions')
+    expect(copy).toContain('holds $C_1$ fixed and flips only $C_2$')
+    expect(copy).toContain('maximum assignment score $5.000$')
   })
 
   it('cycle identities survive merges (C3 keeps its id after merge 1)', () => {

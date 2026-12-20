@@ -664,70 +664,80 @@ function CandidateTable({
   if (!frame.candidates) return null
   const { rows, total } = frame.candidates
   return (
-    <div className="sa-candidates">
-      <table className="sa-cand-table">
-        <caption>
-          {rows.length} of {total} candidates, cheapest first; the solver
-          applies the first strict minimum in scan order
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Swap</th>
-            <th scope="col">Removed</th>
-            <th scope="col">Added</th>
-            <th scope="col">Delta</th>
-            <th scope="col">Verdict</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => {
-            const key = String(i)
-            const active = inspectedKey === key
-            const verdictCls = row.verdict.replace(/\s+/g, '-')
-            const removedLabel = row.removed
-              .map((e) => `${e.from}->${e.to}`)
-              .join(', ')
-            const addedLabel = row.added
-              .map((e) => `${e.from}->${e.to}`)
-              .join(', ')
-            const ariaLabel = `swap(${row.a},${row.b}): removed ${removedLabel}, added ${addedLabel}, Delta ${fmtDelta2(row.delta)}, ${row.verdict}`
-            return (
-              <tr
-                key={key}
-                className={`sa-cand-row${active ? ' sa-cand-row-active' : ''}`}
-                onClick={() => onInspect(row)}
-                onMouseEnter={() => {
-                  if (canHover()) onHover(row)
-                }}
-                onMouseLeave={() => onHover(null)}
-              >
-                <td className="sa-cand-swap-cell">
-                  <button
-                    type="button"
-                    className="sa-cand-btn"
-                    aria-pressed={active}
-                    aria-label={ariaLabel}
-                    onFocus={() => onFocusRow(row)}
-                    onBlur={() => onFocusRow(null)}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onInspect(row)
-                    }}
-                  >
-                    swap({row.a},{row.b})
-                  </button>
-                </td>
-                <td className="sa-mono">{removedLabel}</td>
-                <td className="sa-mono">{addedLabel}</td>
-                <td className="sa-mono">{fmtDelta2(row.delta)}</td>
-                <td className={`sa-verdict sa-verdict-${verdictCls}`}>
-                  {row.verdict}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+    <div className="sa-candidates-wrap">
+      <p className="sa-candidates-hint">
+        Scroll sideways to see the Verdict column.
+      </p>
+      <div
+        className="sa-candidates"
+        role="region"
+        tabIndex={0}
+        aria-label="Merge candidates, scrolls horizontally"
+      >
+        <table className="sa-cand-table">
+          <caption>
+            {rows.length} of {total} candidates, cheapest first; the solver
+            applies the first strict minimum in scan order
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Swap</th>
+              <th scope="col">Removed</th>
+              <th scope="col">Added</th>
+              <th scope="col">Delta</th>
+              <th scope="col">Verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => {
+              const key = String(i)
+              const active = inspectedKey === key
+              const verdictCls = row.verdict.replace(/\s+/g, '-')
+              const removedLabel = row.removed
+                .map((e) => `${e.from}->${e.to}`)
+                .join(', ')
+              const addedLabel = row.added
+                .map((e) => `${e.from}->${e.to}`)
+                .join(', ')
+              const ariaLabel = `swap(${row.a},${row.b}): removed ${removedLabel}, added ${addedLabel}, Delta ${fmtDelta2(row.delta)}, ${row.verdict}`
+              return (
+                <tr
+                  key={key}
+                  className={`sa-cand-row${active ? ' sa-cand-row-active' : ''}`}
+                  onClick={() => onInspect(row)}
+                  onMouseEnter={() => {
+                    if (canHover()) onHover(row)
+                  }}
+                  onMouseLeave={() => onHover(null)}
+                >
+                  <td className="sa-cand-swap-cell">
+                    <button
+                      type="button"
+                      className="sa-cand-btn"
+                      aria-pressed={active}
+                      aria-label={ariaLabel}
+                      onFocus={() => onFocusRow(row)}
+                      onBlur={() => onFocusRow(null)}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onInspect(row)
+                      }}
+                    >
+                      swap({row.a},{row.b})
+                    </button>
+                  </td>
+                  <td className="sa-mono">{removedLabel}</td>
+                  <td className="sa-mono">{addedLabel}</td>
+                  <td className="sa-mono">{fmtDelta2(row.delta)}</td>
+                  <td className={`sa-verdict sa-verdict-${verdictCls}`}>
+                    {row.verdict}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
@@ -1190,7 +1200,7 @@ export default function SoftassignExplainer() {
         />
       </div>
 
-      <fieldset className="sa-mode">
+      <fieldset className="sa-mode" aria-describedby="sa-mode-hint">
         <legend>Tie-break</legend>
         <label className="sa-mode-option">
           <input
@@ -1212,6 +1222,10 @@ export default function SoftassignExplainer() {
           />
           Other orientation of C2
         </label>
+        <p id="sa-mode-hint" className="sa-mode-hint">
+          Choose how C2 rounds. From rounding onward, changing this returns to
+          the tie; use Step or Run to continue.
+        </p>
       </fieldset>
 
       <MapView
@@ -1340,6 +1354,7 @@ const CSS = `
 .sa-mode legend { font-size: 0.78rem; font-weight: 600; padding: 0 6px; }
 .sa-mode-option { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; font-size: 0.85rem; min-height: 44px; min-width: 44px; }
 .sa-mode-option input { width: 18px; height: 18px; }
+.sa-mode-hint { margin: 4px 0 0; font-size: 0.75rem; color: var(--sa-muted); }
 
 .sa-map { width: 100%; max-width: 320px; border: 1px solid var(--sa-rule); border-radius: 8px; display: block; background: var(--sa-bg); }
 .sa-map-bg { fill: var(--sa-bg); }
@@ -1389,6 +1404,8 @@ const CSS = `
 .sa-curve-current-label { fill: var(--sa-accent); text-anchor: end; }
 .sa-curve-notyet { font-family: var(--font-mono); font-size: 9px; fill: var(--sa-muted); text-anchor: start; }
 
+.sa-candidates-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sa-candidates-hint { display: none; margin: 0; font-size: 0.75rem; color: var(--sa-muted); }
 .sa-candidates { border: 1px solid var(--sa-rule); border-radius: 6px; overflow-x: auto; max-width: 100%; }
 .sa-cand-table { border-collapse: collapse; width: 100%; min-width: 400px; font-size: 0.72rem; }
 .sa-cand-table caption { caption-side: top; text-align: left; font-size: 0.72rem; color: var(--sa-muted); padding: 6px 8px; }
@@ -1440,6 +1457,10 @@ const CSS = `
   clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 .sa-footer { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--sa-rule); color: var(--sa-muted); font-size: 0.8rem; }
+
+@media (max-width: 460px) {
+  .sa-candidates-hint { display: block; }
+}
 
 @media (max-width: 720px) {
   .sa-statgrid { grid-template-columns: repeat(2, 1fr); }
