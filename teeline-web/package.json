@@ -30,7 +30,7 @@
     "@sentry/vite-plugin": "^11.28.0",
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.0",
-    "astro": "^7.5.0",
+    "astro": "^7.5.2",
     "preact": "^10.29.8",
     "remark-math": "^6.0.0",
     "tailwindcss": "^4.3.4",
