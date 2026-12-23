@@ -22,7 +22,7 @@
     "@astrojs/preact": "^6.1.7",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.8",
-    "@bytecodealliance/preview2-shim": "^0.32.0",
+    "@bytecodealliance/preview2-shim": "^0.32.3",
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@cloudflare/workers-types": "5.20261209.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
